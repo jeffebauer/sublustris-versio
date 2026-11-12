@@ -182,6 +182,8 @@ public:
     // PROTOTYPE (renders/twin_alternatives, "the layer alone"): the tank (the frozen pad) is left out of the wet,
     // so only the twin is heard; the tank still runs and freezes as in use.
     void  setLayerSoloPrototype(bool on) { layerSolo_ = on; }
+    // PROTOTYPE (renders/shimmer_level): SHIMMER's octave send in CANYON, dB (0 = as built, the same bits).
+    void  setShimmerCanyonPrototype(float db) { shimmerCanyonDb_ = db; }
     // PROTOTYPE (renders/twin_louder; owner: "even with the AS BUILT option, with wet at 100% i can hardly
     // hear the secondary reverb"): the twin's level in HALL and MASSIVE, db above today's (its output
     // only: Paint sends what it did), or no twin at all while frozen (off).
@@ -341,6 +343,7 @@ private:
     bool              twinStopFast_ IV_RI(true); // setTwinStopFast; false = before v1.0.37
     int               fitSwellTaps_ IV_ZI; // setSwellTapsPrototype; 0 = as built
     bool              layerSolo_ IV_RI(false); // setLayerSoloPrototype
+    float             shimmerCanyonDb_ IV_ZI, shimmerTrimNow_ IV_RI(1.0f); // setShimmerCanyonPrototype
     float             twinGain_ IV_RI(1.0f);  // setTwinGainPrototype; 1 = as built
     bool              twinOff_ IV_RI(false);
     float             floorDbfs_ IV_RI(voicing::kFloorDbfs);                     // setFloorPrototype

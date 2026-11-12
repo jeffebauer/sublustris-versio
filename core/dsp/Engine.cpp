@@ -889,6 +889,13 @@ IV_SIZE_OPT void Engine::applySpace(bool snap, int n, bool snapInput) // once pe
     onsetStep_ = (attack != swellOnset_ ? 1.0f : -1.0f) / (voicing::kSpaceFlipSeconds * sampleRate_);
     // SHIMMER (ADR 0024): TIME is how much; it rests while frozen (as REVERSE did, ADR 0015).
     shimmerAmount_ = time;
+#ifndef IV_FIXED_VOICINGS
+    if (shimmerCanyonDb_ != 0.0f) { // PROTOTYPE (renders/shimmer_level): CANYON's octave send, glided over ~0.1 s
+        const float target = massive ? std::pow(10.0f, shimmerCanyonDb_ / 20.0f) : 1.0f;
+        shimmerTrimNow_ = snap ? target : shimmerTrimNow_ + blockK(0.1f, n) * (target - shimmerTrimNow_);
+        shimmerAmount_ *= shimmerTrimNow_;
+    }
+#endif
     shimmerTarget_ = attack == 2 && !frozen ? 1.0f : 0.0f;
     shimmerArmed_ = attack == 2; // the recorder: recording while SHIMMER is selected (frozen too)
 

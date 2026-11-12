@@ -256,6 +256,8 @@ bool buildEngine(iv::Engine& engine, float sampleRate, int block, const std::str
                 std::fprintf(stderr, "iv_render: %s ignored: WEAR's picks (grit from 0.65, a 28 kHz clock, the hold to +15 dB, "
                                      "softer saturation: E) are built in since v1.0.49\n", h);
     }
+    // renders/shimmer_level: SHIMMER's octave send in CANYON, dB (0 or unset: as built).
+    if (const char* v = std::getenv("IV_SHIMMER_CANYON_DB")) engine.setShimmerCanyonPrototype(float(std::atof(v)));
     if (!presetPath.empty()) {
         iv::json::Value preset;
         if (!iv::json::loadFile(presetPath, preset, error)) return false;
