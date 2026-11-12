@@ -1604,6 +1604,7 @@ IV_MORPH_COLD void Engine::morphFlip(int to, int n)
     else {
         // A fresh start for the new tank only; the old one keeps everything it has, its early taps and shelf too.
         if (to != 0) setEarlyTapsForSpace();
+        morphOldSize_ = fwsSize_; // the SIZE its lengths are on (applySpace: the last before the fade-out), before the snap moves it
         applySpace(true, n, false);
         if (to != 0) {
             fdn_.reset();
@@ -1639,6 +1640,11 @@ IV_MORPH_COLD void Engine::morphHoldOld()
     IV_IF_LIFT(wetLiftNow_ = wetLift_ = morphOldLift_;)
     morphOldDecayGain_ = keepGain;
     IV_IF_LIFT(morphOldLift_ = keepLift;)
+    // The pad keeps the lengths this tank has: the flip's snap gave SIZE's memory (sizeHeld_, and so the freeze's heldSize_) the
+    // knob as it was then, its noise too, for the new tank. Taken here, that noise was a SIZE move: a frozen CANYON crossfaded
+    // all its lines for ~1.7 s (HALL ~0.35 s), on into the unfreeze, and the change waited for it (the module's worst ATFLIP
+    // line, CANYON -> PLATE, FREEZE +100 ms, 98.4 %: docs/research/m3-v1081-atflip-lap.log; test_flip_freeze_size).
+    heldSize_ = ffSize_ = sizeHeld_ = morphOldSize_;
     morphOld_ = from == 0 ? 0 : 1;
     morphOldSpace_ = from;
     const float o = morphGOld_;
