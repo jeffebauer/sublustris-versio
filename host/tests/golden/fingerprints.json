@@ -1,6 +1,6 @@
 {
   "spec": "v1.0.81",
-  "why": "v1.0.81: the radio's blend earlier on MOTION (1 - (1 - side)^1.8), PLATE's loss shelf at 4 kHz, CANYON's lows narrowed half way (+2 dB), the loss filters on std::exp and the shimmer window as a polynomial, SHIMMER's recorder resting outside SHIMMER",
+  "why": "v1.0.81: the radio's blend earlier on MOTION (1 - (1 - side)^1.8), PLATE's loss shelf at 4 kHz, CANYON's lows narrowed half way (+2 dB), the loss filters on std::exp and the shimmer window as a polynomial, SHIMMER's recorder resting outside SHIMMER, CANYON's whole wet -1.7 dB finite / -0.45 dB endless (renders/canyon_level C)",
   "corners": {
     "plate_small": {
       "chord_loudness_db": -33.505000000000003,
@@ -210,7 +210,7 @@
       "c80_db": -16.215
     },
     "massive_small": {
-      "chord_loudness_db": -33.468000000000004,
+      "chord_loudness_db": -35.167999999999999,
       "chord_band_db": [
         -42.244999999999997,
         -3.2930000000000001,
@@ -233,7 +233,7 @@
       "c80_db": -26.082000000000001
     },
     "massive_large": {
-      "chord_loudness_db": -32.490000000000002,
+      "chord_loudness_db": -34.189999999999998,
       "chord_band_db": [
         -38.405000000000001,
         -2.96,
@@ -256,7 +256,7 @@
       "c80_db": -32.613999999999997
     },
     "massive_shimmer": {
-      "chord_loudness_db": -33.731000000000002,
+      "chord_loudness_db": -35.430999999999997,
       "chord_band_db": [
         -40.438000000000002,
         -3.0350000000000001,

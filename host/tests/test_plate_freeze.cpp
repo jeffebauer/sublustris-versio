@@ -258,7 +258,9 @@ void plate()
 // treble) it reads 3.8 dB louder than before; on music (LUFS, six materials, DECAY 0.33 and 0.5) it
 // rose 0-0.9 dB and stays within ~0.2 dB of HALL on average. The SPACEs are matched on music
 // (ADR 0020); this check takes the white-noise offset off MASSIVE.
-constexpr double kMassiveWhiteNoiseOffsetDb = 3.8;
+// v1.0.81 (ADR 0049 amended, renders/canyon_level C): CANYON's wet 1.7 dB down at finite DECAYs, the owner's pick; on music
+// it still sits 1.3-1.9 LU over PLATE's and HALL's mean (it was 3.0-3.7), so the offset on these bursts falls by the same 1.7.
+constexpr double kMassiveWhiteNoiseOffsetDb = 3.8 - 1.7;
 // v1.0.35 (ADR 0026): HALL's and MASSIVE's tanks run at 24 kHz, so white noise (mostly treble) loses its
 // top octave there: 2.7 dB (HALL) and 1.9 dB (MASSIVE) quieter on these bursts, 0.2-0.9 dB on music.
 constexpr double kHalfRateWhiteNoiseOffsetDb = 2.3;

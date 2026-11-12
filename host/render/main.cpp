@@ -167,6 +167,10 @@ bool buildEngine(iv::Engine& engine, float sampleRate, int block, const std::str
     // as a polynomial, and (the overnight review's c1) the shimmer's recorder resting outside SHIMMER.
     for (const char* h : {"IV_ABSORB_EXP", "IV_SHIMMER_POLY", "IV_SHIMMER_LAZY"})
         if (std::getenv(h)) std::fprintf(stderr, "iv_render: %s ignored: built in since v1.0.81\n", h);
+    if (std::getenv("IV_CANYON_WET_DB") || std::getenv("IV_CANYON_WET_ENDLESS_DB"))
+        std::fprintf(stderr, "iv_render: IV_CANYON_WET_DB / _ENDLESS_DB ignored: CANYON's wet is -1.7 dB finite, -0.45 dB endless (C) since v1.0.81\n");
+    if (std::getenv("IV_SHIMMER_CANYON_DB"))
+        std::fprintf(stderr, "iv_render: IV_SHIMMER_CANYON_DB ignored: not picked (SHIMMER's octave share is equal across the SPACEs); CANYON's whole wet came down instead (v1.0.81)\n");
     engine.prepare(sampleRate, block);
     if (const char* hd = std::getenv("IV_HALL_DIFFUSION")) engine.setHallInLoopDiffusion(float(std::atof(hd)));
     if (const char* di = std::getenv("IV_DIFF_INDEPENDENT")) engine.setDiffuserIndependent(std::atoi(di) != 0);
@@ -255,14 +259,6 @@ bool buildEngine(iv::Engine& engine, float sampleRate, int block, const std::str
             if (std::getenv(h))
                 std::fprintf(stderr, "iv_render: %s ignored: WEAR's picks (grit from 0.65, a 28 kHz clock, the hold to +15 dB, "
                                      "softer saturation: E) are built in since v1.0.49\n", h);
-    }
-    // renders/shimmer_level: SHIMMER's octave send in CANYON, dB (0 or unset: as built).
-    if (const char* v = std::getenv("IV_SHIMMER_CANYON_DB")) engine.setShimmerCanyonPrototype(float(std::atof(v)));
-    // renders/canyon_level: CANYON's whole wet, dB on finite tails and (IV_CANYON_WET_ENDLESS_DB, default the same) at
-    // endless, crossing as the floor governor comes in (0 or unset: as built).
-    if (const char* v = std::getenv("IV_CANYON_WET_DB")) {
-        const char* e = std::getenv("IV_CANYON_WET_ENDLESS_DB");
-        engine.setCanyonWetPrototype(float(std::atof(v)), float(std::atof(e ? e : v)));
     }
     if (!presetPath.empty()) {
         iv::json::Value preset;

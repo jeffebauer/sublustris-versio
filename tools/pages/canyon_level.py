@@ -16,6 +16,8 @@ see it; on the tank and the twin room alike; before WEAR, the lift and the limit
   R1_plate, R2_hall   the references at the same settings: listen only (R<n> variants get no pick button)
 
 No level matching: every file gets the same one gain (HEADROOM_DB), so the levels between versions and SPACEs are real.
+The owner picked C on all 25 cards (12 Nov 2026): built in since v1.0.81 (kCanyonWetTrim / kCanyonWetTrimEndless), and the
+hooks are gone, so a re-run on a later build renders C as A and B/C trimmed again. To rebuild the page, use the renderer from 5dd9d9b.
 Usage: <main checkout>/.venv/bin/python tools/pages/canyon_level.py   (IV_RENDER: this worktree's build-port/iv_render)
        -> renders/canyon_level in the main checkout.
 """

@@ -43,6 +43,13 @@ constexpr float kHallLowsOutputTrim = 1.46218f; // +3.3 dB
 // its own diffusion is as it was.
 constexpr float kCanyonLowsWidth = 0.5f;
 constexpr float kCanyonLowsOutputTrim = 1.25892541f; // +2.0 dB
+// CANYON's whole wet (v1.0.81, ADR 0049's amendment, the owner's pick C on all 25 cards of renders/canyon_level): its tail
+// played 3.0-3.7 dB over PLATE's and HALL's at finite DECAYs (every ONSET and SIZE) and 0.7-1.0 dB at endless, about
+// 1.9 dB over the 6 Nov wet-loudness pick. Half way to PLATE/HALL: -1.7 dB on finite tails, -0.45 dB at endless, on
+// DECAY's make-up (after the loop: the governor and the endless hold never see it). Linear gains, crossed on the floor
+// governor's weight (map::floorWeight, from DECAY 0.70): within 0.02 dB of the crossing in dB, and no libm on the module.
+constexpr float kCanyonWetTrim = 0.82224268f;      // -1.70 dB, finite tails
+constexpr float kCanyonWetTrimEndless = 0.949511f; // -0.45 dB, endless
 
 // SIZE moves glide: a line's length changes by at most this fraction of a
 // second per second, which is at most a semitone of bend (2^(1/12) − 1).

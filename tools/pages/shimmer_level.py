@@ -14,6 +14,8 @@ Cards 1-2 are CANYON at DEPTH noon and full; cards 3-4 are PLATE and HALL at DEP
 each render level-matched to CANYON's A of the same material (3.5 dB down, so nothing clips), so what differs is the octave's share. Every B and C is
 level-matched to its A (K-weighted loudness, BS.1770 ungated, over the whole clip), checked to differ from A, and
 click-checked (the worst 1 ms frame above 3 kHz against its neighbours).
+Not picked (12 Nov 2026): CANYON's whole wet came down instead (renders/canyon_level C) and IV_SHIMMER_CANYON_DB is gone;
+to rebuild the page, use the renderer from d39d860.
 Usage: <main checkout>/.venv/bin/python tools/pages/shimmer_level.py   (IV_RENDER: this worktree's build-port/iv_render)
        -> renders/shimmer_level in the main checkout.
 """

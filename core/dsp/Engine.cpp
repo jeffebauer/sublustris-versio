@@ -608,16 +608,12 @@ IV_SIZE_OPT void Engine::applySpace(bool snap, int n, bool snapInput) // once pe
 #endif
 #ifndef IV_FIXED_VOICINGS
     decayGain_ = std::pow(map::decayLevelMakeup(decayFin, activeSpace_), decayMakeup_); // setDecayMakeup: 1 = as built
-    // PROTOTYPE (renders/canyon_level): CANYON's whole wet, dB, on DECAY's make-up: after the loop (the governor and the
-    // endless hold never see it), on the tank and the twin room alike, before WEAR, the lift and the limiter. The finite
-    // tail's trim, crossing to the endless one's as the floor governor comes in (map::floorWeight, from DECAY 0.70).
-    if ((canyonWetDb_ != 0.0f || canyonWetEndlessDb_ != 0.0f) && activeSpace_ == 2) {
-        const float w = map::floorWeight(decay, 2);
-        decayGain_ *= std::pow(10.0f, (canyonWetDb_ + w * (canyonWetEndlessDb_ - canyonWetDb_)) / 20.0f);
-    }
 #else
     decayGain_ = map::decayLevelMakeup(decayFin, activeSpace_); // the module never sets setDecayMakeup (1): no pow
 #endif
+    // CANYON's whole wet sits lower (v1.0.81, ADR 0049's amendment, renders/canyon_level C): on the tank and the twin room
+    // alike, before WEAR, the lift and the limiter; the finite tails' trim crossing to endless's on the floor governor's weight.
+    if (massive) decayGain_ *= voicing::kCanyonWetTrim + map::floorWeight(decay, 2) * (voicing::kCanyonWetTrimEndless - voicing::kCanyonWetTrim);
     // The make-up rises no faster than voicing::kDecayRiseShare of the tank's own decay (v1.0.55, ADR 0020
     // amendment, renders/decay_swell): it's a gain after the loop, so jumping up with a DECAY turned down it
     // boosted the long tail still ringing in the tank (+9 dB MASSIVE, +4.5 HALL, the owner's "swell"). Now
@@ -896,13 +892,6 @@ IV_SIZE_OPT void Engine::applySpace(bool snap, int n, bool snapInput) // once pe
     onsetStep_ = (attack != swellOnset_ ? 1.0f : -1.0f) / (voicing::kSpaceFlipSeconds * sampleRate_);
     // SHIMMER (ADR 0024): TIME is how much; it rests while frozen (as REVERSE did, ADR 0015).
     shimmerAmount_ = time;
-#ifndef IV_FIXED_VOICINGS
-    if (shimmerCanyonDb_ != 0.0f) { // PROTOTYPE (renders/shimmer_level): CANYON's octave send, glided over ~0.1 s
-        const float target = massive ? std::pow(10.0f, shimmerCanyonDb_ / 20.0f) : 1.0f;
-        shimmerTrimNow_ = snap ? target : shimmerTrimNow_ + blockK(0.1f, n) * (target - shimmerTrimNow_);
-        shimmerAmount_ *= shimmerTrimNow_;
-    }
-#endif
     shimmerTarget_ = attack == 2 && !frozen ? 1.0f : 0.0f;
     shimmerArmed_ = attack == 2; // the recorder: recording while SHIMMER is selected (frozen too)
 
