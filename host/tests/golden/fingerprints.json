@@ -1,6 +1,6 @@
 {
-  "spec": "v1.0.81",
-  "why": "v1.0.81: the radio's blend earlier on MOTION (1 - (1 - side)^1.8), PLATE's loss shelf at 4 kHz, CANYON's lows narrowed half way (+2 dB), the loss filters on std::exp and the shimmer window as a polynomial, SHIMMER's recorder resting outside SHIMMER, CANYON's whole wet -1.7 dB finite / -0.45 dB endless (renders/canyon_level C)",
+  "spec": "v1.0.82",
+  "why": "v1.0.82: CANYON endless, the held top mellows as PLATE's and HALL's, and the old highs wear while played (the owner's pick C on renders/canyon_darken)",
   "corners": {
     "plate_small": {
       "chord_loudness_db": -33.505000000000003,

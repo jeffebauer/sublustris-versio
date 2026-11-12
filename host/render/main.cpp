@@ -177,18 +177,8 @@ bool buildEngine(iv::Engine& engine, float sampleRate, int block, const std::str
     if (const char* sl = std::getenv("IV_STILL_LOWS")) engine.setStillLows(std::atoi(sl) != 0);
     if (const char* ms = std::getenv("IV_MOD_SCALE")) engine.setModulationScale(float(std::atof(ms)));
     if (const char* dm = std::getenv("IV_DECAY_MAKEUP")) engine.setDecayMakeup(float(std::atof(dm)));
-    // renders/canyon_darken: CANYON endless, the built-up highs slowly darkening, the lows endless. IV_DARKEN_TOP=1: B, PLATE's and
-    // HALL's held-tail top mellowing (v1.0.58) for CANYON too. IV_DARKEN_TURN_S: C's highs-only turnover while played, the
-    // highs' T60 at full playing level (unset or 0 = none), keyed as renders/canyon_turnover's C: share ((dBFS - SOFT) /
-    // (LOUD - SOFT))^2 on the dry input's 10 ms follower (IV_DARKEN_SOFT_DB -42, _LOUD_DB -14), rising over _ATTACK_S (0.03),
-    // falling over _RELEASE_S (1.0); _RAMP_S (0.05) the hold's release for its part. IV_DARKEN_TRIM_DB: make-up on CANYON's
-    // endless wet (0).
-    if (std::getenv("IV_DARKEN_TOP") || std::getenv("IV_DARKEN_TURN_S") || std::getenv("IV_DARKEN_TRIM_DB")) {
-        auto envf = [](const char* k, float d) { const char* v = std::getenv(k); return v ? float(std::atof(v)) : d; };
-        engine.setDarkenPrototype(envf("IV_DARKEN_TOP", 0.0f) != 0.0f, envf("IV_DARKEN_TURN_S", 0.0f), envf("IV_DARKEN_SOFT_DB", -42.0f),
-                                  envf("IV_DARKEN_LOUD_DB", -14.0f), envf("IV_DARKEN_ATTACK_S", 0.03f),
-                                  envf("IV_DARKEN_RELEASE_S", 1.0f), envf("IV_DARKEN_RAMP_S", 0.05f), envf("IV_DARKEN_TRIM_DB", 0.0f));
-    }
+    if (std::getenv("IV_DARKEN_TOP") || std::getenv("IV_DARKEN_TURN_S") || std::getenv("IV_DARKEN_TRIM_DB")) // renders/canyon_darken
+        std::fprintf(stderr, "iv_render: IV_DARKEN_* ignored: CANYON's held top mellowing and its highs' wear while played (C) are built in since v1.0.82\n");
     if (std::getenv("IV_ENDLESS_MATCH") || std::getenv("IV_DECAY_CROSS")) // renders/decay_endless_match: C is built in since v1.0.61
         std::fprintf(stderr, "iv_render: IV_ENDLESS_MATCH / IV_DECAY_CROSS ignored: endless follows the playing, crossed at the knob's pace (C) since v1.0.61\n");
     if (std::getenv("IV_DECAY_RISE")) // renders/decay_swell: B is built in since v1.0.55

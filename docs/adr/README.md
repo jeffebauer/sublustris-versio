@@ -11,7 +11,7 @@ Every decision behind `SPEC.md` (v1.0, frozen 21 Oct 2026). Changes after the fr
 | [0005](0005-hiss-into-the-tank.md) | Cassette hiss goes into the tank, ducked by the input | 3 |
 | [0006](0006-two-engines-and-licence-rules.md) | Two engines: a Plate (also the companion) and one FDN; licence rules | 22 |
 | [0007](0007-massive-mass-and-echoes-to-wash.md) | MASSIVE: mass, and SIZE from echoes to wash | 6, 7, 9 (amended by 29) |
-| [0008](0008-infinite-evolves-to-a-floor.md) | Infinite tails evolve to a warm floor (its level: ADR 0033; amended v1.0.56: eases in from DECAY 0.70 in PLATE and MASSIVE; v1.0.58: a flat correction, a held tail keeps still notes, only a bright one settles a little; v1.0.61: endless follows the playing, held 0.75 s after you stop, a −6 dBFS safety ceiling, no duck) | 8 |
+| [0008](0008-infinite-evolves-to-a-floor.md) | Infinite tails evolve to a warm floor (its level: ADR 0033; amended v1.0.56: eases in from DECAY 0.70 in PLATE and MASSIVE; v1.0.58: a flat correction, a held tail keeps still notes, only a bright one settles a little; v1.0.61: endless follows the playing, held 0.75 s after you stop, a −6 dBFS safety ceiling, no duck; v1.0.82: CANYON's held top mellows too, and its old highs wear while played) | 8 |
 | [0009](0009-freeze-tap-latches-pad-holds-still.md) | Freeze: a tap latches, the pad holds still, unfreeze glides (amended v1.0.58: its hold a flat gain) | 10, 25, 26 |
 | [0010](0010-hold-to-paint.md) | Hold to paint into the frozen pad | 11 |
 | [0011](0011-gate-mirrors-the-button.md) | The gate mirrors the button: one gesture reader | 12, 13 |
@@ -25,7 +25,7 @@ Every decision behind `SPEC.md` (v1.0, frozen 21 Oct 2026). Changes after the fr
 | [0019](0019-vintage-reads-and-tape-out.md) | ERA gains vintage reads and tape out | owner, 24 Oct 2026 |
 | [0020](0020-decay-keeps-the-loudness.md) | DECAY keeps the loudness | owner, 24 Oct 2026 |
 | [0021](0021-era-sweet-to-gritty.md) | ERA runs from sweet to gritty: five eras, each on its own, over the Neve (superseded by 0027) | owner, 25 Oct 2026 |
-| [0022](0022-massive-highs-ring-with-the-body.md) | MASSIVE's highs ring as long as its body | owner, 25 Oct 2026 |
+| [0022](0022-massive-highs-ring-with-the-body.md) | MASSIVE's highs ring as long as its body (noted v1.0.82: at endless, played, its old highs wear, ADR 0008) | owner, 25 Oct 2026 |
 | [0023](0023-massive-shortest-tail-six-trips.md) | MASSIVE's shortest tail lasts six trips round its lines | owner, 25 Oct 2026 |
 | [0024](0024-shimmer-replaces-reverse.md) | SHIMMER replaces REVERSE on ATTACK's third position | owner, 25 Oct 2026 |
 | [0025](0025-size-and-time-crossfade.md) | HALL's and MASSIVE's SIZE, and TIME's predelay, move by crossfade (amended: four groups; phase 2 done, PLATE in ADR 0043) | owner, 25 Oct 2026 |

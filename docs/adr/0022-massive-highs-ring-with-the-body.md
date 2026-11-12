@@ -18,3 +18,5 @@
 - **Measured** (impulse, SIZE 0.7): 8 kHz / 1 kHz T60 0.43 → 1.0 at 5 and 15 s; 125 Hz–1 kHz unchanged. Wet balance at 8 kHz on music −4.9 → −1.2 dB re 1 kHz at 15 s (Supermassive −0.2).
 - **Energy:** level within +0.4 dB across SIZE 0 / 0.6 / 1 × DECAY 0.5 / 0.75 / 0.95 × DRIFT 0 / 0.25 / 1; no build-up; infinite renders identical. A finite tail's last seconds are up to ~3 dB louder (the highs are still there).
 - **Found on the way:** a short MASSIVE (5 s) at large SIZE holds about one pass round its ~1.2 s lines after the input stops, then drops (~14 dB lost per pass); the owner asked for it to be smoothed. Separate from this decision (see the handoff / TASKS).
+
+**Note (12 Nov 2026, SPEC v1.0.82, ADR 0008 amended):** at endless DECAY CANYON's highs no longer ring as long as its body while you play: its old highs wear (at least a 10 s T60 above the loss shelf at full playing level, the owner's pick C on `renders/canyon_darken`), and held, its top end mellows as PLATE's and HALL's. Every finite DECAY is as this decision left it.

@@ -338,6 +338,7 @@ constexpr float kMakeupMaxRate = 0.005f;
 // - the modulation FREEZE glides out (the floor, PLATE's chorus and long-line wander) glides out of it too, over
 //   kEndlessCalmSeconds, so held notes stay notes instead of smearing into a noisy haze. PLATE and HALL; MASSIVE's
 //   slow wash is its own. New playing brings both back (the calm over kUnfreezeSeconds, as an unfreeze).
+//   The top's mellowing is CANYON's too since v1.0.82 (the owner's pick on renders/canyon_darken); the calm isn't.
 constexpr float kEndlessTopDb       = 24.0f;
 constexpr float kEndlessTopSeconds  = 60.0f;
 constexpr float kEndlessCalmSeconds = 10.0f;
@@ -352,6 +353,16 @@ constexpr float kEndlessCalmSeconds = 10.0f;
 constexpr float kEndlessBrightFromHz  = 1200.0f;
 constexpr float kEndlessBrightFullHz  = 6000.0f;
 constexpr float kEndlessBrightSeconds = 1.0f;
+// CANYON's endless highs wear while played (v1.0.82, ADR 0008 amended; the owner's pick C on renders/canyon_darken): above
+// the loss shelf (kLossShelfHz) the old highs lose at least 1 / kCanyonWearSeconds (their T60) at full playing level, the
+// lows' loss as it was, so the lows and the body stay endless and only the built-up top gives way. The playing's share: the
+// dry input's ~10 ms level in dBFS, ((dB - Soft) / (Loud - Soft))^2 clamped 0..1, rising over kCanyonWearAttackSeconds and
+// falling over kCanyonWearReleaseSeconds (renders/canyon_turnover's C key); none once the tail holds (holdMix_) or frozen.
+constexpr float kCanyonWearSeconds        = 10.0f;
+constexpr float kCanyonWearSoftDbfs       = -42.0f;
+constexpr float kCanyonWearLoudDbfs       = -14.0f;
+constexpr float kCanyonWearAttackSeconds  = 0.03f;
+constexpr float kCanyonWearReleaseSeconds = 1.0f;
 // The wet's input loses its DC below this (one pole, v1.0.58): at endless DECAY the loop's gain at DC is 1, so an
 // input's DC offset built up in the tail for good. -0.2 dB at 20-40 Hz, -3 dB at 5 Hz.
 constexpr float kInputDcHz = 5.0f;

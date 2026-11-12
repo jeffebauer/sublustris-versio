@@ -120,22 +120,14 @@ public:
 
     bool  frozen() const { return gesture_.frozen(); }
     bool  painting() const { return gesture_.painting(); }
+#ifndef IV_FIXED_VOICINGS
+    // Test hooks (desktop only since v1.0.82: the module never sets them, and their members are constants there, flash).
     // Test hook: scales the tanks' own modulation (0 = none; DRIFT is separate), to check a
     // structure isn't metallic without it (Costello: tune it to sound good unmodulated).
     void  setModulationScale(float k) { modScale_ = k; }
     // Test hook: how much of DECAY's level make-up applies (1 = v1.0.28; 0 = none, shorter tails
     // quieter, as v1.0.27), for demos.
     void  setDecayMakeup(float k) { decayMakeup_ = k; }
-#ifndef IV_FIXED_VOICINGS
-    // PROTOTYPE (renders/canyon_darken): CANYON endless, built-up highs that slowly darken while the lows stay endless.
-    // top: B, PLATE/HALL's held-tail top mellowing (v1.0.58, kEndlessTop*, scaled by the playing's brightness) for CANYON
-    // too. turnS > 0: C's highs-only turnover while played, the highs (above the loss shelf, kLossShelfHz) losing at
-    // least 1 / turnS at full playing level, keyed as renders/canyon_turnover's C (the dry input's 10 ms follower,
-    // ((dBFS - softDb) / (loudDb - softDb))^2 clamped 0..1, rising over attackS, falling over releaseS); its part of the
-    // hold lets go over rampS. The lows' loss is unchanged. trimDb: extra gain on CANYON's endless wet (make-up).
-    void  setDarkenPrototype(bool top, float turnS, float softDb, float loudDb, float attackS, float releaseS, float rampS,
-                             float trimDb);
-#endif
     // Test hook: false = one tank, the lows moving too (before v1.0.18), for demos.
     void  setStillLows(bool on)
     {
@@ -148,6 +140,7 @@ public:
     // Test/demo override of HALL's in-loop diffusion amount (default kHallInLoopDiffusion, v1.0.17;
     // 0..1 × kInLoopCoeff, fading out by SIZE noon).
     void  setHallInLoopDiffusion(float a) { hallInLoop_ = a; }
+#endif
 #ifndef IV_FIXED_VOICINGS
     // PROTOTYPE (renders/fit_cpu's D, held back: "reduce the early reflections to 1 instead of 3 if
     // needed"): the tanks with fewer early taps per line. Re-prepares the Engine.
@@ -335,7 +328,9 @@ private:
     // (the established two-tank design: Keith Barr's dual-band reverb, Eventide's H90 Hall).
     void              processTwoTanks(int n);
     dsp::Fdn          lowFdn_;
-    bool              lowTank_ = true;
+#ifndef IV_FIXED_VOICINGS
+    bool              lowTank_ = true;  // setStillLows (desktop only)
+#endif
     static constexpr float kLowAntiAliasHz = 2000.0f;
     float             xoL_[5] IV_ZI, xoH_[5] IV_ZI, aaL_[5] IV_ZI; // biquads b0 b1 b2 a1 a2: crossover LP/HP, 2 kHz LP
     float             xoZ_[2][6][2] IV_ZI;              // per channel: in LP, in AA, in HP, (spare), out AA
@@ -416,7 +411,11 @@ private:
     // ATTACK = SHIMMER: the octave's send fades in and out over kAttackFadeSeconds; it rests while
     // frozen. shimmerAmount_: TIME, how much shimmer.
     float shimmerMix_ IV_ZI, shimmerTarget_ IV_ZI, shimmerAmount_ IV_ZI;
+#ifndef IV_FIXED_VOICINGS
     float modScale_ = 1.0f;  // test hook (setModulationScale)
+#else
+    static constexpr float modScale_ = 1.0f; // (the module: no hook, 1 x is the same bits)
+#endif
     // TIME's pre-delay crossfade (Engine::controlTick, ADR 0025): the old delay, the rest before it
     // starts, the fade's gains (stepped by a rotation).
     float pdOld_ IV_ZI, pdLastTarget_ IV_ZI, pdRest_ IV_ZI, pdOldG_ IV_ZI, pdNewG_ IV_RI(1.0f), pdRotC_ = 1.0f, pdRotS_ IV_ZI;
@@ -424,13 +423,20 @@ private:
 #if !defined(IV_MODE_PROFILE)
     float wetLift_ IV_RI(1.0f), wetLiftNow_ IV_RI(1.0f); // the wet's lift at short tails, after WEAR (v1.0.73, ADR 0049)
 #endif
-    float decayMakeup_ = 1.0f, decayGain_ IV_RI(1.0f), decayGainNow_ IV_RI(1.0f); // DECAY's level make-up (v1.0.28)
+#ifndef IV_FIXED_VOICINGS
+    float decayMakeup_ = 1.0f; // setDecayMakeup (desktop only)
+#endif
+    float decayGain_ IV_RI(1.0f), decayGainNow_ IV_RI(1.0f); // DECAY's level make-up (v1.0.28)
     float holdMix_ IV_ZI; // endless (v1.0.61): how far its loss has glided out after the input went quiet
     float holdFloor_ IV_ZI; // and how far the finite top's floor has let go
     dsp::EraTexture texture_; // ERA's wear on the wet (v1.0.42)
     bool texOn_ IV_ZI;
     float diffMotionNow_ IV_ZI, diffMotionPhase_ IV_ZI; // the PLATE's wandering input allpass, samples
+#ifndef IV_FIXED_VOICINGS
     float hallInLoop_ = voicing::kHallInLoopDiffusion; // setHallInLoopDiffusion overrides it (renders/hall_diffusion)
+#else
+    static constexpr float hallInLoop_ = voicing::kHallInLoopDiffusion;
+#endif
 
     // Freeze (ADR 0009–0011). Button and gate edges this block, by offset.
     struct Edge {
@@ -561,13 +567,7 @@ private:
     // snap, or by a freeze).
     bool  ffWaiting_ IV_ZI;
     float ffSize_ IV_ZI;
-#ifndef IV_FIXED_VOICINGS
-    // setDarkenPrototype (desktop only). Last: no other member's offset moves.
-    bool  darkTop_ = false;
-    float darkS_ = 0.0f, darkSoftDb_ = -42.0f, darkLoudDb_ = -14.0f, darkAttackS_ = 0.03f, darkReleaseS_ = 1.0f;
-    float darkRampS_ = 0.05f, darkTrim_ = 1.0f;
-    float darkKey_ = 0.0f, darkHold_ = 0.0f; // controlTick: the playing's share of C's turnover; the hold, ramped out
-#endif
+    float wearKey_ IV_ZI; // applySpace: the playing's share of CANYON's highs' wear (v1.0.82; last: no other member's offset moves)
 };
 
 } // namespace iv

@@ -112,7 +112,9 @@ public:
     // n of the early taps per line (v1.0.36, ADR 0026: HALL 2, MASSIVE 4), the same early energy;
     // re-lays them out, so call it where the tank restarts (a SPACE flip, reset).
     void setEarlyTapCount(int n);
-    void setAir(float air) { air_ = air; } // 1/T60 in 1/s: see absorbent() (v1.0.25)
+    // 1/T60 in 1/s: see absorbent() (v1.0.25). Below 0 (CANYON's wear while played, v1.0.82, Engine::applySpace): no air, and
+    // the highs alone (above the loss shelf) lose -air more, on top of everything absorbShared() works out.
+    void setAir(float air) { air_ = air; }
     // The least the highs lose, 1/T60 in 1/s: an endless tail's settling mellow (v1.0.58; Engine::applySpace,
     // absorbShared()'s top). 0 = none.
     void setEndlessTop(float top) { endlessTop_ = top; }
@@ -154,9 +156,6 @@ public:
     void setStagger(int groups) { xfStagger_ = groups == 1 || groups == 2 || groups == 8 ? groups : 4; }
 #ifndef IV_FIXED_VOICINGS
     void poisonForTests() { absorbY_[0] = std::nanf(""); } // a NaN in one line's loss filter: Engine::poisonTankForTests
-    // PROTOTYPE (renders/canyon_darken C, Engine::setDarkenPrototype): extra loss on the highs only (above the loss shelf),
-    // 1/T60 in 1/s, on top of everything absorbShared() works out. 0 = none (the same bits).
-    void setHighExtraPrototype(float r) { highExtra_ = r; }
 #endif
     // The SPACE morph's reshape (HALL <-> CANYON, ADR 0054): spread, its crossfade runs in the four staggered groups of 0.3 s, 1.2 s
     // in all (a quarter of the lines reading twice, SIZE's shipped stagger), the in-loop diffusion joining or leaving line by line.
@@ -272,9 +271,6 @@ private:
     float     xfPlaceRate_ IV_ZI;     // spread: DECAY's rate at the flip's first group (< 0: not yet), for the one-trip correction
     unsigned  xfHoldLines_ IV_ZI;     // spread: bit i, line i is waiting for its fade: its allpasses as they are
     float     earlyMorphGain_[2][kN][kEarlyTaps] IV_ZI;
-#ifndef IV_FIXED_VOICINGS
-    float     highExtra_ = 0.0f, highExtraWas_ = 0.0f; // setHighExtraPrototype (desktop only; last)
-#endif
 };
 
 } // namespace iv::dsp
