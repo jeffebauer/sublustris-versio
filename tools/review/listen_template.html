@@ -671,6 +671,7 @@ function makeGroup(row, col, panel, key) {
     pickEl.querySelectorAll("button").forEach(b => b.remove());
     g.order.forEach((vi, pos) => {
       const v = panel.variants[vi];
+      if (/^R\d$/.test(v.k)) return; // R1, R2...: a reference in the card (renders/canyon_level), listen only, no pick
       const b = document.createElement("button");
       b.type = "button";
       b.style.setProperty("--vc", blindEl.checked ? VC(0) : VC(vi));
@@ -711,7 +712,7 @@ function makeGroup(row, col, panel, key) {
       // Settings already in the description aren't repeated as chips.
       const chips = (v.chips || []).map(c => c.k + " " + c.v).filter(t => !(desc || "").includes(t));
       const detail = [desc, chips.join(" · "), lm].filter(Boolean).join(" · ");
-      b.innerHTML = blindEl.checked && !isRef && !isDry
+      b.innerHTML = blindEl.checked && !isRef && !isDry && !/^R\d$/.test(v.k)
         ? `<span class="k">${pos + 1}</span><span class="t"><span class="n">hidden</span>${lm ? `<span class="d">${esc(lm)}</span>` : ""}</span>`
         : `<span class="k">${esc(v.k)}</span><span class="t"><span class="n">${esc(v.n || "version " + v.k)}</span>${detail ? `<span class="d">${esc(detail)}</span>` : ""}${flags}</span>`;
       b.setAttribute("aria-pressed", vi === g.sel ? "true" : "false");
@@ -1014,7 +1015,13 @@ $("download").addEventListener("click", () => {
 
 /* ---------- toggles ---------- */
 blindEl.addEventListener("change", () => {
-  groups.forEach(g => { g.order = blindEl.checked ? shuffled(g.panel.variants.map((_, i) => i)) : g.panel.variants.map((_, i) => i); g.render(); });
+  // In-card references (R1, R2...) stay out of the shuffle: last, and still named.
+  const isRefV = (g, i) => /^R\d$/.test(g.panel.variants[i].k);
+  groups.forEach(g => {
+    const all = g.panel.variants.map((_, i) => i);
+    g.order = blindEl.checked ? shuffled(all.filter(i => !isRefV(g, i))).concat(all.filter(i => isRefV(g, i))) : all;
+    g.render();
+  });
   renderGlobal();
 });
 lmEl.addEventListener("change", () => { state.levelMatch = lmEl.checked; save(); groups.forEach(g => g.render()); });

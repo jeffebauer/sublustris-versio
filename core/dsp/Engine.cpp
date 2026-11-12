@@ -608,6 +608,13 @@ IV_SIZE_OPT void Engine::applySpace(bool snap, int n, bool snapInput) // once pe
 #endif
 #ifndef IV_FIXED_VOICINGS
     decayGain_ = std::pow(map::decayLevelMakeup(decayFin, activeSpace_), decayMakeup_); // setDecayMakeup: 1 = as built
+    // PROTOTYPE (renders/canyon_level): CANYON's whole wet, dB, on DECAY's make-up: after the loop (the governor and the
+    // endless hold never see it), on the tank and the twin room alike, before WEAR, the lift and the limiter. The finite
+    // tail's trim, crossing to the endless one's as the floor governor comes in (map::floorWeight, from DECAY 0.70).
+    if ((canyonWetDb_ != 0.0f || canyonWetEndlessDb_ != 0.0f) && activeSpace_ == 2) {
+        const float w = map::floorWeight(decay, 2);
+        decayGain_ *= std::pow(10.0f, (canyonWetDb_ + w * (canyonWetEndlessDb_ - canyonWetDb_)) / 20.0f);
+    }
 #else
     decayGain_ = map::decayLevelMakeup(decayFin, activeSpace_); // the module never sets setDecayMakeup (1): no pow
 #endif

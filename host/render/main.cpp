@@ -258,6 +258,12 @@ bool buildEngine(iv::Engine& engine, float sampleRate, int block, const std::str
     }
     // renders/shimmer_level: SHIMMER's octave send in CANYON, dB (0 or unset: as built).
     if (const char* v = std::getenv("IV_SHIMMER_CANYON_DB")) engine.setShimmerCanyonPrototype(float(std::atof(v)));
+    // renders/canyon_level: CANYON's whole wet, dB on finite tails and (IV_CANYON_WET_ENDLESS_DB, default the same) at
+    // endless, crossing as the floor governor comes in (0 or unset: as built).
+    if (const char* v = std::getenv("IV_CANYON_WET_DB")) {
+        const char* e = std::getenv("IV_CANYON_WET_ENDLESS_DB");
+        engine.setCanyonWetPrototype(float(std::atof(v)), float(std::atof(e ? e : v)));
+    }
     if (!presetPath.empty()) {
         iv::json::Value preset;
         if (!iv::json::loadFile(presetPath, preset, error)) return false;
