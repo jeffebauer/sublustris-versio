@@ -358,6 +358,7 @@ private:
     static constexpr float hallTailDb() { return voicing::kHallTailDb; }
 #endif
     float             fwsWait_ IV_ZI, fwsSize_ IV_ZI; // the flip waits for SIZE: how long the switch has waited; the SIZE the tank keeps in a fade-out
+    float             morphOldSize_ IV_ZI; // the SIZE the old tank's lengths are on (morphFlip; morphHoldOld gives it back)
     bool  tankSizeBusy() const;           // the tank in use crossfades its SIZE, or waits to
     dsp::Plate        twinPlate_; // PLATE's twin
     // HALL's and MASSIVE's twin (v1.0.43, the owner's pick E on renders/small_room): the small room, its rings in
