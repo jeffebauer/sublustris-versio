@@ -75,6 +75,19 @@ IV_SIZE_OPT void Engine::setEarlyTapsForSpace()
 }
 
 #ifndef IV_FIXED_VOICINGS
+void Engine::setDarkenPrototype(bool top, float turnS, float softDb, float loudDb, float attackS, float releaseS, float rampS,
+                                float trimDb)
+{
+    darkTop_ = top;
+    darkS_ = turnS;
+    darkSoftDb_ = softDb;
+    darkLoudDb_ = loudDb > softDb + 1.0f ? loudDb : softDb + 1.0f;
+    darkAttackS_ = std::fmax(attackS, 1e-4f);
+    darkReleaseS_ = std::fmax(releaseS, 1e-4f);
+    darkRampS_ = std::fmax(rampS, 1e-4f);
+    darkTrim_ = std::pow(10.0f, trimDb / 20.0f);
+}
+
 void Engine::setEarlyTapPrototype(int earlyTaps)
 {
     fitEarlyTaps_ = earlyTaps;
@@ -278,6 +291,9 @@ IV_SIZE_OPT void Engine::reset()
     quietSince_ = 0;
     endlessPlayedAt_ = 0;
     holdMix_ = holdFloor_ = 0.0f;
+#ifndef IV_FIXED_VOICINGS
+    darkKey_ = darkHold_ = 0.0f;
+#endif
     tailCaptured_ = false;
     endlessCalm_ = brightSlope_ = brightPower_ = 0.0f;
     inDcX_[0] = inDcX_[1] = inDcY_[0] = inDcY_[1] = 0.0f;
@@ -614,6 +630,9 @@ IV_SIZE_OPT void Engine::applySpace(bool snap, int n, bool snapInput) // once pe
     // CANYON's whole wet sits lower (v1.0.81, ADR 0049's amendment, renders/canyon_level C): on the tank and the twin room
     // alike, before WEAR, the lift and the limiter; the finite tails' trim crossing to endless's on the floor governor's weight.
     if (massive) decayGain_ *= voicing::kCanyonWetTrim + map::floorWeight(decay, 2) * (voicing::kCanyonWetTrimEndless - voicing::kCanyonWetTrim);
+#ifndef IV_FIXED_VOICINGS
+    if (massive && darkTrim_ != 1.0f) decayGain_ *= 1.0f + map::governorWeight(decay) * (darkTrim_ - 1.0f); // C's make-up, on its crossover
+#endif
     // The make-up rises no faster than voicing::kDecayRiseShare of the tank's own decay (v1.0.55, ADR 0020
     // amendment, renders/decay_swell): it's a gain after the loop, so jumping up with a DECAY turned down it
     // boosted the long tail still ringing in the tank (+9 dB MASSIVE, +4.5 HALL, the owner's "swell"). Now
@@ -740,7 +759,23 @@ IV_SIZE_OPT void Engine::applySpace(bool snap, int n, bool snapInput) // once pe
                                    : voicing::kHallOutputTrim * map::hallSizeLevelTrim(hallSize_, decayFin));
         fdn_.setEarlyTaps(1.0f); // HALL too (v1.0.25: no gap after the note, its "slap-back")
         fdn_.setAir(placeRamp(kPlaceAir, massive ? 0.0f : voicing::kAirHallDbPerSecond / 60.0f)); // v1.0.25
-        fdn_.setEndlessTop(placeRamp(kPlaceEndlessTop, massive ? 0.0f : endlessTop));
+        bool topOff = massive; // CANYON keeps its slow wash (ADR 0022)
+#ifndef IV_FIXED_VOICINGS
+        if (darkTop_) topOff = false; // PROTOTYPE B (setDarkenPrototype): CANYON's held tail mellows its top as PLATE's and HALL's
+        {
+            // PROTOTYPE C (setDarkenPrototype): CANYON at endless, while played, its highs lose at least 1 / darkS_ (scaled by
+            // the playing's share), faded in across DECAY's crossover; its part of the hold lets go over darkRampS_. The highs
+            // only: on the loss shelf's high side (Fdn::setHighExtraPrototype), the lows' loss as it was.
+            float extra = 0.0f;
+            if (darkS_ > 0.0f && massive) {
+                const float w = map::governorWeight(decay);
+                const float more = std::fmax(0.0f, 1.0f / darkS_ - decayRate(decayFin, size) / spaceRatio);
+                extra = w * darkKey_ * more * (1.0f - w * darkHold_) * (1.0f - freezeMix_);
+            }
+            fdn_.setHighExtraPrototype(extra);
+        }
+#endif
+        fdn_.setEndlessTop(placeRamp(kPlaceEndlessTop, topOff ? 0.0f : endlessTop));
         {
             const float shelf = placeRamp(kPlaceShelf, massive ? voicing::kLossShelfHz : voicing::kHallLossShelfHz);
             if (placeOn_) fdn_.setLossShelfHz(shelf);
@@ -1095,6 +1130,15 @@ IV_SIZE_OPT void Engine::controlTick(int n) // once per block: built for size (f
     // The finite top's floor lets go as soon as the input is quiet (kEndlessFloorSeconds): held on until the hold, it
     // pulled a fed PLATE tail down 8 dB in the second after the playing stopped.
     holdFloor_ = endlessPlayedAt_ != clock_ ? approach(holdFloor_, 1.0f, dt / voicing::kEndlessFloorSeconds) : 0.0f;
+#ifndef IV_FIXED_VOICINGS
+    // PROTOTYPE C (setDarkenPrototype): the playing's share of the highs' turnover, and the hold with its release ramped.
+    if (darkS_ > 0.0f) {
+        const float k = clamp01((10.0f * std::log10(inputPower_ + 1e-20f) - darkSoftDb_) / (darkLoudDb_ - darkSoftDb_));
+        const float target = k * k;
+        darkKey_ = approach(darkKey_, target, dt / (target > darkKey_ ? darkAttackS_ : darkReleaseS_));
+        darkHold_ = holdMix_ >= darkHold_ ? holdMix_ : approach(darkHold_, holdMix_, dt / darkRampS_);
+    }
+#endif
 
     // Paint (ADR 0010): builds over ~3 s while held, lets go over 0.2 s.
     paint_ = gesture_.painting() ? paint_ + (1.0f - paint_) * (1.0f - std::exp(-dt / (voicing::kPaintSeconds / 3.0f)))

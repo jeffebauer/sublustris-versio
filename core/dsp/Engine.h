@@ -126,6 +126,16 @@ public:
     // Test hook: how much of DECAY's level make-up applies (1 = v1.0.28; 0 = none, shorter tails
     // quieter, as v1.0.27), for demos.
     void  setDecayMakeup(float k) { decayMakeup_ = k; }
+#ifndef IV_FIXED_VOICINGS
+    // PROTOTYPE (renders/canyon_darken): CANYON endless, built-up highs that slowly darken while the lows stay endless.
+    // top: B, PLATE/HALL's held-tail top mellowing (v1.0.58, kEndlessTop*, scaled by the playing's brightness) for CANYON
+    // too. turnS > 0: C's highs-only turnover while played, the highs (above the loss shelf, kLossShelfHz) losing at
+    // least 1 / turnS at full playing level, keyed as renders/canyon_turnover's C (the dry input's 10 ms follower,
+    // ((dBFS - softDb) / (loudDb - softDb))^2 clamped 0..1, rising over attackS, falling over releaseS); its part of the
+    // hold lets go over rampS. The lows' loss is unchanged. trimDb: extra gain on CANYON's endless wet (make-up).
+    void  setDarkenPrototype(bool top, float turnS, float softDb, float loudDb, float attackS, float releaseS, float rampS,
+                             float trimDb);
+#endif
     // Test hook: false = one tank, the lows moving too (before v1.0.18), for demos.
     void  setStillLows(bool on)
     {
@@ -551,6 +561,13 @@ private:
     // snap, or by a freeze).
     bool  ffWaiting_ IV_ZI;
     float ffSize_ IV_ZI;
+#ifndef IV_FIXED_VOICINGS
+    // setDarkenPrototype (desktop only). Last: no other member's offset moves.
+    bool  darkTop_ = false;
+    float darkS_ = 0.0f, darkSoftDb_ = -42.0f, darkLoudDb_ = -14.0f, darkAttackS_ = 0.03f, darkReleaseS_ = 1.0f;
+    float darkRampS_ = 0.05f, darkTrim_ = 1.0f;
+    float darkKey_ = 0.0f, darkHold_ = 0.0f; // controlTick: the playing's share of C's turnover; the hold, ramped out
+#endif
 };
 
 } // namespace iv

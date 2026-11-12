@@ -628,6 +628,12 @@ IV_SIZE_OPT void Fdn::control(int n) // once per block: built for size (flash)
                 absIn_[k] = in[k];
                 absChanged = true;
             }
+#ifndef IV_FIXED_VOICINGS
+        if (!(highExtra_ == highExtraWas_)) {
+            highExtraWas_ = highExtra_;
+            absChanged = true;
+        }
+#endif
     }
     AbsorbShared absShared;
     bool         absReady = false;
@@ -664,6 +670,9 @@ IV_SIZE_OPT void Fdn::control(int n) // once per block: built for size (flash)
             prof::mark(prof::kTankCtl);
             if (!absReady) { // the shared half, once for every line that needs it
                 absShared = absorbShared(decayRate_ + extraRate_, highRatio_, gov.darken, shelfK_, air_, governRate, endlessTop_);
+#ifndef IV_FIXED_VOICINGS
+                absShared.highRate += highExtra_; // PROTOTYPE (setHighExtraPrototype): the highs only; + 0 = the same bits
+#endif
                 absReady = true;
             }
             absOut_[i] = absorbLine(seconds, absShared);
