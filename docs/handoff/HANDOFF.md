@@ -50,8 +50,7 @@ Then, in order:
 See `docs/TASKS.md`, "Waiting on Claude", under Fable's review:
 - the rack listen on CANYON's endless level;
 - the lows question above;
-- the OK to merge into the beta and publish beta 3;
-- the clean-up list below.
+- the OK to merge into the beta and publish beta 3.
 
 ## In flight
 
@@ -71,14 +70,7 @@ The page server `review-pages-lan` (port 8766, serving main's `renders/`, LAN 19
 - `beta/player-feedback` (worktree `beta`) and `.claude/worktrees/release` (detached at `4f6f950`).
 - `claude/input-stop`, `claude/rack-levels`: older open work.
 
-**Proposed clean-up, awaiting the owner's OK:**
-- Branches and worktrees whose work is in `claude/v1082` or was dropped:
-  - `proto/canyon-turnover`, `proto/canyon-darken`, `proto/canyon-darken-fit`, `proto/flip-freeze`, `proto/lap-flipfix`;
-  - `claude/port-fable`, `proto/lap-v1081`, `proto/lap-v1081-atflip`, `proto/unfreeze-reshape`, `proto/flipflick-landing`;
-  - `proto/fable-review`: keep it until the report is copied to main, or keep it as is.
-- Judged pages: `renders/canyon_turnover` (707 MB), `canyon_darken` (869 MB), `canyon_level` (1.5 GB), `shimmer_level` (432 MB), `fable_review` (689 MB).
-- `dist/` lap builds older than v1.0.82.
-- Disk: 20 GB free (96 % used).
+**Clean-up done** (13 Nov, the owner's OK): 7 worktrees and 10 settled branches removed, backed up in `dist/branches-backup-2026-11-13.bundle`; the five judged pages and the v1.0.81 lap builds deleted. `proto/fable-review` kept (its report isn't on main yet). Disk: 25 GB free.
 
 ## Will bite
 
