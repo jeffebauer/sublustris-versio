@@ -163,19 +163,10 @@ Audio renderWithAutomation(iv::Engine& engine, const Audio& in, int block, const
 bool buildEngine(iv::Engine& engine, float sampleRate, int block, const std::string& presetPath,
                const std::vector<std::string>& sets, std::string& error)
 {
-#ifndef IV_FIXED_VOICINGS
-    // review2/cpu (28 Oct 2026): the tanks' loss filters on std::exp instead of std::pow (the firmware's ABSORB_EXP=1;
-    // not the same bits, ~1e-6), set before prepare() so no coefficient is worked out the other way first.
-    if (const char* ae = std::getenv("IV_ABSORB_EXP")) {
-        iv::prof::absExp = std::atoi(ae) != 0;
-        std::fprintf(stderr, "iv_render: IV_ABSORB_EXP: the tanks' loss filters on %s\n", iv::prof::absExp ? "std::exp (a trial)" : "std::pow (as built)");
-    }
-    // review2/cpu: the shimmer heads' window as a polynomial, no divide (the firmware's SHIMMER_POLY=1; a trial).
-    if (const char* sp = std::getenv("IV_SHIMMER_POLY")) {
-        iv::prof::shimmerPoly = std::atoi(sp) != 0;
-        std::fprintf(stderr, "iv_render: IV_SHIMMER_POLY: the shimmer heads' window %s\n", iv::prof::shimmerPoly ? "as a polynomial (a trial)" : "on Bhaskara's divide (as built)");
-    }
-#endif
+    // review2/cpu's trials (28 Oct 2026) are built in since v1.0.81: the loss filters on std::exp, the shimmer window
+    // as a polynomial, and (the overnight review's c1) the shimmer's recorder resting outside SHIMMER.
+    for (const char* h : {"IV_ABSORB_EXP", "IV_SHIMMER_POLY", "IV_SHIMMER_LAZY"})
+        if (std::getenv(h)) std::fprintf(stderr, "iv_render: %s ignored: built in since v1.0.81\n", h);
     engine.prepare(sampleRate, block);
     if (const char* hd = std::getenv("IV_HALL_DIFFUSION")) engine.setHallInLoopDiffusion(float(std::atof(hd)));
     if (const char* di = std::getenv("IV_DIFF_INDEPENDENT")) engine.setDiffuserIndependent(std::atoi(di) != 0);
@@ -264,10 +255,6 @@ bool buildEngine(iv::Engine& engine, float sampleRate, int block, const std::str
             if (std::getenv(h))
                 std::fprintf(stderr, "iv_render: %s ignored: WEAR's picks (grit from 0.65, a 28 kHz clock, the hold to +15 dB, "
                                      "softer saturation: E) are built in since v1.0.49\n", h);
-    }
-    if (const char* sz = std::getenv("IV_SHIMMER_LAZY")) {
-        engine.setShimmerLazyPrototype(std::atoi(sz) != 0);
-        std::fprintf(stderr, "iv_render: IV_SHIMMER_LAZY: shimmer records %s\n", std::atoi(sz) != 0 ? "only in SHIMMER" : "always");
     }
     if (!presetPath.empty()) {
         iv::json::Value preset;

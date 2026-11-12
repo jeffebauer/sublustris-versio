@@ -179,9 +179,6 @@ public:
     // The swell's points per side, Swell::kTaps (12, as built) .. Swell::kDraws (24, before v1.0.35),
     // for the swell and the twin's. Re-prepares the Engine.
     void  setSwellTapsPrototype(int taps);
-    // The shimmer records only while ATTACK is on SHIMMER (frozen too) or its send is still fading
-    // (cost-input c1): switching in, its first grains have only what was played since.
-    void  setShimmerLazyPrototype(bool on) { shimmerLazy_ = on; }
     // PROTOTYPE (renders/twin_alternatives, "the layer alone"): the tank (the frozen pad) is left out of the wet,
     // so only the twin is heard; the tank still runs and freezes as in use.
     void  setLayerSoloPrototype(bool on) { layerSolo_ = on; }
@@ -346,7 +343,6 @@ private:
     bool              layerSolo_ IV_RI(false); // setLayerSoloPrototype
     float             twinGain_ IV_RI(1.0f);  // setTwinGainPrototype; 1 = as built
     bool              twinOff_ IV_RI(false);
-    bool              shimmerLazy_ IV_ZI, shimmerArmed_ IV_RI(true), shimmerResting_ IV_ZI; // setShimmerLazyPrototype
     float             floorDbfs_ IV_RI(voicing::kFloorDbfs);                     // setFloorPrototype
     float             hallTailDb_ IV_RI(voicing::kHallTailDb);                  // setHallTailPrototype
     float             hallTiltLowDb_ IV_ZI, hallTiltHighDb_ IV_ZI;          // setHallTailPrototype (not built)
@@ -376,6 +372,10 @@ private:
     bool              ufsWaiting_ IV_ZI;
     float             ufsGain_ IV_RI(1.0f), ufsStep_ IV_ZI;
     dsp::Shimmer      shimmer_; // ATTACK's third position (ADR 0024)
+    // The shimmer's recorder rests outside SHIMMER (v1.0.81): armed while ONSET is on SHIMMER (frozen too); resting once
+    // ONSET is elsewhere and the send has faded out.
+    bool              shimmerArmed_ IV_RI(true), shimmerResting_ IV_ZI;
+    float             shimmerRec_ IV_RI(1.0f); // the recording's fade-in after a rest (0 .. 1)
     float             eraMakeup_ IV_RI(1.0f);
     // The limiter (SPEC §4.10).
     dsp::Tilt         tilt_;

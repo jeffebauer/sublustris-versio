@@ -741,7 +741,7 @@ IV_SIZE_OPT void Engine::applySpace(bool snap, int n, bool snapInput) // once pe
         {
             const float shelf = placeRamp(kPlaceShelf, massive ? voicing::kLossShelfHz : voicing::kHallLossShelfHz);
             if (placeOn_) fdn_.setLossShelfHz(shelf);
-            lowsOwnNow_ = placeRamp(kPlaceLowsOwn, massive ? 1.0f : 0.5f * (1.0f + voicing::kHallLowsWidth));
+            lowsOwnNow_ = placeRamp(kPlaceLowsOwn, 0.5f * (1.0f + (massive ? voicing::kCanyonLowsWidth : voicing::kHallLowsWidth)));
         }
         // The floor glides out with the freeze (v1.0.22, A3; Costello: mod depth to 0 for a freeze), and with a held
         // endless tail's calm (v1.0.58, above).
@@ -777,7 +777,8 @@ IV_SIZE_OPT void Engine::applySpace(bool snap, int n, bool snapInput) // once pe
         // From the SIZE its lines crossfade to, not the glided hallSize_: its allpasses are in the loop at every SIZE now, so
         // still gliding after the crossfade they bent everything through them (a SIZE flick on a held note, ADR 0052).
         lowFdn_.setInLoopScale(massive ? 1.0f : std::fmin(1.0f, mean / 0.2f));
-        lowFdn_.setOutputTrim(massive ? voicing::kMassiveOutputTrim * map::massiveDecayLevelTrim(decayFin, size)
+        // CANYON's lows narrowed half way too, +2 dB to hold their level (v1.0.81, ADR 0052's amendment).
+        lowFdn_.setOutputTrim(massive ? voicing::kMassiveOutputTrim * map::massiveDecayLevelTrim(decayFin, size) * voicing::kCanyonLowsOutputTrim
                                       : voicing::kHallLowsOutputTrim * voicing::kHallOutputTrim * map::hallSizeLevelTrim(hallSize_, decayFin));
         lowFdn_.setEarlyTaps(1.0f);
         lowFdn_.setModDepth(0.0f);
@@ -889,9 +890,7 @@ IV_SIZE_OPT void Engine::applySpace(bool snap, int n, bool snapInput) // once pe
     // SHIMMER (ADR 0024): TIME is how much; it rests while frozen (as REVERSE did, ADR 0015).
     shimmerAmount_ = time;
     shimmerTarget_ = attack == 2 && !frozen ? 1.0f : 0.0f;
-#ifndef IV_FIXED_VOICINGS
-    shimmerArmed_ = attack == 2; // setShimmerLazyPrototype: recording while SHIMMER is selected
-#endif
+    shimmerArmed_ = attack == 2; // the recorder: recording while SHIMMER is selected (frozen too)
 
     const float pd = predelay * sampleRate_;
     if (snap) predelayNow_ = pd;
@@ -1243,26 +1242,36 @@ IV_LEAN_PROCESS void Engine::process(const float* inL, const float* inR, float* 
             pl = diffuser_[0].process(pl);
             pr = diffuser_[1].process(pr);
             prof::mark(prof::kInput);
-            // SHIMMER: the diffused input, an octave up, joins it into the tank (always recording, so
-            // switching in finds the last moments ready). Its recording fades with a SPACE flip as the
+            // SHIMMER: the diffused input, an octave up, joins it into the tank (recording while ONSET is on
+            // SHIMMER since v1.0.81, below; always until then). Its recording fades with a SPACE flip as the
             // tank's input does: the predelay jumps at the flip's silent point, and recorded unfaded
             // that edge came back through the heads into the new space as a click (x7 the steady
             // sound's sharpest step, MASSIVE to PLATE; REVERSE's line had the same, soak finding 6).
             shimmerMix_ = approach(shimmerMix_, shimmerTarget_, attackStep);
             {
                 float sl = pl, sr = pr; // faded with a SPACE flip (above)
-#ifndef IV_FIXED_VOICINGS
-                if (shimmerLazy_ && !shimmerArmed_ && shimmerMix_ <= 0.0f) { // the prototype: resting
+                // v1.0.81 (the Fable review's CPU saving): outside SHIMMER, once its send has faded out, the recorder
+                // rests (eight biquads and two ring writes a sample, ~1.1-1.4 % of the module in NATURAL and BLOOM). The
+                // same bits in every steady state; flipping into SHIMMER, the octave builds from that moment (its first
+                // ~0.8 s), under the send's 50 ms fade-in. The recording fades in over the same 50 ms after a rest, as it
+                // does with a SPACE flip: started at full, each head stepped in from silence as the ring filled past it
+                // (a 1 ms frame +2.7 dB over the always-recording build's, CANYON keys).
+                if (!shimmerArmed_ && shimmerMix_ <= 0.0f) {
                     sl = sr = 0.0f;
                     shimmerResting_ = true;
                 } else {
-                    if (shimmerResting_) shimmer_.restart();
+                    if (shimmerResting_) {
+                        shimmer_.restart();
+                        shimmerRec_ = 0.0f;
+                    }
                     shimmerResting_ = false;
+                    if (shimmerRec_ < 1.0f) {
+                        shimmerRec_ = std::fmin(1.0f, shimmerRec_ + attackStep);
+                        sl *= shimmerRec_;
+                        sr *= shimmerRec_;
+                    }
                     shimmer_.process(sl, sr, shimmerMix_ > 0.0f);
                 }
-#else
-                shimmer_.process(sl, sr, shimmerMix_ > 0.0f);
-#endif
                 const float send = shimmerMix_ * voicing::kShimmerSend * shimmerAmount_;
                 pl += send * sl;
                 pr += send * sr;
@@ -1499,7 +1508,8 @@ void Engine::processTwoTanks(int n)
     float zo[2][2] = {{xoZ_[0][4][0], xoZ_[0][4][1]}, {xoZ_[1][4][0], xoZ_[1][4][1]}};
     float prev[2] = {lowPrev_[0], lowPrev_[1]}, cur[2] = {lowCur_[0], lowCur_[1]};
     // HALL's lows narrowed (v1.0.76, ADR 0052): each side keeps kHallLowsWidth of the left-right difference, so a low note
-    // can't lean far to one side. In this read, as a loop of its own overflowed the profile build. CANYON: 1 and 0, to the bit.
+    // can't lean far to one side. In this read, as a loop of its own overflowed the profile build. CANYON's keep
+    // kCanyonLowsWidth since v1.0.81 (1 and 0 until then).
     const float own = lowsOwnNow_; // applySpace's: HALL's, CANYON's, or the morph's ramp between them
     const float other = 1.0f - own;
     ph = phase0;

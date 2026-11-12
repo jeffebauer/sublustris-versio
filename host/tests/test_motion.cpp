@@ -217,7 +217,7 @@ void leftSide()
 // movement. A held tone's p95 at 3/4 and full right is noon's (the floor alone) within 2.5 cents (the moving dip's
 // phase bends a partial a little: MASSIVE 5.4 -> 7.3 at full), where Wander made it 14-24 cents (v1.0.59: 3/4 14.0 /
 // 14.7 / 8.1, full 23.6 / 23.6 / 17.3). The mapping: the tank's lines still on the
-// right, the band 0 in the dead zone, in over the side's first twentieth, its blend side^1.5 and intensity side.
+// right, the band 0 in the dead zone, in over the side's first twentieth, its blend 1 - (1 - side)^1.8 (v1.0.81; side^1.5 before) and intensity side.
 // Since v1.0.63 (ADR 0039) the p95 is the median of four held tones' (0.9, 1.3, 1.7, 2.1 kHz): Wander moved every line,
 // so every tone, while a partial that a fixed early tap nearly cancels in one channel reads tens of cents on its own
 // (the re-laid taps put such a near-null on MASSIVE's 1.3 kHz at full right: 64 c, where over 31 tones 0.5-3 kHz
@@ -262,9 +262,9 @@ void rightSide()
     const auto in = iv::map::radioBand(iv::voicing::kDriftDeadHi + 0.05f * (1.0f - iv::voicing::kDriftDeadHi));
     const auto half = iv::map::radioBand(iv::voicing::kDriftDeadHi + 0.5f * (1.0f - iv::voicing::kDriftDeadHi));
     check(off.bandW == 0.0f && iv::map::radioBand(0.0f).bandW == 0.0f && iv::map::radioBand(0.5f).bandW == 0.0f && full.bandW == 1.0f
-              && full.bandT == 1.0f && std::fabs(in.bandW - 0.05f * std::sqrt(0.05f)) < 1e-6f
-              && std::fabs(half.bandW - 0.5f * std::sqrt(0.5f)) < 1e-6f && std::fabs(half.bandT - 0.5f) < 1e-6f,
-          "MOTION's right side: the radio band out to noon and on the left, side^1.5 from the side's first twentieth, whole at full");
+              && full.bandT == 1.0f && std::fabs(in.bandW - (1.0f - std::pow(0.95f, 1.8f))) < 1e-5f
+              && std::fabs(half.bandW - (1.0f - std::pow(0.5f, 1.8f))) < 1e-5f && std::fabs(half.bandT - 0.5f) < 1e-6f,
+          "MOTION's right side: the radio band out to noon and on the left, 1 - (1 - side)^1.8 from the side's first twentieth (v1.0.81), whole at full");
     const auto left = iv::map::driftAmounts(0.0f);
     check(std::fabs(left.wowCents - iv::voicing::kWowCents * iv::voicing::kTransportLineShare) < 1e-4f,
           "MOTION's left side: the tank's lines keep a third of their wobble (the transport carries the rest)");

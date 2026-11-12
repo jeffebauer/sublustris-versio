@@ -33,10 +33,16 @@ constexpr float kHallInLoopUntilSize = 0.5f; // the main tank's; fades to 0 by S
 // HALL's low tank (v1.0.76, ADR 0052, the owner's pick D on renders/hall_lows; the owner on the rack: "a resonant build up
 // in the left channel, but not the right"). It's unmodulated, so its narrow resonances each lean left or right by chance:
 // its output keeps this much of the left-right difference, its in-loop diffusion stays this high at every SIZE so fewer
-// notes ring out, and it sits +3.3 dB up, which holds the lows' level. CANYON shares the tank and has none of this.
+// notes ring out, and it sits +3.3 dB up, which holds the lows' level. CANYON shares the tank (below).
 constexpr float kHallLowsWidth = 0.30f;
 constexpr float kHallLowsInLoopDiffusion = 0.60f;
 constexpr float kHallLowsOutputTrim = 1.46218f; // +3.3 dB
+// CANYON's lows (v1.0.81, ADR 0052's amendment, the owner's pick B on renders/fable_review cards 7-8, mono included):
+// below 300 Hz its left and right were unrelated, so single bass notes leaned 4-5 dB to a side and the mono sum lost
+// 2-4 dB. Its low tank keeps half its left-right difference (HALL's keeps 0.30), +2.0 dB to hold the stereo level;
+// its own diffusion is as it was.
+constexpr float kCanyonLowsWidth = 0.5f;
+constexpr float kCanyonLowsOutputTrim = 1.25892541f; // +2.0 dB
 
 // SIZE moves glide: a line's length changes by at most this fraction of a
 // second per second, which is at most a semitone of bend (2^(1/12) − 1).
@@ -148,9 +154,13 @@ constexpr float kMassiveHighT60Ratio = 1.43f;
 constexpr float kLossShelfHz = 2500.0f;
 // HALL's tank crosses higher (v1.0.57, ADR 0035; the owner's pick D on renders/review2_halltail): a long HALL's
 // upper mids ring nearer the body, as Valhalla Room's (15 s: 2 / 4 kHz at 0.91 / 0.73 of 1 kHz's T60, was 0.72 /
-// 0.48), and its bass no longer rings a quarter longer than 1 kHz. The top still fades (8 kHz 0.48). MASSIVE,
-// PLATE and the still lows keep kLossShelfHz.
+// 0.48), and its bass no longer rings a quarter longer than 1 kHz. The top still fades (8 kHz 0.48). MASSIVE
+// and the still lows keep kLossShelfHz.
 constexpr float kHallLossShelfHz = 6000.0f;
+// PLATE's (and its twin's) cross at 4 kHz since v1.0.81 (ADR 0035's amendment, the owner's pick B on
+// renders/fable_review): at DECAY 0.8 its 1 kHz rang 0.72 as long as its bass (13.9 against 19.4 s), so a long tail
+// sank to a low murmur; at 4 kHz it rings 0.84 (16.4 s) and 8 kHz still fades first (4.6 -> 5.2 s).
+constexpr float kPlateLossShelfHz = 4000.0f;
 
 constexpr float kInfiniteHighT60Seconds = 30.0f;
 

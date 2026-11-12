@@ -140,7 +140,7 @@ IV_NOINLINE float allpassFilling(const ExactLine& l, float d, float& state)
 IV_SIZE_OPT bool Plate::prepare(Arena& arena, float sampleRate, float maxScale, bool colour, uint32_t seed)
 {
     sampleRate_ = sampleRate;
-    shelfK_ = lossShelfK(sampleRate);
+    shelfK_ = bilinearK(voicing::kPlateLossShelfHz, sampleRate); // v1.0.81: PLATE crosses higher (SpaceVoicing.h)
     maxScale_ = maxScale;
     colour_ = colour;
     const float room = colour ? voicing::kDriftMaxSeconds * sampleRate : 0.0f;
