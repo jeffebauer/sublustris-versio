@@ -84,6 +84,7 @@ public:
         }
         hpIn_ = hpOut_ = inPow_ = outPow_ = holdStep_ = 0.0f;
         hold_ = holdAim_ = 1.0f;
+        refW_ = 0.0f;
         for (float& w : wander_) w = 0.0f;
     }
 
@@ -189,7 +190,20 @@ public:
             return;
         }
 #endif
-        holdAim_ += memoHold_[slot] * (want - holdAim_);
+        // As MOTION's band leaves (its blend falling past a 0.005 dead band, so knob noise can't ratchet it down), the
+        // make-up's dB falls with it at once, in proportion to log(1 - 0.7 w), and the meter is told what the band no
+        // longer takes (renders/radio_return C, docs/research/radio-return-2026-11-13.md): the hold had made up 7-14 dB
+        // for the band's loss and took ~0.6 s to let it go, so the full wet came back 4-10 dB loud for 1-2 s. Still, or
+        // towards the radio: as before, to the bit.
+        float aim = want;
+        if (m.bandW < refW_ - 0.005f) {
+            const float k = std::pow(holdAim_, std::log(1.0f - 0.7f * m.bandW) / std::log(1.0f - 0.7f * refW_) - 1.0f);
+            holdAim_ *= k;
+            outPow_ /= k * k;
+            aim = std::fmin(aim, holdAim_);
+            refW_ = m.bandW;
+        } else refW_ = std::fmax(refW_, m.bandW);
+        holdAim_ += memoHold_[slot] * (aim - holdAim_);
         holdStep_ = (holdAim_ - hold_) / float(n > 0 ? n : 1);
         sr_ = sr;
     }
@@ -356,6 +370,7 @@ private:
     EraSvf bp_[2], dip_[2];
     float  mEff_ = 1, dipDb_ IV_ZI, dipHz_ = 0.1f, dipGain_ = 1, wander_[4] IV_ZI;
     float  wHold_ IV_ZI, wHp_ IV_ZI, hpIn_ IV_ZI, hpOut_ IV_ZI, inPow_ IV_ZI, outPow_ IV_ZI, hold_ = 1, holdAim_ = 1, holdStep_ IV_ZI;
+    float  refW_ IV_ZI; // the band's blend the make-up was last set for (radio_return C)
     EraRng rng_;
     // set()'s kept maths (CPU save 2): per chunk length (memoN_, 0 none): the hold's and the grain's one-pole
     // coefficients, the band's wander's for memoBandHz_; and the grain's step for its setting.
