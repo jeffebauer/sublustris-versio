@@ -292,7 +292,7 @@ IV_CTL_OPT inline float decayLevelMakeup(float v, int space)
     if (space != 2) {
         const float w = 1.0f - floorWeight(v, space);
         const float db = voicing::kDecayLongTrimDb[space] * layer(v, voicing::kDecayLongTrimFrom[space], voicing::kDecayLongTrimTo[space]) * (w * w * w);
-        g *= std::pow(10.0f, -db / 20.0f);
+        g *= dsp::dbGain(-db);
     }
     return g;
 }

@@ -856,7 +856,7 @@ IV_SIZE_OPT void Engine::applySpace(bool snap, int n, bool snapInput) // once pe
     }
     // The wet's level after the chain's own hold: the Neve base's, and the band's ~0.7 dB on music (LUFS against the
     // Neve base, HALL and MASSIVE: the skank, keys, the full mix's send; v1.0.42), now following it on MOTION.
-    eraMakeup_ = std::pow(10.0f, (voicing::kMakeupNeveDb + 0.7f * radio.bandW) / 20.0f);
+    eraMakeup_ = dsp::dbGain(voicing::kMakeupNeveDb + 0.7f * radio.bandW);
 
     tilt_.set(smoothed(ParamId::Tone));
 #ifndef IV_FIXED_VOICINGS
@@ -963,7 +963,7 @@ IV_SIZE_OPT void Engine::applySpace(bool snap, int n, bool snapInput) // once pe
             const float* k = voicing::kTwinRoomTrimDb;
             const float trimDb = tSize >= 0.9f ? k[2] : tSize >= 0.5f ? k[1] + (k[2] - k[1]) * ((tSize - 0.5f) / 0.4f)
                                                                        : k[0] + (k[1] - k[0]) * (tSize / 0.5f);
-            roomTrim_ = std::pow(10.0f, trimDb / 20.0f);
+            roomTrim_ = dsp::dbGain(trimDb);
             twinSized_ = true; // (PLATE's twin takes SIZE as it comes, as before)
         }
     }

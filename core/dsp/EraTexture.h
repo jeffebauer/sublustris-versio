@@ -93,8 +93,8 @@ public:
         m_ = m;
         if (m.tapeW > 0.0f && (!sameBits(m.tapeT, tapeT_) || !sameBits(sr, sr_))) {
             tapeT_ = m.tapeT;
-            gEmph_ = std::pow(10.0f, tex::kTapeEmphDb * m.tapeT / 20.0f);
-            drive_ = std::pow(10.0f, tex::kTapeDriveDb * m.tapeT / 20.0f);
+            gEmph_ = dbGain(tex::kTapeEmphDb * m.tapeT);
+            drive_ = dbGain(tex::kTapeDriveDb * m.tapeT);
             wPre_ = 1.0f - std::exp(-6.2831853f * tex::kTapeEmphHz / sr);
             wDe_ = 1.0f - std::exp(-6.2831853f * tex::kTapeEmphHz / gEmph_ / sr);
             wDc_ = 6.2831853f * 5.0f / sr;
@@ -107,7 +107,7 @@ public:
             const float t = breathT_ = m.breathT;
             a2_ = 0.02f + 0.05f * t;  // the compander's 2nd and 3rd harmonics, halved in v1.0.49 (renders/wear_saturation E)
             a3_ = 0.01f + 0.025f * t;
-            noise_ = 0.126f * std::pow(10.0f, (-60.0f + 18.0f * t) / 20.0f);
+            noise_ = 0.126f * dbGain(-60.0f + 18.0f * t);
             wc_ = 1.0f - std::exp(-1.0f / (0.010f * sr));
             we_ = 1.0f - std::exp(-1.0f / ((0.012f + 0.02f * t) * sr));
         }
@@ -158,7 +158,7 @@ public:
                 invMEff_ = 1.0f / mEff_;
                 dipDb_ = -4.0f - 14.0f * t;
                 dipHz_ = 0.1f + 0.4f * t;
-                dipGain_ = std::pow(10.0f, dipDb_ / 20.0f);
+                dipGain_ = dbGain(dipDb_);
             }
             // The wandering dip (as the radio's): a new random target every ~1/hz s, smoothed twice.
             const float dt = float(n) / sr;

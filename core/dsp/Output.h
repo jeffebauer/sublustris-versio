@@ -29,8 +29,8 @@ public:
         if (!(tone == setTone_)) { // its two std::pow only when TONE moves (CPU save 2, 28 Oct 2026)
             setTone_ = tone;
             const float d = tone < 0.5f ? (0.5f - tone) * 2.0f : 0.0f, b = tone > 0.5f ? (tone - 0.5f) * 2.0f : 0.0f;
-            setLow_ = std::pow(10.0f, (d * voicing::kToneDarkLowDb + b * voicing::kToneBrightLowDb) / 20.0f);
-            setHigh_ = std::pow(10.0f, (d * voicing::kToneDarkHighDb + b * voicing::kToneBrightHighDb) / 20.0f);
+            setLow_ = dbGain(d * voicing::kToneDarkLowDb + b * voicing::kToneBrightLowDb);
+            setHigh_ = dbGain(d * voicing::kToneDarkHighDb + b * voicing::kToneBrightHighDb);
         }
         lowTarget_ = setLow_;
         highTarget_ = setHigh_;
@@ -97,11 +97,11 @@ public:
             const float u = d > b ? d : b;
             const float fc = ccw ? 3000.0f * std::exp(d * -1.6094379f) : 1000.0f * std::exp(b * 1.6094379f); // /5, x5
             const float q = 0.70710678f + (1.3f - 0.70710678f) * u;
-            const float gb = std::pow(10.0f, 4.5f * u / 20.0f) / q, k = 1.0f / q;
+            const float gb = dbGain(4.5f * u) / q, k = 1.0f / q;
             const float m = u * 10.0f < 1.0f ? u * 10.0f : 1.0f; // in over the first tenth of the knob's travel each side
             const float x = tone * 8.0f;                         // the make-up, from the table
             const int i = x >= 8.0f ? 7 : int(x);
-            const float mk = std::pow(10.0f, (kMakeupDb[i] * (float(i + 1) - x) + kMakeupDb[i + 1] * (x - float(i))) / 20.0f);
+            const float mk = dbGain(kMakeupDb[i] * (float(i + 1) - x) + kMakeupDb[i + 1] * (x - float(i)));
             // out = mk ((1 - m) x + m (low + gb band + high)) = c0 x + c1 low + c2 band (high = x - k band - low); c1 is 0,
             // kept so the sums (and a desktop build's fused multiply-adds) are the ones the owner heard on the page
             const float w = mk * m;

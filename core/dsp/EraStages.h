@@ -9,6 +9,10 @@
 #include <cstring>
 
 namespace iv::dsp {
+
+// dB to a gain, one out-of-line copy (flash; renders/radio_return's trim, 13 Nov 2026, -120 B): the same operations as
+// each std::pow(10, x / 20) it replaced, so the same bits.
+IV_NOINLINE IV_SIZE_OPT inline float dbGain(float db) { return std::pow(10.0f, db / 20.0f); }
 // Simper's trapezoidal state-variable filter (low, band, high from one state).
 struct EraSvf {
     float ic1 IV_ZI, ic2 IV_ZI, a1 = 1, a2 IV_ZI, a3 IV_ZI, k = 1.4f;
