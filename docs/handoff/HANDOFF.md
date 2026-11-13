@@ -1,13 +1,23 @@
 # Handoff
 
-**Written:** 8 Nov 2026, end of session 17 (8 Nov).
+**Written:** 12 Nov 2026, end of session 21 (12 Nov).
 
-- **Smooth SPACE changes, picked and built as a prototype.** Today a SPACE change fades out, wipes the tanks and fades in. The owner picked **S on all 20 cards** of `renders/space_morph2` (after C on all 20 scored cards of `renders/space_morph`): a 3 s morph between PLATE and HALL/CANYON (both tanks run for 3 s), and HALL ↔ CANYON reshaped in place in the one tank, spread over SIZE's four groups of 0.3 s (never more than 2 of 8 lines reading twice).
-- **The owner's call:** a held endless tail with nothing playing dies away in the 3 s on a PLATE change, as built.
-- **Flash found, no sound change:** STM32's HAL set-up files and DMA driver built `-Os` (`HAL_OS=1`), plus 61 member initialisers dropped (`IV_RI`). Release 112,172 → 106,564 B, without the morph. The constructors lead was only 360 B, not 1.7 KB.
-- **The trimmed v1.0.76 played on the rack:** "sounding great! No issues at all", rapid knob moves at settings that push the unit included.
-- **The shared `/session-start` had its first real run;** nothing from the old routine is missing. This is `/session-wrap`'s first. The old wrap pushed on its own; pushing is now ask-first.
-- **The Modwiggler post is up** (owner). No player feedback has come in yet: PR 1 had only Vercel's bot at this session's start; the thread itself wasn't read.
+- **Fable's review** (brief and report on `proto/fable-review`, `docs/research/fable-review-2026-11-12.md` there; page `renders/fable_review`). The owner picked:
+  - the radio band arriving earlier on MOTION's right;
+  - PLATE's long tails keeping their mids;
+  - CANYON's bass centred and fuller in mono;
+  - three CPU savings nobody can hear.
+- **CANYON's whole wet level:** the owner picked C on all 25 cards of `renders/canyon_level`.
+- **v1.0.81:** those picks were ported on `claude/port-fable` (ADR 0059, plus amendments). It was lapped twice, on the 55-line landing set and the 47-line ATFLIP set: 0 late blocks, worst 98.4 %.
+- **CANYON endless highs:**
+  - The whole-tank turnover page (`renders/canyon_turnover`) was rejected ("highs remove the lows").
+  - The owner then picked **C, "mellow and wear"**, on all 7 cards of `renders/canyon_darken`: a held tail's top mellows, and old highs wear while played; the lows stay endless.
+  - It was fitted into flash with bit-identical savings (`proto/canyon-darken-fit`, `0ddbfcc`).
+- **The rack crackle** (FREEZE right after a CANYON <-> PLATE flip) is found and fixed on `proto/flip-freeze` (`3d5a3a9`):
+  - Cause: the flip saved SIZE together with the pot's jitter, so a frozen CANYON crossfaded all its lines for ~1.7 s.
+  - It was lapped: those lines went from up to 98.4 % to 92-93 %.
+  - Audible change: the move into PLATE starts ~1 s sooner. The owner said that's fine.
+- **v1.0.82 candidate:** both changes are combined on `claude/v1082` (`08e1ba3`, which carries v1.0.81). Its lap build is `proto/lap-v1082` (`a331a08`): 2 laps, 0 late blocks, worst 97.7 % then 96.5 %.
 
 Start with `/session-start`.
 
@@ -15,79 +25,98 @@ Start with `/session-start`.
 
 | Milestone | State |
 |---|---|
-| Spec | v1.0 frozen plus amendments; `main` at v1.0.68; v1.0.69-v1.0.76 on `beta/player-feedback` (PR 1), not merged. The morph is prototype only, no SPEC version yet |
+| Spec | `main` at v1.0.68. `beta/player-feedback` at v1.0.80 (PR 1, open). `claude/v1082` at v1.0.82 (v1.0.81 + v1.0.82, not merged into the beta). ADRs 0059 and the 0008/0022 amendments live on that branch only |
 | M0 | Passed (25 Oct) |
 | M1/M4-M8 | Built and listened |
-| M2 | Plugin installed `4140997` (v1.0.68), 3 Nov; the beta's plugin hasn't been played by the owner |
-| M3 | Trimmed v1.0.76 on the module and liked (first listen); the morph has never run on a module; the red-LED recheck and the rest of the rack list open |
-| M9 | Released v1.0.68 (Latest); `v1.0.76-beta.1` published 6 Nov |
+| M2 | Plugin installed `4140997` (v1.0.68), 3 Nov; no later plugin installed |
+| M3 | The module runs the v1.0.82 lap build `a331a08` (profile); lapped clean |
+| M9 | v1.0.68 Latest; `v1.0.80-beta.1` the newest pre-release; beta 3 (v1.0.82) not published |
 
-**main HEAD:** a clean-up commit on top of `f107e4e` (the wrap). Docs only since session 15. All of it is pushed. Nothing merged or released this session. All gates green.
+**main:** `01d7752` plus this wrap's commit: docs, research logs and the task list only (no code change). Pushed to origin on 13 Nov (docs only, so the site was not rebuilt). **`beta/player-feedback`:** `4f6f950`, equal to origin.
 
 ## Start here
 
-**1. Read the owner's SPACE CPU lap** (they run it in the morning). Build: `dist/v1.0.76-morph-s/sublustris_versio-v1.0.76-morph-s-profile.bin`, USB power. Copy `screenlog.0`, never move it; slice `SPACE START` to `SPACE LAP 1 DONE` (18 lines, ~3 min); a subagent files it as `docs/research/m3-…log`. Each line: `SPACE <FROM>-><TO> <heavy|SHIMMER|REFLIP|UNFREEZE> … avg % max % | late blocks`. The pass: no late blocks, and max under about 95 % (the module starts dropping audio near 99 %). PLATE → CANYON with SHIMMER is the likeliest to go over; my sum of averages was 89-101 %.
-
-**2. If it's clean, port S** to `beta/player-feedback` as a new SPEC version (v1.0.77) and `v1.0.77-beta.1` (run the release script from the beta worktree). The port needs:
-- an ADR amending 0013 ("only one big tank ever runs"), a SPEC changelog line, one golden update;
-- `test_control_latch` changed: it asserts the tail is wiped, the only test that fails with S on;
-- S always on: the A/B/C/S hook, `IV_SPACE_MORPH` and its log removed, `SPACE_MORPH` no longer a measuring flag;
-- the trims `4327229`, `f9912f9`, `faf55db`; `firmware/README.md` documents `HAL_OS`; `firmware/Makefile`'s comment still says the morph is C only;
-- the Plugin's test (24 of 25 pass in worktrees, which have no JUCE; run the Plugin against main's JUCE).
-
-**If the lap isn't clean:** spread the PLATE-side load or shorten its 3 s, or cut SHIMMER's share during the change, and bring it back to the owner by ear.
+**The owner decides CANYON endless's level after a rack listen.** C plays bright material 2-2.5 LU under v1.0.81 while played and up to 4.6 LU under once held; they listened level-matched. The choice is keep it quieter, or add make-up back to v1.0.81's level.
+- If they choose make-up: there are only 12 B of flash. It's a constant change in `core/params/SpaceVoicing.h` (`kCanyonWear*`, or a trim next to `kCanyonWetTrimEndless`). After it, measure, re-pin the goldens, and update the v1.0.82 SPEC line.
 
 Then, in order:
-3. Offer the trims to the beta on their own: 5.6 KB of room, already played. The owner's call.
-4. Players' feedback on the beta (PR 1, the Modwiggler thread).
-5. The red output LEDs (`firmware/LedMeter.h`, `core/dsp/Output.h`), from the rack list.
-6. The full release once players and the owner are happy: merge PR 1 (owner's OK), `tools/make_release.sh --publish` from `main`, re-render the site's demos on the new sound, check the presets' starting points at DECAY 0.6-0.75, the site changelog, and a release note that saved sets at DECAY 0.85-0.95 now open as long tails.
-7. The unfreeze-after-SIZE overload in CANYON, the most important crackle fix (`docs/research/m3-review2-audit-212b68b.log`). The owner said "not now" on 8 Nov.
-8. The plugin UI (danishchairs' DM; Figma first, parameter keys unchanged). lfad's notes on ONSET's modes and PLATE vs HALL contrast. As before: `input_stop2`, the housekeeping list.
+1. **Merging into the beta:** with the owner's OK, merge `claude/v1082` (not `proto/lap-v1082`, which only adds the lap lines) into `beta/player-feedback`, re-run the gates, and publish beta 3 from the beta worktree (`tools/make_release.sh --beta`; memory "betas from the beta worktree").
+2. **The owner's second question, still unanswered:** with very hot, bright noise, CANYON's lows rise ~4 dB as the highs wear (under 0.4 dB on music). Is that fine, or should the lows hold exactly?
+3. **Still open from Fable's report:** should the three SPACEs add the same warmth at the same playing level? Is SHIMMER's octave in CANYON, 7 dB stronger at full DEPTH, wanted?
+4. **Later and separate:** CANYON's held-tail smear (5-7 dB over two minutes). The SHIMMER-recorder saving on its own is still not measured on the module.
 
 ## Waiting on Jesse
 
-See `docs/TASKS.md`:
-- **The CPU lap for the morph** (planned for the morning of 9 Nov). The release build `dist/v1.0.76-morph-s/sublustris_versio-v1.0.76-morph-s.bin` is there to play by hand on rack power.
-- **At the rack:** the red-LED recheck, the rest of the v1.0.76 list on the trimmed build (`dist/v1.0.76-trimmed/`), cold starts and an hour warm, the module's input volts.
-- **Try the beta's plugin** (`tools/install_plugin.sh e4a9738`; update the "Plugin installed" line).
-- **Answer:** should the GitHub release notes credit lfad by name?
+See `docs/TASKS.md`, "Waiting on Claude", under Fable's review:
+- the rack listen on CANYON's endless level;
+- the lows question above;
+- the OK to merge into the beta and publish beta 3;
+- the clean-up list below.
 
 ## In flight
 
-**Nothing running.** All three prototype agents finished and were reviewed: firmware rebuilt from scratch, `SAME 60/60` re-run, default release `cmp`-identical to the build played on the rack. The 11 finished sessions started earlier were archived.
+**Nothing running.** All four subagents this session finished, and I reviewed each one's diff and re-ran its gate:
+- the Fable review;
+- the CANYON darken page;
+- the CANYON fit;
+- the flip-freeze fix.
 
-Kept on purpose:
-- **`proto/space-morph-c`** (`b6b9b0a`, not pushed, worktree `.claude/worktrees/space-morph-flash`; the folder name is older than the branch): S, the trims (`faf55db` and before) and the SPACE lap. **This is the one to port.**
-- `beta/player-feedback` (pushed, PR 1), worktree `.claude/worktrees/beta`; `.claude/worktrees/release` is the release script's own. Keep both.
-- `claude/input-stop` and `claude/rack-levels` (not pushed): prototypes for open items, to re-measure on the current build.
+The earlier port and lap agents were reviewed before the context summary. No nested sessions were started.
 
-Local only: `dist/v1.0.76-trimmed/`, `dist/v1.0.76-morph-s/`, `dist/branches-backup-2026-11-08.bundle` (the 12 prototype branches deleted in the clean-up; `git fetch <bundle>` restores any). `renders/space_morph` and `space_morph2` are deleted; re-render from `proto/space-morph-c` (`tools/pages/space_morph2.py`) if a comparison is needed. Unsure: the memory backup in `~/.Trash/sublustris-memory-2026-11-08/` (the shell can't list the Trash).
+The page server `review-pages-lan` (port 8766, serving main's `renders/`, LAN 192.168.1.238) was started from the desktop app's preview this session. It may still be running.
+
+**Kept on purpose:**
+- `claude/v1082` (worktree `.claude/worktrees/v1082`, which is checked out on `proto/lap-v1082`): the beta 3 candidate. Switch the worktree back with `git -C .claude/worktrees/v1082 checkout claude/v1082` before working there.
+- `proto/lap-v1082`: the lap lines for v1.0.82.
+- `beta/player-feedback` (worktree `beta`) and `.claude/worktrees/release` (detached at `4f6f950`).
+- `claude/input-stop`, `claude/rack-levels`: older open work.
+
+**Proposed clean-up, awaiting the owner's OK:**
+- Branches and worktrees whose work is in `claude/v1082` or was dropped:
+  - `proto/canyon-turnover`, `proto/canyon-darken`, `proto/canyon-darken-fit`, `proto/flip-freeze`, `proto/lap-flipfix`;
+  - `claude/port-fable`, `proto/lap-v1081`, `proto/lap-v1081-atflip`, `proto/unfreeze-reshape`, `proto/flipflick-landing`;
+  - `proto/fable-review`: keep it until the report is copied to main, or keep it as is.
+- Judged pages: `renders/canyon_turnover` (707 MB), `canyon_darken` (869 MB), `canyon_level` (1.5 GB), `shimmer_level` (432 MB), `fable_review` (689 MB).
+- `dist/` lap builds older than v1.0.82.
+- Disk: 20 GB free (96 % used).
 
 ## Will bite
 
-- **Morph flash, on `proto/space-morph-c`:** release 110,708 B (1,932 B under budget), **profile 130,796 B (276 B under the chip)**, ITCM 62,432 of 64,512 B. To fit, the morph's profile build leaves out SIZEHAND and the HEADROOM steps. There are more bytes in libDaisy's C++ (about 10 KB at `-O3`), leaving `audio.cpp` out because it runs per sample.
-- **Module CPU for the morph is unmeasured.** `morphRunOld` is `-O3` in ITCM, but `morphFlip` and `morphAdvance` run from flash, and `morphAdvance` runs every block, a small cost even when idle.
-- **The trims change boot code** (clocks, SDRAM, codec I2C, ADC, DMA), proven so far by one good listen at the rack. Cold starts and an hour warm aren't confirmed. `IV_RI`'s proof ran on the host, not on ARM.
-- **Level at transitions, kept on purpose (the owner picked S having heard them on SIZE-full cards):** worst +3.8 dB over the louder steady space at CANYON → HALL, SIZE 0, DECAY 0.5, which the page didn't play; +2.2 dB at SIZE full. An in-place tail at endless settles about 4 dB above today's.
-- **The half builds** (`SPACE_MORPH=1` and `2`) are size measurements only: never listened to, and the wet dips on the other half's flips.
-- **Not tested:** freeze or re-flips combined with BLOOM or SHIMMER ONSET; the 10-minute holds with a flip inside them.
-- **Page server:** port 8765 is held by `pearls`' `beads/test/listen.py`. Use `preview_start` "review-pages-lan" (8766), and check the link answers before sending it, because the app stopped it once within about an hour.
-- **`/research` can't run here:** `uv` isn't installed and the skill's stated repo path is wrong (the script is in `~/.claude/skills/obsidian-second-brain`). Nothing from this session's research went to the vault.
-- **Disk: 15 GB free.** Each page was 0.5-0.6 GB.
-- **Flash on the beta and on `main` is untrimmed:** 468 B left on v1.0.76 release, 84 B on profile, until the trims are ported.
-- As before: one golden update per SPEC version; `screenlog.0` appends across flashes; never connect USB and rack power at once; `make_release.sh` reads `releases/README.md` from the checkout it runs in, and `--dry-run` needs the branch pushed; if PR 1 shows conflicts they'll be in `docs/TASKS.md` (take main's) or `docs/adr/README.md` (keep both, in number order).
+- **Flash: v1.0.82's release is 112,628 B, only 12 B under budget.** The flip fix cost +8 B alone but +48 B once merged (memory "flash-libm-costs": branch sizes don't add). Any make-up or new feature needs bytes freed first. The CANYON fit's savings list is in its commit message (`0ddbfcc`).
+- **CPU:** the worst lap line is 96.5-97.7 %.
+  - HALL->CANYON FREEZE +50 ms reads 97.7 % on a fresh flash's first lap and 95.1 % after.
+  - PLATE->CANYON (the direction the fix doesn't touch) is 96.4-96.7 %.
+  - Drops start near 99 %.
+- **Desktop renders have no knob jitter**, so `same_render` can't see the flip fix (memory "desktop has no knob jitter"). `host/tests/test_flip_freeze_size.cpp` adds the lap's noise.
+- **The beta 3 merge brings in v1.0.81 too:** `claude/v1082` contains `claude/port-fable`. Its ADR 0059 and the amendments come with it.
+- **The flip fix has no ADR of its own:** it's described in the v1.0.82 SPEC line only. Add an ADR amendment (the morph's ADR) if the next session wants one.
+- **`LIBDAISY_DIR` must go on the make command line in worktrees** (their submodules aren't initialised).
 
 ## Gates
 
-- **main (`c677ec5`, 8 Nov):** ctest **"100% tests passed out of 24"**; release **111,828 B** (85 %), m0test 83,556 (63 %), profile 130,956 (99 %, 116 B under the chip). Installed in Ableton: `4140997` (v1.0.68), the same sound as `main`.
-- **v1.0.76 beta (`e4a9738`, from session 15, unchanged):** ctest "100% tests passed out of 25"; release 112,172 B, m0test 83,556, profile 130,988 B.
-- **`proto/space-morph-c` (`b6b9b0a`), default build, sound of v1.0.76 (re-run this session):** release 106,564 B, `cmp`-identical to the rack build; m0test 83,556; profile 126,532 B; `SAME 60/60` against `e4a9738`. ctest "100% tests passed out of 24" (agent; no JUCE in the worktree).
-- **`SPACE_MORPH=3` on the same commit:** release 110,708 B, profile 130,796 B (re-run this session). With S on, ctest "96% tests passed, 1 tests failed out of 24", only `test_control_latch` (agent).
+**`main`, at `01d7752`** (v1.0.68; this session changed docs only):
+- ctest: "100% tests passed out of 24".
+- Firmware:
+  - release 111,828 B (99.3 % of 112,640);
+  - m0test 83,556 B;
+  - profile 130,956 B (99.9 % of 131,072).
+  - The `-direct` and `-latelight` bins in `firmware/build` are left over from older builds, not from this run's targets: unsure.
+- Plugin installed `4140997` (v1.0.68), against main's HEAD `01d7752`: docs-only difference.
+
+**`claude/v1082`, at `08e1ba3`** (the beta 3 candidate; its sound differs from main's):
+- ctest: "100% tests passed out of 30".
+- Firmware (clean build):
+  - release 112,628 B (99.99 %, 12 B left);
+  - m0test 83,556 B;
+  - profile 127,336 B.
+- `same_render` against the CANYON fit build (`0ddbfcc`): SAME 60/60.
+- Lap build `a331a08`: profile 127,972 B, the same release size, 2 laps 0 late (`docs/research/m3-v1082-lap.log`).
+- No plugin installed for it.
 
 ## Where to look
 
-- `docs/TASKS.md` ("At the rack", "SPACE flips morph between spaces" under Waiting on Claude).
-- `git log e4a9738..proto/space-morph-c` and `core/dsp/SizeOpt.h` (`IV_MORPH_*`).
-- `docs/adr/0013-space-crossfade-and-true-stereo-in.md`, `docs/adr/0025-size-and-time-crossfade.md`.
-- `firmware/main.cpp` around the `SPACE START` lap.
+- `docs/TASKS.md` ("Waiting on Claude", Fable's review)
+- `SPEC.md` on `claude/v1082`: the v1.0.82 changelog line
+- `docs/research/m3-v1082-lap.log`, `m3-v1081-flipfix-lap.log`, `m3-v1081-atflip-lap.log`
+- `docs/research/canyon-endless-turnover.md`
+- `tools/pages/canyon_darken_README.txt` on `claude/v1082`
