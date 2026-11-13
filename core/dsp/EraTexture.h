@@ -183,6 +183,12 @@ public:
             wHp_ = 1.0f - std::exp(-6.2831853f * 200.0f / sr);
         }
         const float want = std::fmin(tex::kHoldMax, std::fmax(0.5f, std::sqrt((inPow_ + 1e-20f) / (outPow_ + 1e-20f))));
+#ifndef IV_FIXED_VOICINGS
+        if (retMode_ != 0) {
+            holdPrototype(m, want, memoHold_[slot], n, sr);
+            return;
+        }
+#endif
         holdAim_ += memoHold_[slot] * (want - holdAim_);
         holdStep_ = (holdAim_ - hold_) / float(n > 0 ? n : 1);
         sr_ = sr;
@@ -191,6 +197,21 @@ public:
     // The level hold is back at unity (within -80 dB): with every stage out, the chain may stop running. Turned
     // off while the hold still made up a level, the wet stepped (a click turning ERA down to 0).
     bool settled() const { return std::fabs(hold_ - 1.0f) < 1e-4f && std::fabs(holdAim_ - 1.0f) < 1e-4f; }
+#ifndef IV_FIXED_VOICINGS
+    // PROTOTYPE (renders/radio_return; the owner: MOTION back from deep radio to noon, "the level seems to jump as it
+    // compensates for the bass frequencies coming back in, then it settles"). Measured: the hold had made up 7-14 dB for
+    // the band's loss and took ~0.5 s to glide it out, after a 0.1 s meter, so the full wet came back 4-9.5 dB too loud
+    // for 1-2 s (docs/research/radio-return-2026-11-13.md). What the hold does while the band's blend falls:
+    //   0 as built; 9 the hold at unity (the diagnosis's control);
+    //   1 gain drops fast: while the blend falls (and 0.3 s after) the meter reads 20 ms and the gain comes down in
+    //     ~50 ms; its rises and every other time as built;
+    //   2 make-up follows the knob: as the blend falls, the make-up's dB falls with it at once, in proportion to
+    //     log(1 - 0.7 w) (the band's loss grows faster than its blend near the top), and the meter is told what the
+    //     band no longer takes; then the hold goes on as built.
+    // Both read the blend's fall past a 0.005 dead band (a knob's noise in deep radio doesn't ratchet the make-up down).
+    // Still or going towards the radio: as built, to the bit. Desktop only: the firmware's bytes don't move.
+    void setReturnPrototype(int mode) { retMode_ = mode; }
+#endif
 
     // process() over a block in place (out of line: the Engine's one call, its two sides side by side).
     IV_NOINLINE IV_NO_UNSWITCH void processBlock(float* __restrict l, float* __restrict r, int n)
@@ -236,6 +257,39 @@ public:
     }
 
 private:
+#ifndef IV_FIXED_VOICINGS
+    int   retMode_ = 0;
+    float retRefW_ = 0.0f, retLeft_ = 0.0f;
+    void  holdPrototype(const TexMix& m, float want, float wUp, int n, float sr)
+    {
+        // The blend's fall, past the dead band: from the reference (the highest since the last fall) to now.
+        const bool leaving = m.bandW < retRefW_ - 0.005f;
+        const float from = retRefW_;
+        if (leaving || m.bandW > retRefW_) retRefW_ = m.bandW;
+        if (leaving) retLeft_ = 0.3f;
+        else retLeft_ = std::fmax(0.0f, retLeft_ - float(n) / sr);
+        if (retMode_ == 9) {
+            hold_ = holdAim_ = 1.0f;
+            holdStep_ = 0.0f;
+        } else {
+            float w = wUp;
+            if (retMode_ == 1) {
+                if (retLeft_ > 0.0f && want < holdAim_) w = 1.0f - std::exp(-float(n) / (0.05f * sr));
+                wHold_ = 1.0f - std::exp(-1.0f / ((retLeft_ > 0.0f ? 0.02f : 0.1f) * sr)); // the meter: 20 ms while it leaves
+            }
+            if (retMode_ == 2 && leaving) {
+                // the make-up's dB times the loss's fall (from >= 0.005, so the log below is never 0)
+                const float k = std::pow(holdAim_, std::log(1.0f - 0.7f * m.bandW) / std::log(1.0f - 0.7f * from) - 1.0f);
+                holdAim_ *= k;
+                outPow_ /= k * k; // the meter: what the band no longer takes
+                want = std::fmin(want, holdAim_);
+            }
+            holdAim_ += w * (want - holdAim_);
+            holdStep_ = (holdAim_ - hold_) / float(n > 0 ? n : 1);
+        }
+        sr_ = sr;
+    }
+#endif
     // The soft clip: x - x³/3 up to ±1, then ±2/3 (slope 1 at 0, 0 at the ceiling), without a branch.
     static float clip(float x)
     {
