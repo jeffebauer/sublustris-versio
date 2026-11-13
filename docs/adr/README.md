@@ -63,3 +63,4 @@ Every decision behind `SPEC.md` (v1.0, frozen 21 Oct 2026). Changes after the fr
 | [0057](0057-size-waits-for-morph.md) | SIZE waits for the morph: during a PLATE <-> HALL / CANYON morph the new tank keeps its SIZE until the old one has gone (amends ADR 0054) | owner, 10 Nov 2026 |
 | [0058](0058-flip-waits-for-size.md) | The flip waits for SIZE: SPACE isn't read while SIZE crossfades, 1.3 s at most; SIZE's fast paths on lines still filling (amends ADR 0054) | owner, 11 Nov 2026 |
 | [0059](0059-cpu-savings-v1081.md) | Three CPU savings nobody can hear: the loss filters on exp, the shimmer window as a polynomial (both in every build), SHIMMER's recorder resting outside SHIMMER | owner, 12 Nov 2026 |
+| [0060](0060-radio-return.md) | MOTION back from the radio: the level hold's make-up follows the band as it leaves, so the full sound returns without a jump (amends ADR 0036) | owner, 13 Nov 2026 |
