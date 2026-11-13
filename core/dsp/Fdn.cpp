@@ -664,6 +664,7 @@ IV_SIZE_OPT void Fdn::control(int n) // once per block: built for size (flash)
             prof::mark(prof::kTankCtl);
             if (!absReady) { // the shared half, once for every line that needs it
                 absShared = absorbShared(decayRate_ + extraRate_, highRatio_, gov.darken, shelfK_, air_, governRate, endlessTop_);
+                absShared.highRate -= std::fmin(air_, 0.0f); // CANYON's wear (setAir < 0, v1.0.82): the highs only; - 0, the same bits
                 absReady = true;
             }
             absOut_[i] = absorbLine(seconds, absShared);

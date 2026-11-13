@@ -279,7 +279,7 @@ IV_SIZE_OPT void Engine::reset()
     endlessPlayedAt_ = 0;
     holdMix_ = holdFloor_ = 0.0f;
     tailCaptured_ = false;
-    endlessCalm_ = brightSlope_ = brightPower_ = 0.0f;
+    endlessCalm_ = brightSlope_ = brightPower_ = wearKey_ = 0.0f;
     inDcX_[0] = inDcX_[1] = inDcY_[0] = inDcY_[1] = 0.0f;
     smooth_ = values_;
 #if !defined(IV_MODE_PROFILE)
@@ -585,8 +585,21 @@ IV_SIZE_OPT void Engine::applySpace(bool snap, int n, bool snapInput) // once pe
     // quiet (kEndlessQuiet*) the loss glides out (holdMix_) and the tail holds. decayFin: the DECAY its loss and level follow.
     const float decayFin = std::fmin(decay, map::kDecayFiniteTop);
     float rate = decayRate(decayFin, size) / sizeT60 * (1.0f - freezeMix_);
-    const float endlessHold = map::governorWeight(decay) * holdMix_; // how far the hold is in
+    const float gw = map::governorWeight(decay); // DECAY's crossover (one call: flash)
+    const float endlessHold = gw * holdMix_; // how far the hold is in
     rate *= 1.0f - endlessHold;
+    // The dry input's level (the ~10 ms follower): the hiss's and crackle's follow (below), and CANYON's wear key (v1.0.82,
+    // kCanyonWear*): the playing's share of the highs' wear, rising over the attack, falling over the release. 0 while the
+    // tail is held: new playing ends the hold at once, and the wear then comes in over the attack (a step there clicked the
+    // note's arrival in the tank).
+    const float inDb = 10.0f * std::log10(inputPower_ + 1e-20f);
+    {
+        const float k = clamp01((inDb - voicing::kCanyonWearSoftDbfs) * (1.0f / (voicing::kCanyonWearLoudDbfs - voicing::kCanyonWearSoftDbfs)));
+        const float target = k * k;
+        wearKey_ = holdMix_ >= 1.0f ? 0.0f
+                 : approach(wearKey_, target, float(n) / sampleRate_
+                                              * (target > wearKey_ ? 1.0f / voicing::kCanyonWearAttackSeconds : 1.0f / voicing::kCanyonWearReleaseSeconds));
+    }
     const float spaceRatio = massive ? map::massiveHighRatio(toneRatio, decayFin) : toneRatio;
     const float highRatio = spaceRatio + freezeMix_ * (1.0f - spaceRatio);
     // Frozen: full weight (only the pad's own hold acts, there's no floor). Not frozen: DECAY's own
@@ -597,7 +610,7 @@ IV_SIZE_OPT void Engine::applySpace(bool snap, int n, bool snapInput) // once pe
     // Endless following the playing keeps the finite top's governor while played (PLATE and MASSIVE ease it in from
     // 0.70, today's floor), and goes to full weight with the hold, its floor then only a safety ceiling (endlessHold).
     const float floorFin = map::floorWeight(decayFin, activeSpace_);
-    const float floorHold = map::governorWeight(decay) * std::fmax(holdMix_, holdFloor_);
+    const float floorHold = gw * std::fmax(holdMix_, holdFloor_);
     const float floorW = floorFin + (1.0f - floorFin) * floorHold;
     const float governor = frozen ? std::fmax(floorW, freezeMix_) : floorW;
     // DECAY keeps the loudness (v1.0.28): a shorter tail is made up to the finite top's level, on the
@@ -611,6 +624,9 @@ IV_SIZE_OPT void Engine::applySpace(bool snap, int n, bool snapInput) // once pe
 #else
     decayGain_ = map::decayLevelMakeup(decayFin, activeSpace_); // the module never sets setDecayMakeup (1): no pow
 #endif
+    // CANYON's whole wet sits lower (v1.0.81, ADR 0049's amendment, renders/canyon_level C): on the tank and the twin room
+    // alike, before WEAR, the lift and the limiter; the finite tails' trim crossing to endless's on the floor governor's weight.
+    if (massive) decayGain_ *= voicing::kCanyonWetTrim + map::floorWeight(decay, 2) * (voicing::kCanyonWetTrimEndless - voicing::kCanyonWetTrim);
     // The make-up rises no faster than voicing::kDecayRiseShare of the tank's own decay (v1.0.55, ADR 0020
     // amendment, renders/decay_swell): it's a gain after the loop, so jumping up with a DECAY turned down it
     // boosted the long tail still ringing in the tank (+9 dB MASSIVE, +4.5 HALL, the owner's "swell"). Now
@@ -663,7 +679,7 @@ IV_SIZE_OPT void Engine::applySpace(bool snap, int n, bool snapInput) // once pe
     // - Its top end mellows: the highs lose at least endlessTop (1/T60 in 1/s, absorbShared()'s top), which fades
     //   over kEndlessTopSeconds while the tail is held, so the top end goes down by about kEndlessTopDb above the
     //   loss shelf and settles. Where TONE's or the infinite fade's own high loss is larger (TONE noon and below),
-    //   that one stands. Not while frozen (a pad keeps what it froze with); not MASSIVE (no air, ADR 0022's own).
+    //   that one stands. Not while frozen (a pad keeps what it froze with). CANYON too since v1.0.82.
     if (tailCaptured_) endlessTopLeft_ -= endlessTopLeft_ * (float(n) / (sampleRate_ * voicing::kEndlessTopSeconds));
     else endlessTopLeft_ = 1.0f;
     //   Only as far as the playing was bright (kEndlessBrightFromHz .. FullHz, process()): a dark chord gets none
@@ -672,7 +688,7 @@ IV_SIZE_OPT void Engine::applySpace(bool snap, int n, bool snapInput) // once pe
     if (!frozen) {
         const float brightHz = std::sqrt(brightSlope_ / (brightPower_ + 1e-20f)) * (sampleRate_ * (0.5f / map::kPi));
         const float bright = clamp01((brightHz - voicing::kEndlessBrightFromHz) * (1.0f / (voicing::kEndlessBrightFullHz - voicing::kEndlessBrightFromHz)));
-        endlessTop = voicing::kEndlessTopDb / (60.0f * voicing::kEndlessTopSeconds) * endlessTopLeft_ * map::governorWeight(decay)
+        endlessTop = voicing::kEndlessTopDb / (60.0f * voicing::kEndlessTopSeconds) * endlessTopLeft_ * gw
                    * (1.0f - freezeMix_) * bright;
     }
     // - Its modulation calms: what FREEZE glides out (the floor, PLATE's chorus and long-line wander) glides out of
@@ -683,7 +699,7 @@ IV_SIZE_OPT void Engine::applySpace(bool snap, int n, bool snapInput) // once pe
     float modStill = freezeMix_;
     if (!massive) {
         if (!frozen)
-            endlessCalm_ = tailCaptured_ || (holdMix_ >= 1.0f && map::governorWeight(decay) >= 1.0f) ? approach(endlessCalm_, 1.0f, float(n) / (sampleRate_ * voicing::kEndlessCalmSeconds))
+            endlessCalm_ = tailCaptured_ || (holdMix_ >= 1.0f && gw >= 1.0f) ? approach(endlessCalm_, 1.0f, float(n) / (sampleRate_ * voicing::kEndlessCalmSeconds))
                                          : approach(endlessCalm_, 0.0f, float(n) / (sampleRate_ * voicing::kUnfreezeSeconds));
         if (endlessCalm_ > modStill) modStill = endlessCalm_;
     }
@@ -736,12 +752,20 @@ IV_SIZE_OPT void Engine::applySpace(bool snap, int n, bool snapInput) // once pe
         fdn_.setOutputTrim(massive ? voicing::kMassiveOutputTrim * map::massiveDecayLevelTrim(decayFin, size)
                                    : voicing::kHallOutputTrim * map::hallSizeLevelTrim(hallSize_, decayFin));
         fdn_.setEarlyTaps(1.0f); // HALL too (v1.0.25: no gap after the note, its "slap-back")
-        fdn_.setAir(placeRamp(kPlaceAir, massive ? 0.0f : voicing::kAirHallDbPerSecond / 60.0f)); // v1.0.25
-        fdn_.setEndlessTop(placeRamp(kPlaceEndlessTop, massive ? 0.0f : endlessTop));
+        // CANYON at endless, while played, its old highs wear (v1.0.82, kCanyonWear*): above the loss shelf they lose at least
+        // 1 / kCanyonWearSeconds by the playing's share, faded in across DECAY's crossover, out with the hold and the freeze
+        // (rate carries both); the lows' loss as it was. It rides on the air's place (Fdn::setAir below 0: CANYON has no air).
+        float highWear = 0.0f;
+        if (massive)
+            highWear = gw * wearKey_
+                     * std::fmax(0.0f, (1.0f - freezeMix_) * (1.0f - endlessHold) * (1.0f / voicing::kCanyonWearSeconds) - rate / spaceRatio);
+        fdn_.setAir(placeRamp(kPlaceAir, massive ? -highWear : voicing::kAirHallDbPerSecond / 60.0f)); // v1.0.25
+        // CANYON's held top mellows as PLATE's and HALL's since v1.0.82 (the owner's pick on renders/canyon_darken).
+        fdn_.setEndlessTop(placeRamp(kPlaceEndlessTop, endlessTop));
         {
             const float shelf = placeRamp(kPlaceShelf, massive ? voicing::kLossShelfHz : voicing::kHallLossShelfHz);
             if (placeOn_) fdn_.setLossShelfHz(shelf);
-            lowsOwnNow_ = placeRamp(kPlaceLowsOwn, massive ? 1.0f : 0.5f * (1.0f + voicing::kHallLowsWidth));
+            lowsOwnNow_ = placeRamp(kPlaceLowsOwn, 0.5f * (1.0f + (massive ? voicing::kCanyonLowsWidth : voicing::kHallLowsWidth)));
         }
         // The floor glides out with the freeze (v1.0.22, A3; Costello: mod depth to 0 for a freeze), and with a held
         // endless tail's calm (v1.0.58, above).
@@ -758,7 +782,7 @@ IV_SIZE_OPT void Engine::applySpace(bool snap, int n, bool snapInput) // once pe
             hallFloorNow_ += glide * (target - hallFloorNow_);
             // v1.0.71 (ADR 0047): twice as deep, so the notes' upper partials don't ring on as lines, easing back to
             // once across DECAY's crossover, where clear notes stay steady; glided, so a DECAY flick doesn't retune.
-            const float fuller = 2.0f - map::governorWeight(decay);
+            const float fuller = 2.0f - gw;
             hallFullerNow_ += glide * (fuller - hallFullerNow_);
             floorScale = voicing::kHallFloorScale * hallFloorNow_ * hallFullerNow_;
         }
@@ -777,7 +801,8 @@ IV_SIZE_OPT void Engine::applySpace(bool snap, int n, bool snapInput) // once pe
         // From the SIZE its lines crossfade to, not the glided hallSize_: its allpasses are in the loop at every SIZE now, so
         // still gliding after the crossfade they bent everything through them (a SIZE flick on a held note, ADR 0052).
         lowFdn_.setInLoopScale(massive ? 1.0f : std::fmin(1.0f, mean / 0.2f));
-        lowFdn_.setOutputTrim(massive ? voicing::kMassiveOutputTrim * map::massiveDecayLevelTrim(decayFin, size)
+        // CANYON's lows narrowed half way too, +2 dB to hold their level (v1.0.81, ADR 0052's amendment).
+        lowFdn_.setOutputTrim(massive ? voicing::kMassiveOutputTrim * map::massiveDecayLevelTrim(decayFin, size) * voicing::kCanyonLowsOutputTrim
                                       : voicing::kHallLowsOutputTrim * voicing::kHallOutputTrim * map::hallSizeLevelTrim(hallSize_, decayFin));
         lowFdn_.setEarlyTaps(1.0f);
         lowFdn_.setModDepth(0.0f);
@@ -803,7 +828,7 @@ IV_SIZE_OPT void Engine::applySpace(bool snap, int n, bool snapInput) // once pe
     // they fade out across DECAY's infinite crossover.
     dsp::EraMix loopEra;
     loopEra.even = voicing::kNeveEven;
-    loopEra.even *= keep * (1.0f - map::governorWeight(decay));
+    loopEra.even *= keep * (1.0f - gw);
     const dsp::DriftAmounts drift = map::driftAmounts(smoothed(ParamId::Drift));
     // MOTION's left side: the tape transport on the wet (v1.0.46); off it, the transport glides out and rests.
     transportOn_ = smoothed(ParamId::Drift) < voicing::kDriftDeadLo;
@@ -831,7 +856,7 @@ IV_SIZE_OPT void Engine::applySpace(bool snap, int n, bool snapInput) // once pe
     }
     // The wet's level after the chain's own hold: the Neve base's, and the band's ~0.7 dB on music (LUFS against the
     // Neve base, HALL and MASSIVE: the skank, keys, the full mix's send; v1.0.42), now following it on MOTION.
-    eraMakeup_ = std::pow(10.0f, (voicing::kMakeupNeveDb + 0.7f * radio.bandW) / 20.0f);
+    eraMakeup_ = dsp::dbGain(voicing::kMakeupNeveDb + 0.7f * radio.bandW);
 
     tilt_.set(smoothed(ParamId::Tone));
 #ifndef IV_FIXED_VOICINGS
@@ -845,7 +870,6 @@ IV_SIZE_OPT void Engine::applySpace(bool snap, int n, bool snapInput) // once pe
     toneBell_.set(smoothed(ParamId::Tone), n);
     // Hiss follows the input (none in silence, so an infinite tail doesn't
     // fill with noise, ADR 0005); crackle the same.
-    const float inDb = 10.0f * std::log10(inputPower_ + 1e-20f);
     const float follow = map::clamp01((inDb - (voicing::kHissFollowFromDbfs - 30.0f)) / 30.0f);
     hissGain_ = wear.hiss * follow * std::pow(10.0f, voicing::kHissDbfs / 20.0f);
     crackleChance_ = wear.crackle * follow * voicing::kCracklePerSecond / sampleRate_;
@@ -889,9 +913,7 @@ IV_SIZE_OPT void Engine::applySpace(bool snap, int n, bool snapInput) // once pe
     // SHIMMER (ADR 0024): TIME is how much; it rests while frozen (as REVERSE did, ADR 0015).
     shimmerAmount_ = time;
     shimmerTarget_ = attack == 2 && !frozen ? 1.0f : 0.0f;
-#ifndef IV_FIXED_VOICINGS
-    shimmerArmed_ = attack == 2; // setShimmerLazyPrototype: recording while SHIMMER is selected
-#endif
+    shimmerArmed_ = attack == 2; // the recorder: recording while SHIMMER is selected (frozen too)
 
     const float pd = predelay * sampleRate_;
     if (snap) predelayNow_ = pd;
@@ -941,7 +963,7 @@ IV_SIZE_OPT void Engine::applySpace(bool snap, int n, bool snapInput) // once pe
             const float* k = voicing::kTwinRoomTrimDb;
             const float trimDb = tSize >= 0.9f ? k[2] : tSize >= 0.5f ? k[1] + (k[2] - k[1]) * ((tSize - 0.5f) / 0.4f)
                                                                        : k[0] + (k[1] - k[0]) * (tSize / 0.5f);
-            roomTrim_ = std::pow(10.0f, trimDb / 20.0f);
+            roomTrim_ = dsp::dbGain(trimDb);
             twinSized_ = true; // (PLATE's twin takes SIZE as it comes, as before)
         }
     }
@@ -959,6 +981,7 @@ IV_SIZE_OPT bool Engine::eraChanged(int which, const dsp::EraMix& m)
     return true;
 }
 
+#ifndef IV_FIXED_VOICINGS
 // PROTOTYPE (setDiffuserIndependent): lengths of their own for the right side, each shorter
 // than the 1.071x copy the buffers were sized for, mutually prime in samples at 48 kHz.
 void Engine::setDiffuserIndependent(bool on)
@@ -970,6 +993,7 @@ void Engine::setDiffuserIndependent(bool on)
         twinDiffuser_[1].stage[k].length = uint32_t(s * sampleRate_);
     }
 }
+#endif
 
 // TIME's pre-delay crossfade (ADR 0025), only while one runs: the old delay fading out (gains stepped
 // by a rotation). Out of line, so the per-sample input loop stays as before (flash).
@@ -1060,12 +1084,13 @@ IV_SIZE_OPT void Engine::controlTick(int n) // once per block: built for size (f
     // after the swell, so a long BLOOM (which feeds the tank for seconds after the input stops)
     // isn't judged while it's still rising (soak audit: its ceiling was taken too low and the tail
     // was pulled 5-6 dB under it).
-    const bool tankQuiet = 10.0f * std::log10(tankInPower_ + 1e-20f) <= voicing::kQuietDbfs;
+    const float tankInDb = 10.0f * std::log10(tankInPower_ + 1e-20f); // (once for both of its uses: flash)
+    const float decayW = map::governorWeight(smoothed(ParamId::Decay));
+    const bool tankQuiet = tankInDb <= voicing::kQuietDbfs;
     if (!tankQuiet) {
         quietSince_ = clock_;
         tailCaptured_ = false;
-    } else if (map::governorWeight(smoothed(ParamId::Decay)) >= 1.0f
-               && clock_ - quietSince_ > uint64_t(uint32_t(voicing::kQuietSeconds * sampleRate_))) {
+    } else if (decayW >= 1.0f && clock_ - quietSince_ > uint64_t(uint32_t(voicing::kQuietSeconds * sampleRate_))) {
         // Ratchets down with the tail while it settles, then stays put (the
         // hold makeup brings a sagging tail back up to it).
         // Endless has already held (holdMix_) by kQuietSeconds: judged on the 8 s level, which still remembers the
@@ -1081,13 +1106,12 @@ IV_SIZE_OPT void Engine::controlTick(int n) // once per block: built for size (f
         if (!tailCaptured_ || (settling && c < tailCeilingDb_)) tailCeilingDb_ = c;
         tailCaptured_ = true;
     }
-    if (map::governorWeight(smoothed(ParamId::Decay)) < 1.0f) tailCaptured_ = false;
+    if (decayW < 1.0f) tailCaptured_ = false;
     // Endless holds once the input has gone quiet (at any DECAY: the crossover's weight scales it in applySpace);
     // new playing lets go at once.
     // Quiet here is relative: the tank's input kEndlessQuietBelowDb under the tail, for kEndlessQuietSeconds, so a long
     // BLOOM still feeding the tank faintly (seconds over -70 dBFS) doesn't leave the tail fading 20 dB first (soak).
-    const float inDb = 10.0f * std::log10(tankInPower_ + 1e-20f);
-    if (!tankQuiet && inDb > tankLevelDb() - voicing::kEndlessQuietBelowDb) endlessPlayedAt_ = clock_;
+    if (!tankQuiet && tankInDb > tankLevelDb() - voicing::kEndlessQuietBelowDb) endlessPlayedAt_ = clock_;
     holdMix_ = clock_ - endlessPlayedAt_ > uint64_t(uint32_t(voicing::kEndlessQuietSeconds * sampleRate_))
              ? approach(holdMix_, 1.0f, dt / voicing::kEndlessHoldSeconds) : 0.0f;
     // The finite top's floor lets go as soon as the input is quiet (kEndlessFloorSeconds): held on until the hold, it
@@ -1243,26 +1267,36 @@ IV_LEAN_PROCESS void Engine::process(const float* inL, const float* inR, float* 
             pl = diffuser_[0].process(pl);
             pr = diffuser_[1].process(pr);
             prof::mark(prof::kInput);
-            // SHIMMER: the diffused input, an octave up, joins it into the tank (always recording, so
-            // switching in finds the last moments ready). Its recording fades with a SPACE flip as the
+            // SHIMMER: the diffused input, an octave up, joins it into the tank (recording while ONSET is on
+            // SHIMMER since v1.0.81, below; always until then). Its recording fades with a SPACE flip as the
             // tank's input does: the predelay jumps at the flip's silent point, and recorded unfaded
             // that edge came back through the heads into the new space as a click (x7 the steady
             // sound's sharpest step, MASSIVE to PLATE; REVERSE's line had the same, soak finding 6).
             shimmerMix_ = approach(shimmerMix_, shimmerTarget_, attackStep);
             {
                 float sl = pl, sr = pr; // faded with a SPACE flip (above)
-#ifndef IV_FIXED_VOICINGS
-                if (shimmerLazy_ && !shimmerArmed_ && shimmerMix_ <= 0.0f) { // the prototype: resting
+                // v1.0.81 (the Fable review's CPU saving): outside SHIMMER, once its send has faded out, the recorder
+                // rests (eight biquads and two ring writes a sample, ~1.1-1.4 % of the module in NATURAL and BLOOM). The
+                // same bits in every steady state; flipping into SHIMMER, the octave builds from that moment (its first
+                // ~0.8 s), under the send's 50 ms fade-in. The recording fades in over the same 50 ms after a rest, as it
+                // does with a SPACE flip: started at full, each head stepped in from silence as the ring filled past it
+                // (a 1 ms frame +2.7 dB over the always-recording build's, CANYON keys).
+                if (!shimmerArmed_ && shimmerMix_ <= 0.0f) {
                     sl = sr = 0.0f;
                     shimmerResting_ = true;
                 } else {
-                    if (shimmerResting_) shimmer_.restart();
+                    if (shimmerResting_) {
+                        shimmer_.restart();
+                        shimmerRec_ = 0.0f;
+                    }
                     shimmerResting_ = false;
+                    if (shimmerRec_ < 1.0f) {
+                        shimmerRec_ = std::fmin(1.0f, shimmerRec_ + attackStep);
+                        sl *= shimmerRec_;
+                        sr *= shimmerRec_;
+                    }
                     shimmer_.process(sl, sr, shimmerMix_ > 0.0f);
                 }
-#else
-                shimmer_.process(sl, sr, shimmerMix_ > 0.0f);
-#endif
                 const float send = shimmerMix_ * voicing::kShimmerSend * shimmerAmount_;
                 pl += send * sl;
                 pr += send * sr;
@@ -1363,7 +1397,9 @@ IV_LEAN_PROCESS void Engine::process(const float* inL, const float* inR, float* 
 
         prof::mark(prof::kTwin);
         if (activeSpace_ == 0) plate_.process(bufL_, bufR_, wetL_, wetR_, n);
-        else if (!lowTank_) tankHalf_.process(fdn_, bufL_, bufR_, wetL_, wetR_, n); // the test hook's one tank
+#ifndef IV_FIXED_VOICINGS
+        else if (!lowTank_) tankHalf_.process(fdn_, bufL_, bufR_, wetL_, wetR_, n); // the test hook's one tank (desktop only)
+#endif
         else processTwoTanks(n);
         if (morphOld_ >= 0) morphRunOld(n);
         prof::mark(prof::kTank);
@@ -1499,7 +1535,8 @@ void Engine::processTwoTanks(int n)
     float zo[2][2] = {{xoZ_[0][4][0], xoZ_[0][4][1]}, {xoZ_[1][4][0], xoZ_[1][4][1]}};
     float prev[2] = {lowPrev_[0], lowPrev_[1]}, cur[2] = {lowCur_[0], lowCur_[1]};
     // HALL's lows narrowed (v1.0.76, ADR 0052): each side keeps kHallLowsWidth of the left-right difference, so a low note
-    // can't lean far to one side. In this read, as a loop of its own overflowed the profile build. CANYON: 1 and 0, to the bit.
+    // can't lean far to one side. In this read, as a loop of its own overflowed the profile build. CANYON's keep
+    // kCanyonLowsWidth since v1.0.81 (1 and 0 until then).
     const float own = lowsOwnNow_; // applySpace's: HALL's, CANYON's, or the morph's ramp between them
     const float other = 1.0f - own;
     ph = phase0;
@@ -1591,6 +1628,7 @@ IV_MORPH_COLD void Engine::morphFlip(int to, int n)
     else {
         // A fresh start for the new tank only; the old one keeps everything it has, its early taps and shelf too.
         if (to != 0) setEarlyTapsForSpace();
+        morphOldSize_ = fwsSize_; // the SIZE its lengths are on (applySpace: the last before the fade-out), before the snap moves it
         applySpace(true, n, false);
         if (to != 0) {
             fdn_.reset();
@@ -1626,6 +1664,11 @@ IV_MORPH_COLD void Engine::morphHoldOld()
     IV_IF_LIFT(wetLiftNow_ = wetLift_ = morphOldLift_;)
     morphOldDecayGain_ = keepGain;
     IV_IF_LIFT(morphOldLift_ = keepLift;)
+    // The pad keeps the lengths this tank has: the flip's snap gave SIZE's memory (sizeHeld_, and so the freeze's heldSize_) the
+    // knob as it was then, its noise too, for the new tank. Taken here, that noise was a SIZE move: a frozen CANYON crossfaded
+    // all its lines for ~1.7 s (HALL ~0.35 s), on into the unfreeze, and the change waited for it (the module's worst ATFLIP
+    // line, CANYON -> PLATE, FREEZE +100 ms, 98.4 %: docs/research/m3-v1081-atflip-lap.log; test_flip_freeze_size).
+    heldSize_ = ffSize_ = sizeHeld_ = morphOldSize_;
     morphOld_ = from == 0 ? 0 : 1;
     morphOldSpace_ = from;
     const float o = morphGOld_;

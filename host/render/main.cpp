@@ -163,25 +163,22 @@ Audio renderWithAutomation(iv::Engine& engine, const Audio& in, int block, const
 bool buildEngine(iv::Engine& engine, float sampleRate, int block, const std::string& presetPath,
                const std::vector<std::string>& sets, std::string& error)
 {
-#ifndef IV_FIXED_VOICINGS
-    // review2/cpu (28 Oct 2026): the tanks' loss filters on std::exp instead of std::pow (the firmware's ABSORB_EXP=1;
-    // not the same bits, ~1e-6), set before prepare() so no coefficient is worked out the other way first.
-    if (const char* ae = std::getenv("IV_ABSORB_EXP")) {
-        iv::prof::absExp = std::atoi(ae) != 0;
-        std::fprintf(stderr, "iv_render: IV_ABSORB_EXP: the tanks' loss filters on %s\n", iv::prof::absExp ? "std::exp (a trial)" : "std::pow (as built)");
-    }
-    // review2/cpu: the shimmer heads' window as a polynomial, no divide (the firmware's SHIMMER_POLY=1; a trial).
-    if (const char* sp = std::getenv("IV_SHIMMER_POLY")) {
-        iv::prof::shimmerPoly = std::atoi(sp) != 0;
-        std::fprintf(stderr, "iv_render: IV_SHIMMER_POLY: the shimmer heads' window %s\n", iv::prof::shimmerPoly ? "as a polynomial (a trial)" : "on Bhaskara's divide (as built)");
-    }
-#endif
+    // review2/cpu's trials (28 Oct 2026) are built in since v1.0.81: the loss filters on std::exp, the shimmer window
+    // as a polynomial, and (the overnight review's c1) the shimmer's recorder resting outside SHIMMER.
+    for (const char* h : {"IV_ABSORB_EXP", "IV_SHIMMER_POLY", "IV_SHIMMER_LAZY"})
+        if (std::getenv(h)) std::fprintf(stderr, "iv_render: %s ignored: built in since v1.0.81\n", h);
+    if (std::getenv("IV_CANYON_WET_DB") || std::getenv("IV_CANYON_WET_ENDLESS_DB"))
+        std::fprintf(stderr, "iv_render: IV_CANYON_WET_DB / _ENDLESS_DB ignored: CANYON's wet is -1.7 dB finite, -0.45 dB endless (C) since v1.0.81\n");
+    if (std::getenv("IV_SHIMMER_CANYON_DB"))
+        std::fprintf(stderr, "iv_render: IV_SHIMMER_CANYON_DB ignored: not picked (SHIMMER's octave share is equal across the SPACEs); CANYON's whole wet came down instead (v1.0.81)\n");
     engine.prepare(sampleRate, block);
     if (const char* hd = std::getenv("IV_HALL_DIFFUSION")) engine.setHallInLoopDiffusion(float(std::atof(hd)));
     if (const char* di = std::getenv("IV_DIFF_INDEPENDENT")) engine.setDiffuserIndependent(std::atoi(di) != 0);
     if (const char* sl = std::getenv("IV_STILL_LOWS")) engine.setStillLows(std::atoi(sl) != 0);
     if (const char* ms = std::getenv("IV_MOD_SCALE")) engine.setModulationScale(float(std::atof(ms)));
     if (const char* dm = std::getenv("IV_DECAY_MAKEUP")) engine.setDecayMakeup(float(std::atof(dm)));
+    if (std::getenv("IV_DARKEN_TOP") || std::getenv("IV_DARKEN_TURN_S") || std::getenv("IV_DARKEN_TRIM_DB")) // renders/canyon_darken
+        std::fprintf(stderr, "iv_render: IV_DARKEN_* ignored: CANYON's held top mellowing and its highs' wear while played (C) are built in since v1.0.82\n");
     if (std::getenv("IV_ENDLESS_MATCH") || std::getenv("IV_DECAY_CROSS")) // renders/decay_endless_match: C is built in since v1.0.61
         std::fprintf(stderr, "iv_render: IV_ENDLESS_MATCH / IV_DECAY_CROSS ignored: endless follows the playing, crossed at the knob's pace (C) since v1.0.61\n");
     if (std::getenv("IV_DECAY_RISE")) // renders/decay_swell: B is built in since v1.0.55
@@ -190,6 +187,7 @@ bool buildEngine(iv::Engine& engine, float sampleRate, int block, const std::str
     if (const char* ss = std::getenv("IV_SWELL_SEED")) engine.setSwellSeedPrototype(uint32_t(std::strtoul(ss, nullptr, 0))); // swell_seed
     if (const char* sh = std::getenv("IV_SIZE_HYST")) engine.setSizeHysteresis(float(std::atof(sh))); // overnight review, arch F1
     if (const char* hp = std::getenv("IV_HALFRATE_PRIME")) engine.setHalfRatePrime(std::atoi(hp) != 0); // overnight review, arch F2
+    if (const char* rr = std::getenv("IV_RADIO_RETURN")) engine.setRadioReturnPrototype(std::atoi(rr)); // renders/radio_return
     if (const char* ts = std::getenv("IV_TWIN_STOP_FAST")) engine.setTwinStopFast(std::atoi(ts) != 0); // overnight review, lit-plate 6
     // The overnight review's CPU options (26 Oct 2026), each re-preparing the Engine so the layout is
     // made for it; stderr confirms what was built (a count set after prepare() once mislabelled a page).
@@ -264,10 +262,6 @@ bool buildEngine(iv::Engine& engine, float sampleRate, int block, const std::str
             if (std::getenv(h))
                 std::fprintf(stderr, "iv_render: %s ignored: WEAR's picks (grit from 0.65, a 28 kHz clock, the hold to +15 dB, "
                                      "softer saturation: E) are built in since v1.0.49\n", h);
-    }
-    if (const char* sz = std::getenv("IV_SHIMMER_LAZY")) {
-        engine.setShimmerLazyPrototype(std::atoi(sz) != 0);
-        std::fprintf(stderr, "iv_render: IV_SHIMMER_LAZY: shimmer records %s\n", std::atoi(sz) != 0 ? "only in SHIMMER" : "always");
     }
     if (!presetPath.empty()) {
         iv::json::Value preset;

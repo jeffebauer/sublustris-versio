@@ -33,10 +33,23 @@ constexpr float kHallInLoopUntilSize = 0.5f; // the main tank's; fades to 0 by S
 // HALL's low tank (v1.0.76, ADR 0052, the owner's pick D on renders/hall_lows; the owner on the rack: "a resonant build up
 // in the left channel, but not the right"). It's unmodulated, so its narrow resonances each lean left or right by chance:
 // its output keeps this much of the left-right difference, its in-loop diffusion stays this high at every SIZE so fewer
-// notes ring out, and it sits +3.3 dB up, which holds the lows' level. CANYON shares the tank and has none of this.
+// notes ring out, and it sits +3.3 dB up, which holds the lows' level. CANYON shares the tank (below).
 constexpr float kHallLowsWidth = 0.30f;
 constexpr float kHallLowsInLoopDiffusion = 0.60f;
 constexpr float kHallLowsOutputTrim = 1.46218f; // +3.3 dB
+// CANYON's lows (v1.0.81, ADR 0052's amendment, the owner's pick B on renders/fable_review cards 7-8, mono included):
+// below 300 Hz its left and right were unrelated, so single bass notes leaned 4-5 dB to a side and the mono sum lost
+// 2-4 dB. Its low tank keeps half its left-right difference (HALL's keeps 0.30), +2.0 dB to hold the stereo level;
+// its own diffusion is as it was.
+constexpr float kCanyonLowsWidth = 0.5f;
+constexpr float kCanyonLowsOutputTrim = 1.25892541f; // +2.0 dB
+// CANYON's whole wet (v1.0.81, ADR 0049's amendment, the owner's pick C on all 25 cards of renders/canyon_level): its tail
+// played 3.0-3.7 dB over PLATE's and HALL's at finite DECAYs (every ONSET and SIZE) and 0.7-1.0 dB at endless, about
+// 1.9 dB over the 6 Nov wet-loudness pick. Half way to PLATE/HALL: -1.7 dB on finite tails, -0.45 dB at endless, on
+// DECAY's make-up (after the loop: the governor and the endless hold never see it). Linear gains, crossed on the floor
+// governor's weight (map::floorWeight, from DECAY 0.70): within 0.02 dB of the crossing in dB, and no libm on the module.
+constexpr float kCanyonWetTrim = 0.82224268f;      // -1.70 dB, finite tails
+constexpr float kCanyonWetTrimEndless = 0.949511f; // -0.45 dB, endless
 
 // SIZE moves glide: a line's length changes by at most this fraction of a
 // second per second, which is at most a semitone of bend (2^(1/12) − 1).
@@ -148,9 +161,13 @@ constexpr float kMassiveHighT60Ratio = 1.43f;
 constexpr float kLossShelfHz = 2500.0f;
 // HALL's tank crosses higher (v1.0.57, ADR 0035; the owner's pick D on renders/review2_halltail): a long HALL's
 // upper mids ring nearer the body, as Valhalla Room's (15 s: 2 / 4 kHz at 0.91 / 0.73 of 1 kHz's T60, was 0.72 /
-// 0.48), and its bass no longer rings a quarter longer than 1 kHz. The top still fades (8 kHz 0.48). MASSIVE,
-// PLATE and the still lows keep kLossShelfHz.
+// 0.48), and its bass no longer rings a quarter longer than 1 kHz. The top still fades (8 kHz 0.48). MASSIVE
+// and the still lows keep kLossShelfHz.
 constexpr float kHallLossShelfHz = 6000.0f;
+// PLATE's (and its twin's) cross at 4 kHz since v1.0.81 (ADR 0035's amendment, the owner's pick B on
+// renders/fable_review): at DECAY 0.8 its 1 kHz rang 0.72 as long as its bass (13.9 against 19.4 s), so a long tail
+// sank to a low murmur; at 4 kHz it rings 0.84 (16.4 s) and 8 kHz still fades first (4.6 -> 5.2 s).
+constexpr float kPlateLossShelfHz = 4000.0f;
 
 constexpr float kInfiniteHighT60Seconds = 30.0f;
 
@@ -321,6 +338,7 @@ constexpr float kMakeupMaxRate = 0.005f;
 // - the modulation FREEZE glides out (the floor, PLATE's chorus and long-line wander) glides out of it too, over
 //   kEndlessCalmSeconds, so held notes stay notes instead of smearing into a noisy haze. PLATE and HALL; MASSIVE's
 //   slow wash is its own. New playing brings both back (the calm over kUnfreezeSeconds, as an unfreeze).
+//   The top's mellowing is CANYON's too since v1.0.82 (the owner's pick on renders/canyon_darken); the calm isn't.
 constexpr float kEndlessTopDb       = 24.0f;
 constexpr float kEndlessTopSeconds  = 60.0f;
 constexpr float kEndlessCalmSeconds = 10.0f;
@@ -335,6 +353,16 @@ constexpr float kEndlessCalmSeconds = 10.0f;
 constexpr float kEndlessBrightFromHz  = 1200.0f;
 constexpr float kEndlessBrightFullHz  = 6000.0f;
 constexpr float kEndlessBrightSeconds = 1.0f;
+// CANYON's endless highs wear while played (v1.0.82, ADR 0008 amended; the owner's pick C on renders/canyon_darken): above
+// the loss shelf (kLossShelfHz) the old highs lose at least 1 / kCanyonWearSeconds (their T60) at full playing level, the
+// lows' loss as it was, so the lows and the body stay endless and only the built-up top gives way. The playing's share: the
+// dry input's ~10 ms level in dBFS, ((dB - Soft) / (Loud - Soft))^2 clamped 0..1, rising over kCanyonWearAttackSeconds and
+// falling over kCanyonWearReleaseSeconds (renders/canyon_turnover's C key); none once the tail holds (holdMix_) or frozen.
+constexpr float kCanyonWearSeconds        = 10.0f;
+constexpr float kCanyonWearSoftDbfs       = -42.0f;
+constexpr float kCanyonWearLoudDbfs       = -14.0f;
+constexpr float kCanyonWearAttackSeconds  = 0.03f;
+constexpr float kCanyonWearReleaseSeconds = 1.0f;
 // The wet's input loses its DC below this (one pole, v1.0.58): at endless DECAY the loop's gain at DC is 1, so an
 // input's DC offset built up in the tail for good. -0.2 dB at 20-40 Hz, -3 dB at 5 Hz.
 constexpr float kInputDcHz = 5.0f;

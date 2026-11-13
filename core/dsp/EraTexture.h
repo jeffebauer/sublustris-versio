@@ -84,6 +84,7 @@ public:
         }
         hpIn_ = hpOut_ = inPow_ = outPow_ = holdStep_ = 0.0f;
         hold_ = holdAim_ = 1.0f;
+        refW_ = 0.0f;
         for (float& w : wander_) w = 0.0f;
     }
 
@@ -93,8 +94,8 @@ public:
         m_ = m;
         if (m.tapeW > 0.0f && (!sameBits(m.tapeT, tapeT_) || !sameBits(sr, sr_))) {
             tapeT_ = m.tapeT;
-            gEmph_ = std::pow(10.0f, tex::kTapeEmphDb * m.tapeT / 20.0f);
-            drive_ = std::pow(10.0f, tex::kTapeDriveDb * m.tapeT / 20.0f);
+            gEmph_ = dbGain(tex::kTapeEmphDb * m.tapeT);
+            drive_ = dbGain(tex::kTapeDriveDb * m.tapeT);
             wPre_ = 1.0f - std::exp(-6.2831853f * tex::kTapeEmphHz / sr);
             wDe_ = 1.0f - std::exp(-6.2831853f * tex::kTapeEmphHz / gEmph_ / sr);
             wDc_ = 6.2831853f * 5.0f / sr;
@@ -107,7 +108,7 @@ public:
             const float t = breathT_ = m.breathT;
             a2_ = 0.02f + 0.05f * t;  // the compander's 2nd and 3rd harmonics, halved in v1.0.49 (renders/wear_saturation E)
             a3_ = 0.01f + 0.025f * t;
-            noise_ = 0.126f * std::pow(10.0f, (-60.0f + 18.0f * t) / 20.0f);
+            noise_ = 0.126f * dbGain(-60.0f + 18.0f * t);
             wc_ = 1.0f - std::exp(-1.0f / (0.010f * sr));
             we_ = 1.0f - std::exp(-1.0f / ((0.012f + 0.02f * t) * sr));
         }
@@ -158,7 +159,7 @@ public:
                 invMEff_ = 1.0f / mEff_;
                 dipDb_ = -4.0f - 14.0f * t;
                 dipHz_ = 0.1f + 0.4f * t;
-                dipGain_ = std::pow(10.0f, dipDb_ / 20.0f);
+                dipGain_ = dbGain(dipDb_);
             }
             // The wandering dip (as the radio's): a new random target every ~1/hz s, smoothed twice.
             const float dt = float(n) / sr;
@@ -183,7 +184,26 @@ public:
             wHp_ = 1.0f - std::exp(-6.2831853f * 200.0f / sr);
         }
         const float want = std::fmin(tex::kHoldMax, std::fmax(0.5f, std::sqrt((inPow_ + 1e-20f) / (outPow_ + 1e-20f))));
-        holdAim_ += memoHold_[slot] * (want - holdAim_);
+#ifndef IV_FIXED_VOICINGS
+        if (retMode_ != 0) {
+            holdPrototype(m, want, memoHold_[slot], n, sr);
+            return;
+        }
+#endif
+        // As MOTION's band leaves (its blend falling past a 0.005 dead band, so knob noise can't ratchet it down), the
+        // make-up's dB falls with it at once, in proportion to log(1 - 0.7 w), and the meter is told what the band no
+        // longer takes (renders/radio_return C, docs/research/radio-return-2026-11-13.md): the hold had made up 7-14 dB
+        // for the band's loss and took ~0.6 s to let it go, so the full wet came back 4-10 dB loud for 1-2 s. Still, or
+        // towards the radio: as before, to the bit.
+        float aim = want;
+        if (m.bandW < refW_ - 0.005f) {
+            const float k = std::pow(holdAim_, std::log(1.0f - 0.7f * m.bandW) / std::log(1.0f - 0.7f * refW_) - 1.0f);
+            holdAim_ *= k;
+            outPow_ /= k * k;
+            aim = std::fmin(aim, holdAim_);
+            refW_ = m.bandW;
+        } else refW_ = std::fmax(refW_, m.bandW);
+        holdAim_ += memoHold_[slot] * (aim - holdAim_);
         holdStep_ = (holdAim_ - hold_) / float(n > 0 ? n : 1);
         sr_ = sr;
     }
@@ -191,6 +211,21 @@ public:
     // The level hold is back at unity (within -80 dB): with every stage out, the chain may stop running. Turned
     // off while the hold still made up a level, the wet stepped (a click turning ERA down to 0).
     bool settled() const { return std::fabs(hold_ - 1.0f) < 1e-4f && std::fabs(holdAim_ - 1.0f) < 1e-4f; }
+#ifndef IV_FIXED_VOICINGS
+    // PROTOTYPE (renders/radio_return; the owner: MOTION back from deep radio to noon, "the level seems to jump as it
+    // compensates for the bass frequencies coming back in, then it settles"). Measured: the hold had made up 7-14 dB for
+    // the band's loss and took ~0.5 s to glide it out, after a 0.1 s meter, so the full wet came back 4-9.5 dB too loud
+    // for 1-2 s (docs/research/radio-return-2026-11-13.md). What the hold does while the band's blend falls:
+    //   0 as built; 9 the hold at unity (the diagnosis's control);
+    //   1 gain drops fast: while the blend falls (and 0.3 s after) the meter reads 20 ms and the gain comes down in
+    //     ~50 ms; its rises and every other time as built;
+    //   2 make-up follows the knob: as the blend falls, the make-up's dB falls with it at once, in proportion to
+    //     log(1 - 0.7 w) (the band's loss grows faster than its blend near the top), and the meter is told what the
+    //     band no longer takes; then the hold goes on as built.
+    // Both read the blend's fall past a 0.005 dead band (a knob's noise in deep radio doesn't ratchet the make-up down).
+    // Still or going towards the radio: as built, to the bit. Desktop only: the firmware's bytes don't move.
+    void setReturnPrototype(int mode) { retMode_ = mode; }
+#endif
 
     // process() over a block in place (out of line: the Engine's one call, its two sides side by side).
     IV_NOINLINE IV_NO_UNSWITCH void processBlock(float* __restrict l, float* __restrict r, int n)
@@ -236,6 +271,39 @@ public:
     }
 
 private:
+#ifndef IV_FIXED_VOICINGS
+    int   retMode_ = 0;
+    float retRefW_ = 0.0f, retLeft_ = 0.0f;
+    void  holdPrototype(const TexMix& m, float want, float wUp, int n, float sr)
+    {
+        // The blend's fall, past the dead band: from the reference (the highest since the last fall) to now.
+        const bool leaving = m.bandW < retRefW_ - 0.005f;
+        const float from = retRefW_;
+        if (leaving || m.bandW > retRefW_) retRefW_ = m.bandW;
+        if (leaving) retLeft_ = 0.3f;
+        else retLeft_ = std::fmax(0.0f, retLeft_ - float(n) / sr);
+        if (retMode_ == 9) {
+            hold_ = holdAim_ = 1.0f;
+            holdStep_ = 0.0f;
+        } else {
+            float w = wUp;
+            if (retMode_ == 1) {
+                if (retLeft_ > 0.0f && want < holdAim_) w = 1.0f - std::exp(-float(n) / (0.05f * sr));
+                wHold_ = 1.0f - std::exp(-1.0f / ((retLeft_ > 0.0f ? 0.02f : 0.1f) * sr)); // the meter: 20 ms while it leaves
+            }
+            if (retMode_ == 2 && leaving) {
+                // the make-up's dB times the loss's fall (from >= 0.005, so the log below is never 0)
+                const float k = std::pow(holdAim_, std::log(1.0f - 0.7f * m.bandW) / std::log(1.0f - 0.7f * from) - 1.0f);
+                holdAim_ *= k;
+                outPow_ /= k * k; // the meter: what the band no longer takes
+                want = std::fmin(want, holdAim_);
+            }
+            holdAim_ += w * (want - holdAim_);
+            holdStep_ = (holdAim_ - hold_) / float(n > 0 ? n : 1);
+        }
+        sr_ = sr;
+    }
+#endif
     // The soft clip: x - x³/3 up to ±1, then ±2/3 (slope 1 at 0, 0 at the ceiling), without a branch.
     static float clip(float x)
     {
@@ -302,6 +370,7 @@ private:
     EraSvf bp_[2], dip_[2];
     float  mEff_ = 1, dipDb_ IV_ZI, dipHz_ = 0.1f, dipGain_ = 1, wander_[4] IV_ZI;
     float  wHold_ IV_ZI, wHp_ IV_ZI, hpIn_ IV_ZI, hpOut_ IV_ZI, inPow_ IV_ZI, outPow_ IV_ZI, hold_ = 1, holdAim_ = 1, holdStep_ IV_ZI;
+    float  refW_ IV_ZI; // the band's blend the make-up was last set for (radio_return C)
     EraRng rng_;
     // set()'s kept maths (CPU save 2): per chunk length (memoN_, 0 none): the hold's and the grain's one-pole
     // coefficients, the band's wander's for memoBandHz_; and the grain's step for its setting.

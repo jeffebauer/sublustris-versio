@@ -120,6 +120,8 @@ public:
 
     bool  frozen() const { return gesture_.frozen(); }
     bool  painting() const { return gesture_.painting(); }
+#ifndef IV_FIXED_VOICINGS
+    // Test hooks (desktop only since v1.0.82: the module never sets them, and their members are constants there, flash).
     // Test hook: scales the tanks' own modulation (0 = none; DRIFT is separate), to check a
     // structure isn't metallic without it (Costello: tune it to sound good unmodulated).
     void  setModulationScale(float k) { modScale_ = k; }
@@ -138,6 +140,9 @@ public:
     // Test/demo override of HALL's in-loop diffusion amount (default kHallInLoopDiffusion, v1.0.17;
     // 0..1 × kInLoopCoeff, fading out by SIZE noon).
     void  setHallInLoopDiffusion(float a) { hallInLoop_ = a; }
+    // PROTOTYPE (renders/radio_return): the wear's level hold as MOTION's radio band leaves (EraTexture::setReturnPrototype).
+    void  setRadioReturnPrototype(int mode) { texture_.setReturnPrototype(mode); }
+#endif
 #ifndef IV_FIXED_VOICINGS
     // PROTOTYPE (renders/fit_cpu's D, held back: "reduce the early reflections to 1 instead of 3 if
     // needed"): the tanks with fewer early taps per line. Re-prepares the Engine.
@@ -179,9 +184,6 @@ public:
     // The swell's points per side, Swell::kTaps (12, as built) .. Swell::kDraws (24, before v1.0.35),
     // for the swell and the twin's. Re-prepares the Engine.
     void  setSwellTapsPrototype(int taps);
-    // The shimmer records only while ATTACK is on SHIMMER (frozen too) or its send is still fading
-    // (cost-input c1): switching in, its first grains have only what was played since.
-    void  setShimmerLazyPrototype(bool on) { shimmerLazy_ = on; }
     // PROTOTYPE (renders/twin_alternatives, "the layer alone"): the tank (the frozen pad) is left out of the wet,
     // so only the twin is heard; the tank still runs and freezes as in use.
     void  setLayerSoloPrototype(bool on) { layerSolo_ = on; }
@@ -328,7 +330,9 @@ private:
     // (the established two-tank design: Keith Barr's dual-band reverb, Eventide's H90 Hall).
     void              processTwoTanks(int n);
     dsp::Fdn          lowFdn_;
-    bool              lowTank_ = true;
+#ifndef IV_FIXED_VOICINGS
+    bool              lowTank_ = true;  // setStillLows (desktop only)
+#endif
     static constexpr float kLowAntiAliasHz = 2000.0f;
     float             xoL_[5] IV_ZI, xoH_[5] IV_ZI, aaL_[5] IV_ZI; // biquads b0 b1 b2 a1 a2: crossover LP/HP, 2 kHz LP
     float             xoZ_[2][6][2] IV_ZI;              // per channel: in LP, in AA, in HP, (spare), out AA
@@ -346,7 +350,6 @@ private:
     bool              layerSolo_ IV_RI(false); // setLayerSoloPrototype
     float             twinGain_ IV_RI(1.0f);  // setTwinGainPrototype; 1 = as built
     bool              twinOff_ IV_RI(false);
-    bool              shimmerLazy_ IV_ZI, shimmerArmed_ IV_RI(true), shimmerResting_ IV_ZI; // setShimmerLazyPrototype
     float             floorDbfs_ IV_RI(voicing::kFloorDbfs);                     // setFloorPrototype
     float             hallTailDb_ IV_RI(voicing::kHallTailDb);                  // setHallTailPrototype
     float             hallTiltLowDb_ IV_ZI, hallTiltHighDb_ IV_ZI;          // setHallTailPrototype (not built)
@@ -357,6 +360,7 @@ private:
     static constexpr float hallTailDb() { return voicing::kHallTailDb; }
 #endif
     float             fwsWait_ IV_ZI, fwsSize_ IV_ZI; // the flip waits for SIZE: how long the switch has waited; the SIZE the tank keeps in a fade-out
+    float             morphOldSize_ IV_ZI; // the SIZE the old tank's lengths are on (morphFlip; morphHoldOld gives it back)
     bool  tankSizeBusy() const;           // the tank in use crossfades its SIZE, or waits to
     dsp::Plate        twinPlate_; // PLATE's twin
     // HALL's and MASSIVE's twin (v1.0.43, the owner's pick E on renders/small_room): the small room, its rings in
@@ -376,6 +380,10 @@ private:
     bool              ufsWaiting_ IV_ZI;
     float             ufsGain_ IV_RI(1.0f), ufsStep_ IV_ZI;
     dsp::Shimmer      shimmer_; // ATTACK's third position (ADR 0024)
+    // The shimmer's recorder rests outside SHIMMER (v1.0.81): armed while ONSET is on SHIMMER (frozen too); resting once
+    // ONSET is elsewhere and the send has faded out.
+    bool              shimmerArmed_ IV_RI(true), shimmerResting_ IV_ZI;
+    float             shimmerRec_ IV_RI(1.0f); // the recording's fade-in after a rest (0 .. 1)
     float             eraMakeup_ IV_RI(1.0f);
     // The limiter (SPEC §4.10).
     dsp::Tilt         tilt_;
@@ -406,7 +414,11 @@ private:
     // ATTACK = SHIMMER: the octave's send fades in and out over kAttackFadeSeconds; it rests while
     // frozen. shimmerAmount_: TIME, how much shimmer.
     float shimmerMix_ IV_ZI, shimmerTarget_ IV_ZI, shimmerAmount_ IV_ZI;
+#ifndef IV_FIXED_VOICINGS
     float modScale_ = 1.0f;  // test hook (setModulationScale)
+#else
+    static constexpr float modScale_ = 1.0f; // (the module: no hook, 1 x is the same bits)
+#endif
     // TIME's pre-delay crossfade (Engine::controlTick, ADR 0025): the old delay, the rest before it
     // starts, the fade's gains (stepped by a rotation).
     float pdOld_ IV_ZI, pdLastTarget_ IV_ZI, pdRest_ IV_ZI, pdOldG_ IV_ZI, pdNewG_ IV_RI(1.0f), pdRotC_ = 1.0f, pdRotS_ IV_ZI;
@@ -414,13 +426,20 @@ private:
 #if !defined(IV_MODE_PROFILE)
     float wetLift_ IV_RI(1.0f), wetLiftNow_ IV_RI(1.0f); // the wet's lift at short tails, after WEAR (v1.0.73, ADR 0049)
 #endif
-    float decayMakeup_ = 1.0f, decayGain_ IV_RI(1.0f), decayGainNow_ IV_RI(1.0f); // DECAY's level make-up (v1.0.28)
+#ifndef IV_FIXED_VOICINGS
+    float decayMakeup_ = 1.0f; // setDecayMakeup (desktop only)
+#endif
+    float decayGain_ IV_RI(1.0f), decayGainNow_ IV_RI(1.0f); // DECAY's level make-up (v1.0.28)
     float holdMix_ IV_ZI; // endless (v1.0.61): how far its loss has glided out after the input went quiet
     float holdFloor_ IV_ZI; // and how far the finite top's floor has let go
     dsp::EraTexture texture_; // ERA's wear on the wet (v1.0.42)
     bool texOn_ IV_ZI;
     float diffMotionNow_ IV_ZI, diffMotionPhase_ IV_ZI; // the PLATE's wandering input allpass, samples
+#ifndef IV_FIXED_VOICINGS
     float hallInLoop_ = voicing::kHallInLoopDiffusion; // setHallInLoopDiffusion overrides it (renders/hall_diffusion)
+#else
+    static constexpr float hallInLoop_ = voicing::kHallInLoopDiffusion;
+#endif
 
     // Freeze (ADR 0009–0011). Button and gate edges this block, by offset.
     struct Edge {
@@ -551,6 +570,7 @@ private:
     // snap, or by a freeze).
     bool  ffWaiting_ IV_ZI;
     float ffSize_ IV_ZI;
+    float wearKey_ IV_ZI; // applySpace: the playing's share of CANYON's highs' wear (v1.0.82; last: no other member's offset moves)
 };
 
 } // namespace iv

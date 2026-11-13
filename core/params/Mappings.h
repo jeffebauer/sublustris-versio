@@ -141,7 +141,8 @@ inline dsp::DriftAmounts driftAmounts(float drift)
 // MOTION's right side (v1.0.60, ADR 0036; the owner's pick F on renders/dip_motion): the AM radio's band on the wet
 // (dsp/EraTexture.h: the band-pass, its over-modulation and its wandering dip), moved from WEAR. side is 0 at the
 // dead zone, 1 fully right; it comes in as it did on WEAR: a smoothstep over the side's first twentieth, its blend
-// growing as side^1.5, its intensity side.
+// growing as 1 - (1 - side)^kRadioBlendTaper (v1.0.81, ADR 0036's amendment, the owner's pick B on renders/fable_review:
+// side^1.5 until then put half of the band's effect in the knob's last tenth), its intensity side.
 struct RadioBand {
     float bandW = 0, bandT = 0;
 };
@@ -151,7 +152,7 @@ IV_CTL_OPT inline RadioBand radioBand(float drift)
     RadioBand b;
     const float side = drift > kDriftDeadHi ? (drift - kDriftDeadHi) / (1.0f - kDriftDeadHi) : 0.0f;
     const float a = std::fmin(1.0f, side / 0.05f);
-    b.bandW = a * a * (3.0f - 2.0f * a) * side * std::sqrt(side);
+    b.bandW = a * a * (3.0f - 2.0f * a) * (1.0f - std::pow(1.0f - side, kRadioBlendTaper));
     b.bandT = side;
     return b;
 }
@@ -291,7 +292,7 @@ IV_CTL_OPT inline float decayLevelMakeup(float v, int space)
     if (space != 2) {
         const float w = 1.0f - floorWeight(v, space);
         const float db = voicing::kDecayLongTrimDb[space] * layer(v, voicing::kDecayLongTrimFrom[space], voicing::kDecayLongTrimTo[space]) * (w * w * w);
-        g *= std::pow(10.0f, -db / 20.0f);
+        g *= dsp::dbGain(-db);
     }
     return g;
 }

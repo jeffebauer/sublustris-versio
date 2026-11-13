@@ -1927,28 +1927,11 @@ void RunSpikeLap(float fs)
         gUnfreezeAt = gPaintFrom = -1;
         gFreezeSize = -1.0f;
     }
-    // review2/neutral (29 Oct 2026): the CPU trials on MASSIVE's worst timed corner (SHIMMER, WEAR 0.5, MOTION left,
-    // DECAY 0.9, music, the SIZE sweep: 94.8 % in the CPU-save lap). SHIMMER is the line as built (the reference for
-    // the four after it, in this lap); ABSEXP the loss filters on std::exp (prof::absExp); SHPOLY the shimmer heads'
-    // window as a polynomial (prof::shimmerPoly); ABS+SHP both; REFRESH as built with the SDRAM refreshed at the
-    // datasheet's rate (COUNT 761, 2.7x as often as libDaisy's 2054): what the SDRAM_REFRESH=1 trial costs. Then the
-    // likeliest late corner (UNFRZ MASSIVE creep) with both trials. The trials aren't the same bits: timing only.
+    // review2/neutral (29 Oct 2026): MASSIVE's worst timed corner (SHIMMER, WEAR 0.5, MOTION left, DECAY 0.9, music,
+    // the SIZE sweep: 94.8 % in the CPU-save lap) as built, then REFRESH: as built with the SDRAM refreshed at the
+    // datasheet's rate (COUNT 761, 2.7x as often as libDaisy's 2054): what the SDRAM_REFRESH=1 trial costs. (Its
+    // ABSEXP / SHPOLY / ABS+SHP / UNFRZ+AS trial lines went with v1.0.81, which builds both trials in.)
     RunSpike({"SHIMMER", 2, 0, 1, false, 0.5f, 0.0f, 0.5f, 2, 0.9f}, fs);
-    iv::prof::absExp = true;
-    RunSpike({"ABSEXP", 2, 0, 1, false, 0.5f, 0.0f, 0.5f, 2, 0.9f}, fs);
-    iv::prof::absExp = false;
-#if defined(IV_PROFILE_SHPOLY_AB)
-    iv::prof::shimmerPoly = true;
-    RunSpike({"SHPOLY", 2, 0, 1, false, 0.5f, 0.0f, 0.5f, 2, 0.9f}, fs);
-    iv::prof::absExp = true;
-    RunSpike({"ABS+SHP", 2, 0, 1, false, 0.5f, 0.0f, 0.5f, 2, 0.9f}, fs);
-    gFreezeSize = 0.3f;
-    gUnfreezeAt = 200;
-    RunSpike({"UNFRZ+AS", 2, 2, 1, true, 0.5f, 0.0f, 0.5f, 2, 0.9f}, fs);
-    gUnfreezeAt = -1;
-    gFreezeSize = -1.0f;
-    iv::prof::absExp = iv::prof::shimmerPoly = false;
-#endif
     SdramSetRefresh(kRefreshDatasheet);
     RunSpike({"REFRESH", 2, 0, 1, false, 0.5f, 0.0f, 0.5f, 2, 0.9f}, fs);
     SdramSetRefresh(kRefreshLibDaisy);
@@ -1972,13 +1955,7 @@ void RunSpikeLap(float fs)
     static const int kFlips[6][2] = {{0, 1}, {1, 0}, {1, 2}, {2, 1}, {0, 2}, {2, 0}};
     for (int att = 2; att >= 1; --att)
         for (const auto& f : kFlips) RunFlip(f[0], f[1], att, 1, fs, 0.5f, 0.0f);
-    // CPU save 2 (28 Oct 2026): the tanks' loss filters on std::exp instead of std::pow (prof::absExp, not the same
-    // bits: a trial), on the lines to beat; compare each with its SHIMMER line above.
-    iv::prof::absExp = true;
-    RunSpike({"ABSEXP", 2, 1, 1, false, 0.5f, 0.0f, 0.5f, 2, 0.9f}, fs);
-    RunSpike({"ABSEXP", 2, 2, 1, false, 0.5f, 0.0f, 0.5f, 2, 0.9f}, fs);
-    RunSpike({"ABSEXP", 2, 0, 1, false, 0.5f, 0.0f, 0.5f, 2, 0.9f}, fs);
-    iv::prof::absExp = false;
+    // (CPU save 2's three ABSEXP lines, the loss filters on std::exp as a trial, went with v1.0.81, which builds it in.)
 #elif IV_PROFILE_SIZESPIKE >= 3
     // The CPU-hunt lap (~7 min; 28 Oct 2026, v1.0.52 at the rack: overloads moving SIZE in HALL / MASSIVE at high
     // DECAY with SHIMMER, and the late light on SPACE flips). Every earlier lap ran ONSET at BLOOM. The shipping

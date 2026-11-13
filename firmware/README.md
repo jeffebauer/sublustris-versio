@@ -226,20 +226,19 @@ same output to the bit on the desktop (`tools/same_render.py` SAME 60/60 against
 - **Per block:** control maths kept while their arguments hold (`Engine::blockK`, the knobs' smoothing, TONE's,
   ERA's texture constants, MOTION's depths, the swell's glide); the loss filters' shared half once a block.
 - **Flash:** `LedPwm` writes its DMA streams' registers itself (HAL_DMA_Start and HAL_DMA_Abort no longer link, −1.8 KB).
-- The lap ends with three `ABSEXP` lines: the worst MASSIVE lines again with the loss filters on `std::exp` instead of
-  `std::pow` (`prof::absExp`; the build option `IV_ABSORB_EXP`): not the same bits (desktop: ~1e-6 apart, up to ~1e-3
-  where WEAR's grain rounds the other way), a trial. Compare each with its `SHIMMER` line.
+- Until v1.0.81 the lap ended with three `ABSEXP` lines (the loss filters on `std::exp` instead of `std::pow`, a trial);
+  v1.0.81 builds it in everywhere (ADR 0059), and the lines are gone.
 
 ### The audit lap (SIZESPIKE=5; review 2, 28-29 Oct 2026)
 
 `make -C firmware MODE=profile SIZESPIKE=5` → `sublustris_versio_profile-audit.bin` (LEAN is the default since 29 Oct 2026; `LEAN=0` → `-nolean-audit`). Release builds take the SAI's DMA straight to the callback (AUDIO_DIRECT, the default since 30 Oct 2026: −3,240 B, the same samples, the owner's rack check clean); `AUDIO_DIRECT=0` → `sublustris_versio-libaudio.bin` through libDaisy's AudioHandle. Profile and m0test always use the AudioHandle. Release also refreshes the SDRAM at the datasheet's rate (SDRAM_REFRESH, the default since v1.0.63: +16 B, the same samples); `SDRAM_REFRESH=0` → `sublustris_versio-norefresh.bin`.
 At boot, before `AUDIT START`: `HASH xxxxxxxx (3000 blocks, ...) | refresh COUNT n`: a CRC-32 of a fixed 3,000-block
 render (MASSIVE, SHIMMER, WEAR 0.5, MOTION left, DECAY 0.9, a SIZE jump), so two builds that print the same HASH give
-the same output to the bit on the module; `refresh COUNT` is the SDRAM refresh libDaisy left (2054). Then 16
+the same output to the bit on the module; `refresh COUNT` is the SDRAM refresh libDaisy left (2054). Then 12
 `SPIKE` lines (the format above): `UNFRZ` x 5, `PAINT`, `CVALL` x 2, `GRIT` x 2 (the audit's untimed combinations), then
-MASSIVE's SHIMMER sweep (WEAR 0.5, MOTION left, DECAY 0.9, music) as built (`SHIMMER`), with the loss filters on
-`std::exp` (`ABSEXP`), with the shimmer window as a polynomial (`SHPOLY`), with both (`ABS+SHP`), the creep unfreeze
-with both (`UNFRZ+AS`), and as built with the SDRAM refreshed at the datasheet's rate (`REFRESH`, COUNT 761). The
+MASSIVE's SHIMMER sweep (WEAR 0.5, MOTION left, DECAY 0.9, music) as built (`SHIMMER`) and as built with the SDRAM
+refreshed at the datasheet's rate (`REFRESH`, COUNT 761). (Until v1.0.81 also `ABSEXP`, `SHPOLY`, `ABS+SHP` and
+`UNFRZ+AS`, the two CPU trials v1.0.81 builds in, ADR 0059.) The
 `DONE` line adds `| STACK n B of 60176` (the deepest the stack has reached since boot) and the HASH again.
 
 Release map, v1.0.55 with review2/neutral's B1-B4 (29 Oct 2026; `arm-none-eabi-size -A` / `nm -S` on `build/sublustris_versio.elf`):

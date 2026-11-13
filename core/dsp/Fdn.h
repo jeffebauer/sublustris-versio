@@ -112,7 +112,9 @@ public:
     // n of the early taps per line (v1.0.36, ADR 0026: HALL 2, MASSIVE 4), the same early energy;
     // re-lays them out, so call it where the tank restarts (a SPACE flip, reset).
     void setEarlyTapCount(int n);
-    void setAir(float air) { air_ = air; } // 1/T60 in 1/s: see absorbent() (v1.0.25)
+    // 1/T60 in 1/s: see absorbent() (v1.0.25). Below 0 (CANYON's wear while played, v1.0.82, Engine::applySpace): no air, and
+    // the highs alone (above the loss shelf) lose -air more, on top of everything absorbShared() works out.
+    void setAir(float air) { air_ = air; }
     // The least the highs lose, 1/T60 in 1/s: an endless tail's settling mellow (v1.0.58; Engine::applySpace,
     // absorbShared()'s top). 0 = none.
     void setEndlessTop(float top) { endlessTop_ = top; }

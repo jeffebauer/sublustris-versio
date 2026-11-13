@@ -204,19 +204,10 @@ IV_INLINE AbsorbShared absorbShared(float lowRate, float highRatio, float darken
 }
 IV_INLINE Absorb absorbLine(float seconds, const AbsorbShared& a)
 {
-#if defined(IV_ABSORB_EXP) || defined(IV_PROFILE_HOOKS) || !defined(IV_FIXED_VOICINGS)
-#if !defined(IV_ABSORB_EXP)
-    if (!prof::absExp) { // the profile's A / B (and the Renderer's IV_ABSORB_EXP): as shipped
-        const float gLow = std::pow(10.0f, -3.0f * seconds * a.lowRate), gHigh = std::pow(10.0f, -3.0f * seconds * a.highRate);
-        return {(gHigh + gLow * a.k) / a.onePlusK, a.pole, (gLow * a.k - gHigh) / a.onePlusK};
-    }
-#endif
+    // On std::exp in every build since v1.0.81 (std::pow until then; review2/cpu's ABSORB_EXP trial, 28 Oct 2026,
+    // lapped on the module): not the same bits, ~1e-6 on a coefficient, the wet's difference ~-123 dB.
     const float gLow  = std::exp(2.30258509f * (-3.0f * seconds * a.lowRate));
     const float gHigh = std::exp(2.30258509f * (-3.0f * seconds * a.highRate));
-#else
-    const float gLow  = std::pow(10.0f, -3.0f * seconds * a.lowRate);
-    const float gHigh = std::pow(10.0f, -3.0f * seconds * a.highRate);
-#endif
     const float K = a.k;
     return {(gHigh + gLow * K) / a.onePlusK, a.pole, (gLow * K - gHigh) / a.onePlusK};
 }

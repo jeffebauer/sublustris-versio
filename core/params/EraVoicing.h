@@ -11,6 +11,9 @@ constexpr float kWowCents = 15.0f, kWowHzMin = 0.2f, kWowHzMax = 1.0f;
 constexpr float kFlutterCents = 3.0f, kFlutterHzMin = 5.0f, kFlutterHzMax = 9.0f;
 // Right (v1.0.60, ADR 0036, the owner's pick F on renders/dip_motion): the radio band on the wet (Mappings.h
 // radioBand, dsp/EraTexture.h), no pitch movement. Wander (v1.0.20-v1.0.59) is gone.
+// v1.0.81 (ADR 0036's amendment, the owner's pick B on renders/fable_review, "earlier everywhere"): the band's blend
+// follows 1 - (1 - side)^this, so it narrows from about 1 o'clock (side^1.5 until then); its intensity still follows side.
+constexpr float kRadioBlendTaper = 1.8f;
 // v1.0.46: the left side's tape transport on the wet (dsp/Transport.h; owner's picks round 3's E with the confirm
 // page's B, renders/drift_rethink), at full left before its variance: one shared wow and flutter, crinkle bursts
 // a second over the side's last 40 %, and the share of them bringing a dip (about a third of round 2's crinkle dips).
