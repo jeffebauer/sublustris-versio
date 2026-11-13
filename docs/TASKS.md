@@ -1,6 +1,6 @@
 # Owner tasks
 
-**Last updated:** 13 Nov 2026: you kept CANYON endless's quieter level ("good and balanced across SPACEs"); your next step is the `radio_return` page when it's ready (MOTION back from the radio side jumps in level), then the OK to merge v1.0.82 into the beta and publish beta 3.
+**Last updated:** 13 Nov 2026: you kept CANYON endless's quieter level ("good and balanced across SPACEs"); your next step is the `radio_return` page (MOTION back from the radio side without the level jump), then the OK to merge v1.0.82 into the beta and publish beta 3.
 **Plugin installed:** `4140997` on `main` (v1.0.68, Sublustris Versio), 3 Nov 2026; AU check passed. Rescan plug-ins in Ableton (Option-click Rescan). It now matches the rack build: the lighter tape, the lighter radio and PLATE's SIZE crossfade.
 
 ## To do
@@ -28,6 +28,9 @@
   3. Measure its peak-to-peak volts: a scope, or a multimeter's AC volts × 2.83.
   4. Repeat on IN R.
   - Optional: record the kit's `music.wav` through Sublustris (MIX full, HALL, DECAY noon) and through another reverb fully wet, interface gains untouched, into `test_audio/reference/incoming/`.
+
+### Listen first
+- [ ] **Listen and pick: `renders/radio_return`** (http://localhost:8766/radio_return/ or http://192.168.1.238:8766/radio_return/): MOTION back from deep radio to noon. A today (jumps 4-10 dB, then settles), B "gain drops fast", C "make-up follows the knob". Listen in C's hot cards for a small dip as the sound comes back. See Waiting on Claude, Fable's review.
 
 ### Try in Ableton
 - [ ] **Play the plugin**
@@ -72,7 +75,7 @@
   - **Combined (12 Nov, your yes):** the flip fix lapped (`docs/research/m3-v1081-flipfix-lap.log`: those lines 92-93 %, 0 late) and you're fine with the sooner move into PLATE. Both are now one v1.0.82 candidate on `claude/v1082` (`08e1ba3`): 30/30 tests, renders the same as the CANYON C build (60/60), release 112,628 B (**12 B left**). **Lapped** (`docs/research/m3-v1082-lap.log`, 2 laps, 0 late): the freeze-after-flip lines 92-93 % (were up to 98.4 %); worst 97.7 % then 96.5 % (HALL -> CANYON FREEZE +50 ms reads 97.7 on a build's first lap, 95.1 after; unchanged path).
   - **Lapped again** (13 Nov, `docs/research/m3-v1082-lap-13nov.log`, the build's first lap after a fresh flash): 47 lines 0 late, worst 97.7 % (HALL -> CANYON FREEZE +50 ms, as on 12 Nov's first lap); PLATE -> CANYON 96.2-96.8 %.
   - **C's level: kept quieter** (13 Nov, your rack listen: "levels are sounding good and balanced across SPACEs"). No make-up.
-  - **New from the rack (13 Nov): MOTION back from the radio side jumps in level.** Deep on the radio side (phasing, narrow band), turning MOTION back to noon makes the level jump as the bass comes back, then settle. Likely the radio's level hold still making up the band's loss for ~0.5 s after the band has gone. Being measured against a control and prototyped on `proto/radio-return` (off `claude/v1082`), ending in a `renders/radio_return` page for your pick. Flash: 12 B left, so the fix brings its own trim.
+  - **New from the rack (13 Nov): MOTION back from the radio side jumps in level.** Deep on the radio side (phasing, narrow band), turning MOTION back to noon makes the level jump as the bass comes back, then settle. Likely the radio's level hold still making up the band's loss for ~0.5 s after the band has gone. Measured (`docs/research/radio-return-2026-11-13.md` on `proto/radio-return`): the level hold had made up 7-14 dB for the band's loss and took ~0.6 s to let it go, so the full sound came back 3.7-9.8 dB too loud for 1-2 s; with the hold at unity, no jump. **Page ready: `renders/radio_return`** (http://localhost:8766/radio_return/ or http://192.168.1.238:8766/radio_return/), 7 cards, level-matched: A today, B "gain drops fast" (a shorter, smaller bump, up to +6 dB), C "make-up follows the knob" (median +0.3 dB; on hot input with WEAR a dip of up to -1.6 dB for ~0.5 s). C is built in as a candidate on `proto/radio-return-ship` (`d10b5f4`): with a bit-identical trim it fits at today's size (release 112,628 B, 12 B left; checked here on a clean build), 30/30 tests.
   - **Then:** your pick on `radio_return`, then your OK to merge `claude/v1082` (which carries v1.0.81) into the beta and publish beta 3.
   - **Still open from the report:** should the three SPACEs add the same warmth at the same playing level (needs the input-level measurement first); is SHIMMER's octave in CANYON, 7 dB stronger at full DEPTH, wanted.
 
