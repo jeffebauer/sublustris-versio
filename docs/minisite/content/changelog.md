@@ -11,6 +11,25 @@ Newest first. From the first release on, each version gets its own entry, with t
 
 When a player suggests a change, I credit them in its entry. If you have an idea, [suggest a sound](https://github.com/jeffebauer/sublustris-versio/issues/new?template=sound_idea.yml).
 
+## v1.0.82: fuller, louder, and shaped by your feedback
+
+<p class="release-version">v1.0.82, 28 November 2026</p>
+
+Most of this came from players' feedback on Modwiggler and r/modular after the launch, tried out in five betas. Thanks especially to lfad, whose notes led to the changes to WEAR, the louder wet and the fuller HALL and CANYON tails.
+
+- **Louder wet:** +3 dB everywhere, and up to +1.5 dB more on shorter tails, so it sits closer to other reverbs. CANYON a little under that, closer to PLATE and HALL.
+- **WEAR comes in earlier on the knob**, and the grit starts from noon. The tape's saturation tops out a little higher. Fully left is still clean.
+- **Fuller tails in HALL and CANYON:** more body, less thin or reedy, with more movement in the tail. HALL's notes stay steadier at endless, and PLATE's long tails keep their mids.
+- **DECAY has more of the knob for long tails.** Noon stays where it was; endless now starts from about half past 4. Plugin sets saved with DECAY between about 0.85 and 0.95 used to be endless and now open as long tails.
+- **CANYON at endless keeps its lows and lets its highs go.** Bright notes no longer build up and stay until you turn DECAY down: while you play, old highs wear away, and once you stop, the held tail's top end mellows. The lows and body stay endless.
+- **PLATE** hits quicker and more solidly, with a stiller tail.
+- **Low notes sit in the centre** in HALL and CANYON, instead of building up on one side.
+- **MOTION's radio side** comes in earlier on the knob, and turning back from it no longer jumps in level.
+- **Changing SPACE keeps the tail:** PLATE to HALL or CANYON morphs over about 3 seconds, and HALL to CANYON reshapes the same reverb over about 1.5.
+- **No more crackles on the module** when SIZE, FREEZE and SPACE are used close together. A knob or switch can answer a little late in those moments, up to 3 seconds for SIZE after a SPACE change.
+- **A safety limit on SIZE:** a quick shrink from big to small can no longer boost the level without limit, and the reverb restarts itself if its signal ever goes invalid.
+- **Fixed:** a very occasional one-sample tick from the tape on MOTION's left.
+
 ## The first release
 
 <p class="release-version">v1.0.68, 3 November 2026</p>

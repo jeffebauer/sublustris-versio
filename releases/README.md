@@ -58,7 +58,7 @@ SIZE: the size of the space. Once the knob comes to rest, the space crossfades t
 MOTION: both ways from noon. Noon is a faint, steady movement that keeps the tail from ringing metallic. Left is a cassette on a tired deck: wow and flutter, and from about 9:30 crinkle and dropouts, more of them and deeper further left. Right is an old AM radio: a narrow band, with a slow notch wandering through the tail; the pitch doesn't move on this side.
 DEPTH: depends on ONSET. In NATURAL it's the predelay (up to 250 ms), in BLOOM the swell time (0.1 to 4 s), in SHIMMER how much octave-up shimmer you hear.
 
-SPACE (PLATE / HALL / CANYON): a dense plate with a quick attack; a big room, starting right behind the note, its low notes held near the centre; or CANYON, long lines and mass like a space with no roof, swelling in with each sound and growing into a boundless wash. Switching crossfades. (CANYON was called MASSIVE until v1.0.62; sets saved with MASSIVE open on CANYON.)
+SPACE (PLATE / HALL / CANYON): a dense plate with a quick attack; a big room, starting right behind the note, its low notes held near the centre; or CANYON, long lines and mass like a space with no roof, swelling in with each sound and growing into a boundless wash. Changing SPACE keeps the tail: PLATE to HALL or CANYON morphs over about 3 seconds, HALL to CANYON over about 1.5. (CANYON was called MASSIVE until v1.0.62; sets saved with MASSIVE open on CANYON.)
 ONSET (NATURAL / BLOOM / SHIMMER): how each sound enters: at once; swelling in over DEPTH's time; or with one steady octave up blended in.
 FREEZE / PAINT: tap to freeze: the tail holds as a still pad, and what you play goes into a quieter layer on top that rings and fades within about eight seconds. Hold the button while frozen (longer than about a third of a second) to paint: a little of that layer blends into the pad over about three seconds. Tap again to let the pad fade. The gate jack does the same; in the plugin, held MIDI notes do (a short note taps, a long one paints), so a clip can play it.
 
@@ -72,11 +72,6 @@ THINGS TO TRY
 - Dub techno chords: HALL, DECAY just into endless, BLEND fully right on a return. The tail fills the gaps between the stabs and holds when they stop.
 - Swell: BLOOM, DEPTH at 2 o'clock, on single piano notes or plucks.
 - Worn tape: WEAR at 2 o'clock, MOTION at 8 o'clock, TONE at 10 o'clock.
-
-
-KNOWN ISSUES
-
-- A crackle can come after you unfreeze in CANYON, if you moved SIZE while frozen with SHIMMER, WEAR and MOTION all up. A fix is on the way.
 
 
 FEEDBACK

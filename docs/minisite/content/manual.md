@@ -66,7 +66,7 @@ The tail keeps the same loudness wherever you set it, so a short room isn't quie
 
 **From about half past 4 the tail is endless**, right up to the stop. It never fades. While you play into it, it sounds like the longest tail just before it, at the same level, so turning DECAY across the line, quiet or hot, doesn't jump. When you stop, the tail stops fading within about a second and holds where it is, and it never runs away. Play again and it picks straight back up.
 
-When you stop playing for a couple of seconds, PLATE and HALL hold what you left them: over about ten seconds the tail's movement settles, so held notes stay notes instead of smearing into haze. If what you played was bright, like a cymbal wash or noise, the top end also mellows slowly over a minute or two. Play again and the movement comes back. CANYON keeps its slow, moving wash.
+When you stop playing for a couple of seconds, PLATE and HALL hold what you left them: over about ten seconds the tail's movement settles, so held notes stay notes instead of smearing into haze. If what you played was bright, like a cymbal wash or noise, the top end also mellows slowly over a minute or two. Play again and the movement comes back. CANYON keeps its slow, moving wash, but lets its highs go: while you play, old bright notes wear away (faster the harder you play), and once you stop, its top end mellows as PLATE's and HALL's does. Its lows and body stay endless.
 
 Pull DECAY back and the endless tail turns into a normal one and fades.
 
@@ -129,7 +129,7 @@ What DEPTH does depends on ONSET:
 - **HALL** (centre): a big room. It starts right behind the note, and its low notes stay near the centre, so one note doesn't bloom on one side.
 - **CANYON** (right): long lines and mass, like a space with no roof. The reverb swells in gently with each sound and grows into a boundless wash.
 
-Switching crossfades: the old space's tail fades out quickly while the new space takes the input.
+Changing SPACE keeps the tail: PLATE to HALL or CANYON (and back) morphs over about 3 seconds, and HALL to CANYON (and back) reshapes the same reverb over about 1.5 seconds. FREEZE right after a change holds the space you were leaving. Right after a change, a SIZE move can wait a moment (up to about 3 seconds) before it lands.
 
 ### ONSET (bottom switch)
 
@@ -176,7 +176,7 @@ The same gestures as the button. A short pulse toggles the freeze; a gate held h
 1. Patch a pad, a synth or a mix send into **In L**. Take **Out L** and **Out R** to your mixer.
 2. Set SPACE to **HALL** and ONSET to **NATURAL**. All the knobs to noon, except **WEAR** fully left and **DEPTH** at 9 o'clock.
 3. **BLEND** to about 2 o'clock, so you clearly hear the reverb. Bring it back once you've found the sound.
-4. **DECAY:** turn it up and listen to the tail grow. Past about 3 o'clock it becomes endless.
+4. **DECAY:** turn it up and listen to the tail grow. From about half past 4 it becomes endless.
 5. **Freeze:** play a chord and tap the button. Play over the pad. Hold the button for a few seconds to paint, then tap to let it go.
 6. Then try SPACE on **CANYON**, ONSET on **BLOOM** with DEPTH at 1 o'clock, **TONE** left for a darker tail, **WEAR** up to 1 o'clock for tape and grit, and **MOTION** left for tape wow.
 
