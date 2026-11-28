@@ -64,6 +64,8 @@ public:
         mix_ = m;
 #ifndef IV_FIXED_VOICINGS
         evenCoeff_ = 1.0f - std::exp(-6.2831853f * LoopEraPrototype::evenHz / sampleRate_);
+#elif defined(IV_SUB_RUMBLE_FIX) && (IV_SUB_RUMBLE_FIX & 1) // the firmware's B candidate (sizing; renders/sub_rumble)
+        evenCoeff_ = 1.0f - std::exp(-6.2831853f * 40.0f / sampleRate_);
 #else
         evenCoeff_ = 1.0f - std::exp(-6.2831853f * 5.0f / sampleRate_);
 #endif
@@ -92,6 +94,12 @@ private:
         if (LoopEraPrototype::residual) { // at every ERA: a hot frozen pad's clip too
             // B (renders/sub_rumble): the even term and the soft clip both add their DC to the line; their sum's slow
             // mean comes off it, never the line's own sound (x passes untouched: an infinite tail's lows don't drain).
+            const float y = softClip(x + ev * (x * x), voicing::kSatCeiling);
+            mean += ec * ((y - x) - mean);
+            return y - mean;
+        }
+#elif defined(IV_SUB_RUMBLE_FIX) && (IV_SUB_RUMBLE_FIX & 1)
+        {
             const float y = softClip(x + ev * (x * x), voicing::kSatCeiling);
             mean += ec * ((y - x) - mean);
             return y - mean;

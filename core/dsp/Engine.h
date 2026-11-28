@@ -399,9 +399,11 @@ private:
     dsp::Transport         transport_;
     dsp::TransportAmounts  transportAmt_;
     bool                   transportOn_ IV_ZI;
+#if !defined(IV_FIXED_VOICINGS) || (defined(IV_SUB_RUMBLE_FIX) && (IV_SUB_RUMBLE_FIX & 2))
+    dsp::EraSvf       subHp_[2]; // setSubRumblePrototype's C (the firmware's C candidate: sizing)
+#endif
 #ifndef IV_FIXED_VOICINGS
     int               subRumble_ IV_ZI;   // setSubRumblePrototype
-    dsp::EraSvf       subHp_[2];
     bool              toneBellOff_ IV_ZI; // setToneBellForTests
     int               tankRestarts_ IV_ZI; // tankRestartsForTests
 #endif

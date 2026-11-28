@@ -247,6 +247,9 @@ IV_SIZE_OPT void Engine::prepare(float sampleRate, int maxBlockSize)
     toneBell_.prepare(sampleRate);
     transport_.prepare(sampleRate, 0x7a9e5u);
     limiter_.prepare(sampleRate);
+#if defined(IV_FIXED_VOICINGS) && defined(IV_SUB_RUMBLE_FIX) && (IV_SUB_RUMBLE_FIX & 2)
+    for (auto& f : subHp_) f.set(20.0f, 0.70710678f, sampleRate); // the firmware's C candidate (sizing)
+#endif
     reset();
 }
 
@@ -325,6 +328,9 @@ IV_SIZE_OPT void Engine::reset()
     toneBell_.snap();
     transport_.reset(transportOn_); // (applySpace(true) above set it)
     limiter_.reset();
+#if defined(IV_FIXED_VOICINGS) && defined(IV_SUB_RUMBLE_FIX) && (IV_SUB_RUMBLE_FIX & 2)
+    for (auto& f : subHp_) f.reset();
+#endif
     texture_.reset();
     hissLp_[0] = hissLp_[1] = 0.0f;
     noiseSeed_ = 0xA11CEu;
@@ -1484,6 +1490,9 @@ IV_LEAN_PROCESS void Engine::process(const float* inL, const float* inR, float* 
                 wl = subHp_[0].hp(wl);
                 wr = subHp_[1].hp(wr);
             }
+#elif defined(IV_SUB_RUMBLE_FIX) && (IV_SUB_RUMBLE_FIX & 2)
+            wl = subHp_[0].hp(wl);
+            wr = subHp_[1].hp(wr);
 #endif
             tilt_.process(wl, wr);
 #ifndef IV_FIXED_VOICINGS
