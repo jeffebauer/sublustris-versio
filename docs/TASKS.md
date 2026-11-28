@@ -1,6 +1,6 @@
 # Owner tasks
 
-**Last updated:** 28 Nov 2026: beta 3 (`v1.0.82-beta.1`) is published from `beta/player-feedback` `2db5ac6`, with everything since beta 2 (CANYON's mellow and wear and level, the Fable picks, the FREEZE-after-flip fix, MOTION back from the radio without a jump); your next step is playing it and gathering players' notes.
+**Last updated:** 29 Nov 2026: the full v1.0.82 release is held for the sub-bass rumble you felt in the Shimmer demo (your call: wait for the fix). The site demos are re-rendered on v1.0.82 and picked; the release docs are on `beta/player-feedback` `5da8c46`; the rumble is being hunted on `proto/sub-rumble`, and a page comes to you next.
 **Plugin installed:** `4140997` on `main` (v1.0.68, Sublustris Versio), 3 Nov 2026; AU check passed. Rescan plug-ins in Ableton (Option-click Rescan). It now matches the rack build: the lighter tape, the lighter radio and PLATE's SIZE crossfade.
 
 ## To do
@@ -60,6 +60,13 @@
   - Changing its maker code makes Ableton see a new plugin, so check the saved sets that use it first.
 
 ## Waiting on Claude
+
+- **The full v1.0.82 release** (your call, 28 Nov 2026: "publish it as a new main release"; then, 29 Nov: "Everything before publishing" and, on the rumble, "Wait for the fix"):
+  - Gates on the merge (`beta/player-feedback` into main, not pushed, since undone on main to keep it clean): 100 % of 31 tests, release 112,628 B, m0test 83,556, profile 127,344; the code is beta 3's to the byte. The shared `build/` now configures with `CMAKE_OSX_DEPLOYMENT_TARGET=12.0` (this Mac's new linker refused the plugin without it).
+  - Release docs on `beta/player-feedback` `5da8c46` (not pushed): the site changelog entry for v1.0.82 (crediting lfad; its date moves with the release), the manual's quick start (endless from about half past 4), CANYON's endless highs, SPACE's morph, and the read-me's fixed known issue gone. The read-me's what's-new block for the release is a draft for your read.
+  - **Site demos re-rendered on v1.0.82** (`claude/v1082-demos` `1e262b9`; page `renders/demos_v1082`): **your picks: ship 01, 02, 05, 06, 07, 08, 09, 10** (10 at DECAY 4:30, not the 4:45 variant). 03 "Needs work: I don't hear the rim or kick": the page played the wet only and the drums are only in the dry; the mix at its BLEND is in `renders/demos_v1082/audio/mix/` for your listen. Caption edits to make: 07 "while its lows stay full", 09 "soon narrows". They re-render after the rumble fix anyway.
+  - **06, "a subtle ear pressure" (both versions):** not the limiter (peak −11.8 dBTP). The wet carries rumble below 20 Hz (mostly ~4 Hz) that the dry doesn't: −28.8 dB of the clip's energy in 06, −31.6 to −34.9 in 02, 05 and 10, −55 in 01. Being hunted on `proto/sub-rumble` (off `5da8c46`): the cause measured against a control, research, a fix that pays for itself in flash (12 B left), and a page for you.
+  - Then: the fix as a beta, the demos re-rendered, your OK on the notes, merge PR 1, `tools/make_release.sh --publish`, `site/src/data/release.json`.
 
 - **Fable's review, your picks** (12 Nov 2026; `renders/fable_review`, report `docs/research/fable-review-2026-11-12.md` on `proto/fable-review`):
   - **Taken:** the radio band arrives earlier on MOTION's right (B on 3 of 4 cards; your call: earlier everywhere); PLATE's long tails keep their mids (B on every card); CANYON's bass centred, fuller in mono (B on every card); and the three inaudible CPU savings (the two already lapped, and SHIMMER's recorder resting outside SHIMMER).
