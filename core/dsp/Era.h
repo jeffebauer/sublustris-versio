@@ -44,6 +44,15 @@ inline float softClip(float x, float c)
     return x < 0.0f ? -y : y;
 }
 
+#ifndef IV_FIXED_VOICINGS
+// PROTOTYPE (renders/sub_rumble, desktop only): the corner of the even term's mean (5 Hz as built). Set before the
+// tanks hear their ERA (Engine::setSubRumblePrototype).
+struct LoopEraPrototype {
+    static inline float evenHz = 5.0f;
+    static inline bool residual = false; // B: the saturation's whole residual (its x² and the clip's) loses its mean
+};
+#endif
+
 class LoopEra {
 public:
     void prepare(float sampleRate) { sampleRate_ = sampleRate; reset(); }
@@ -53,7 +62,11 @@ public:
     void set(const EraMix& m)
     {
         mix_ = m;
+#ifndef IV_FIXED_VOICINGS
+        evenCoeff_ = 1.0f - std::exp(-6.2831853f * LoopEraPrototype::evenHz / sampleRate_);
+#else
         evenCoeff_ = 1.0f - std::exp(-6.2831853f * 5.0f / sampleRate_);
+#endif
     }
 
     float process(float x) { return saturate(x, mix_.even, evenCoeff_, evenMean_); }
@@ -75,6 +88,15 @@ private:
     // blocker, which would drain the lows of an infinite tail.
     static float saturate(float x, float ev, float ec, float& mean)
     {
+#ifndef IV_FIXED_VOICINGS
+        if (LoopEraPrototype::residual) { // at every ERA: a hot frozen pad's clip too
+            // B (renders/sub_rumble): the even term and the soft clip both add their DC to the line; their sum's slow
+            // mean comes off it, never the line's own sound (x passes untouched: an infinite tail's lows don't drain).
+            const float y = softClip(x + ev * (x * x), voicing::kSatCeiling);
+            mean += ec * ((y - x) - mean);
+            return y - mean;
+        }
+#endif
         float even = 0.0f;
         if (ev > 0.0f) {
             const float sq = x * x;

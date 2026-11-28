@@ -829,6 +829,9 @@ IV_SIZE_OPT void Engine::applySpace(bool snap, int n, bool snapInput) // once pe
     dsp::EraMix loopEra;
     loopEra.even = voicing::kNeveEven;
     loopEra.even *= keep * (1.0f - gw);
+#ifndef IV_FIXED_VOICINGS
+    if (subRumble_ == 9) loopEra.even = 0.0f; // setSubRumblePrototype's diagnostic
+#endif
     const dsp::DriftAmounts drift = map::driftAmounts(smoothed(ParamId::Drift));
     // MOTION's left side: the tape transport on the wet (v1.0.46); off it, the transport glides out and rests.
     transportOn_ = smoothed(ParamId::Drift) < voicing::kDriftDeadLo;
@@ -982,6 +985,18 @@ IV_SIZE_OPT bool Engine::eraChanged(int which, const dsp::EraMix& m)
 }
 
 #ifndef IV_FIXED_VOICINGS
+void Engine::setSubRumblePrototype(int mode, float evenHz, float hpHz)
+{
+    subRumble_ = mode;
+    dsp::LoopEraPrototype::evenHz = (mode == 1 || mode == 3 || mode == 5) ? evenHz : 5.0f; // 5: the corner alone
+    dsp::LoopEraPrototype::residual = mode == 1 || mode == 3;
+    eraSentOk_ = 0; // the tanks take the even term's corner afresh
+    for (auto& f : subHp_) { // Simper's SVF (EraTexture's): steady at a corner this low, where a direct-form biquad isn't
+        f.set(hpHz, 0.70710678f, sampleRate_);
+        f.reset();
+    }
+}
+
 // PROTOTYPE (setDiffuserIndependent): lengths of their own for the right side, each shorter
 // than the 1.071x copy the buffers were sized for, mutually prime in samples at 48 kHz.
 void Engine::setDiffuserIndependent(bool on)
@@ -1463,6 +1478,12 @@ IV_LEAN_PROCESS void Engine::process(const float* inL, const float* inR, float* 
             float wl = wetLiftNow_ * wetL_[i], wr = wetLiftNow_ * wetR_[i];
 #else
             float wl = wetL_[i], wr = wetR_[i];
+#endif
+#ifndef IV_FIXED_VOICINGS
+            if (subRumble_ == 2 || subRumble_ == 3) { // setSubRumblePrototype's C
+                wl = subHp_[0].hp(wl);
+                wr = subHp_[1].hp(wr);
+            }
 #endif
             tilt_.process(wl, wr);
 #ifndef IV_FIXED_VOICINGS

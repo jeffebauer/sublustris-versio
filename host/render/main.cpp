@@ -188,6 +188,14 @@ bool buildEngine(iv::Engine& engine, float sampleRate, int block, const std::str
     if (const char* sh = std::getenv("IV_SIZE_HYST")) engine.setSizeHysteresis(float(std::atof(sh))); // overnight review, arch F1
     if (const char* hp = std::getenv("IV_HALFRATE_PRIME")) engine.setHalfRatePrime(std::atoi(hp) != 0); // overnight review, arch F2
     if (const char* rr = std::getenv("IV_RADIO_RETURN")) engine.setRadioReturnPrototype(std::atoi(rr)); // renders/radio_return
+    if (const char* sr = std::getenv("IV_SUB_RUMBLE")) { // renders/sub_rumble
+        const char* eh = std::getenv("IV_SUB_EVEN_HZ");
+        const char* hh = std::getenv("IV_SUB_HP_HZ");
+        const float evenHz = eh ? float(std::atof(eh)) : 40.0f, hpHz = hh ? float(std::atof(hh)) : 20.0f;
+        engine.setSubRumblePrototype(std::atoi(sr), evenHz, hpHz);
+        std::fprintf(stderr, "iv_render: IV_SUB_RUMBLE=%d (even term's mean %.1f Hz, wet high-pass %.1f Hz)\n", std::atoi(sr),
+                     double((std::atoi(sr) == 1 || std::atoi(sr) == 3 || std::atoi(sr) == 5) ? evenHz : 5.0f), double(hpHz));
+    }
     if (const char* ts = std::getenv("IV_TWIN_STOP_FAST")) engine.setTwinStopFast(std::atoi(ts) != 0); // overnight review, lit-plate 6
     // The overnight review's CPU options (26 Oct 2026), each re-preparing the Engine so the layout is
     // made for it; stderr confirms what was built (a count set after prepare() once mislabelled a page).

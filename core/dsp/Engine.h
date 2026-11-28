@@ -142,6 +142,13 @@ public:
     void  setHallInLoopDiffusion(float a) { hallInLoop_ = a; }
     // PROTOTYPE (renders/radio_return): the wear's level hold as MOTION's radio band leaves (EraTexture::setReturnPrototype).
     void  setRadioReturnPrototype(int mode) { texture_.setReturnPrototype(mode); }
+    // PROTOTYPE (renders/sub_rumble, the owner's "subtle ear pressure" on the Shimmer melody demo): the wet's infrasonic
+    // rumble, measured as the loop's saturation rectifying a hot tank (docs/research/sub-rumble-2026-11-29.md). mode 0 as
+    // built; 1 B, at the source: the saturation's whole residual (the Neve's x² and the soft clip's shaving) loses its
+    // mean at evenHz (40 Hz), the line's own sound untouched (as built: the x² alone, at 5 Hz); 2 C, a 2nd-order high-pass
+    // (Butterworth) at hpHz (20 Hz) on the wet before TONE and the limiter; 3 B and C; 5 the x² mean's corner alone at
+    // evenHz; 9 the even term off (diagnostic).
+    void  setSubRumblePrototype(int mode, float evenHz, float hpHz);
 #endif
 #ifndef IV_FIXED_VOICINGS
     // PROTOTYPE (renders/fit_cpu's D, held back: "reduce the early reflections to 1 instead of 3 if
@@ -393,6 +400,8 @@ private:
     dsp::TransportAmounts  transportAmt_;
     bool                   transportOn_ IV_ZI;
 #ifndef IV_FIXED_VOICINGS
+    int               subRumble_ IV_ZI;   // setSubRumblePrototype
+    dsp::EraSvf       subHp_[2];
     bool              toneBellOff_ IV_ZI; // setToneBellForTests
     int               tankRestarts_ IV_ZI; // tankRestartsForTests
 #endif
