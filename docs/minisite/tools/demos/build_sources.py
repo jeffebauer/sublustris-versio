@@ -7,6 +7,11 @@ Needs numpy and soundfile. Writes <out dir>/<id>.wav (48 kHz stereo float, peaki
 send <id>_send.wav (only the stabs, at their level in the mix: the reverb hears that,
 the listener's dry is the whole groove).
 
+The material depends on which clips one run builds: make_material's seeded random state carries
+from clip to clip. The site's MP3s were built as two runs, `01 03 06 07 08 09 10` and `02 05`
+(checked 29 Nov 2026: those runs give the site's dry sample for sample); build them that way to
+keep a re-render's material the same. Building all nine in one run changes 02-10's playing.
+
 Material, all publishable (CLAUDE.md, the brief):
   synthesised here    the pad, the lead (06), the poly synth (08), the drone, the stabs
   CC0 samples         Virtuosity Drums (kick, rimshot, closed hat) and Karoryfer's
