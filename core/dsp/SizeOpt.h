@@ -80,6 +80,13 @@
 #else
 #define IV_MORPH_COLD
 #endif
+// IV_FLASH_OS: once-a-block code kept out of the full ITCM, in flash and built for size (as IV_MORPH_COLD; HALL's first
+// answer, Fdn::runFront). Desktop: nothing.
+#if defined(IV_FIXED_VOICINGS) && defined(__GNUC__) && !defined(__clang__)
+#define IV_FLASH_OS __attribute__((noinline, section(".flash_text"), optimize("Os")))
+#else
+#define IV_FLASH_OS
+#endif
 // IV_RI(v): a member's non-zero initialiser ("float x_ IV_RI(1.0f);"), left out where prepare() / reset() sets the same value
 // before the first process(): the release firmware builds its Engine once by value-initialisation (see IV_ZI) and calls
 // prepare() before anything else, so those stores only cost flash. Desktop hosts and the profile build (its micro-tests build

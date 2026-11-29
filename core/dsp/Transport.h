@@ -45,7 +45,7 @@ public:
     static constexpr float kGlideSeconds = 5.0f;
     static constexpr int   kFadeChunks = 8; // the crossfade with the direct wet, chunks (~5 ms)
 
-    void prepare(float sampleRate, uint32_t seed)
+    IV_SIZE_OPT void prepare(float sampleRate, uint32_t seed) // (set-up only: built for size)
     {
         sampleRate_ = sampleRate;
         seed_ = seed ? seed : 1u;

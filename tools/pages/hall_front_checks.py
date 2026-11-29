@@ -20,6 +20,9 @@ import soundfile as sf
 
 from hall_front import MAIN, R, SR, VERS
 
+if os.environ.get("IV_CHECKS") == "ease":  # renders/hall_front_ease's versions (A, E, F, the pick) and its gestures too
+    from hall_front_ease import VERS
+
 TMP = tempfile.mkdtemp(prefix="hf_checks_")
 MAT = MAIN + "/renders/_material"
 BASE = dict(space="HALL", attack="NATURAL", tone=0.5, era=0.0, drift=0.5, time=0.2, size=0.5, decay=0.5, mix=1.0)
@@ -70,11 +73,19 @@ def sw(key, a, b):
                             {"t": 8.0, "key": key, "value": a}]}
 
 
+def merge(*parts):
+    return {"breakpoints": sorted(sum((p["breakpoints"] for p in parts), []), key=lambda b: b["t"])}
+
+
 GESTURES = [("size", auto("size", knob("size", 0.3, 0.85))),
             ("decay", auto("decay", knob("decay", 0.4, 0.95))),
             ("to_canyon", auto("canyon", sw("space", 0.5, 1.0))),
             ("to_plate", auto("plate", sw("space", 0.5, 0.0))),
             ("freeze", auto("freeze", {"buttons": [[4.0, 4.1], [8.0, 8.1]]}))]
+if os.environ.get("IV_CHECKS") == "ease":
+    # the first answer's easing crossed both ways (DECAY 0.5 -> 0.8), and a SIZE move during a HALL <-> CANYON change
+    GESTURES += [("decay_ease", auto("decay_ease", knob("decay", 0.5, 0.8))),
+                 ("canyon_size", auto("canyon_size", merge(sw("space", 0.5, 1.0), knob("size", 0.3, 0.85))))]
 
 
 def render(job):

@@ -164,6 +164,15 @@ inline float layer(float v, float from, float to)
     return t * t * (3.0f - 2.0f * t);
 }
 
+// HALL's wet with its first answer (voicing::kHallFront*) held at today's loudness (renders/hall_front_ease): the shorter the
+// tail, the more of its loudness the direct carries, so the wet comes down at short DECAYs, a little more at big SIZEs, and
+// not at all from voicing::kHallFrontTrimTo up (where the direct adds a few tenths of a dB). A smoothstep, no libm.
+inline float hallFrontTrim(float size, float decay)
+{
+    return 1.0f - (voicing::kHallFrontTrimDepth + voicing::kHallFrontTrimDepthSize * size)
+                * (1.0f - layer(decay, 0.0f, voicing::kHallFrontTrimTo));
+}
+
 // MOTION's left side (v1.0.46, dsp/Transport.h), t 0 at the dead zone, 1 fully left: the transport's wow and
 // flutter, more variance over the side's last half (eased in), crinkle over its last 55 % (rising straight; v1.0.65,
 // was 40 %), and a counted share of the crinkle bursts with a dip: none above kTransportDipsFrom (~9:30, v1.0.65),

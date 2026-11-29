@@ -24,7 +24,7 @@ public:
     }
     void reset() { lp_[0] = lp_[1] = 0.0f; }
     // TONE 0..1, once per control chunk.
-    void set(float tone)
+    IV_SIZE_OPT void set(float tone) // (once a chunk: built for size)
     {
         if (!(tone == setTone_)) { // its two std::pow only when TONE moves (CPU save 2, 28 Oct 2026)
             setTone_ = tone;

@@ -25,6 +25,12 @@
 #include <cstddef>
 #include <cstdint>
 
+// HALL's first answer (renders/hall_front, the owner's pick E eased on long tails; proto/hall-front): on the desktop always
+// (off unless a hook or setHallFrontPick sets it), in the firmware only as the sizing candidate IV_HALL_FRONT_FIX.
+#if !defined(IV_FIXED_VOICINGS) || defined(IV_HALL_FRONT_FIX)
+#define IV_FDN_FRONT 1
+#endif
+
 namespace iv::dsp {
 
 // HALL's and MASSIVE's early-tap layouts (Fdn::layoutEarly), worked out once for every tank that shares this (they
@@ -153,21 +159,35 @@ public:
     // The modulation floor's pace, its smoothing and the time between its random targets, x (1 + this) (MASSIVE,
     // v1.0.71, ADR 0047). Kept as the extra over 1 so a tank that's never told (the still lows') needs no set-up.
     void setFloorPaceExtra(float k) { floorPaceExtra_ = k; }
+#ifdef IV_FDN_FRONT
+    // HALL's first answer (renders/hall_front E): the tank's input straight to the output, each side the other side's,
+    // kHallFrontSpread ago (the left 4.3 ms, the right 11.9), at this gain (in a tap's units, before the output gain), on
+    // HALL's layout only (2 early taps a line): CANYON's has none, and a HALL <-> CANYON morph carries it on HALL's taps'
+    // share. Set at control rate (Engine::applySpace: DECAY's easing).
+    void setFront(float g) { front_ = g; }
+    // The first answer's ring of the input (2 x kFrontRing floats, zeroed; the Engine's, so the tanks' members don't move).
+    static constexpr uint32_t kFrontRing =
+#ifndef IV_FIXED_VOICINGS
+        1024; // 21 ms at a 48 kHz tank (a 96 kHz host)
+#else
+        512;  // the module's tanks run at 24 and 12 kHz: 21 / 43 ms
+#endif
+    void setFrontRing(float* ring) { frontRing_ = ring; }
+#endif
     void setStagger(int groups) { xfStagger_ = groups == 1 || groups == 2 || groups == 8 ? groups : 4; }
 #ifndef IV_FIXED_VOICINGS
     void poisonForTests() { absorbY_[0] = std::nanf(""); } // a NaN in one line's loss filter: Engine::poisonTankForTests
     // PROTOTYPE (renders/hall_front, proto/hall-front; docs/research/hall-front-2026-11-29.md): HALL's onset, its layout of
     // 2 early taps a line only (CANYON's 4 untouched). tapLow: a tap's gain at a line's start (as built
     // voicing::kEarlyTapLow, 0.3: the later, the louder; 1: all equal), at the same early energy; fracScale: the taps'
-    // places x this (1 as built; 0.5: in the lines' first half); direct: the tank's input straight to the output, each side
-    // the other side's (PLATE's early tap, ADR 0050), at this gain (0: none). Before prepare() (it re-lays the taps).
-    // spreadL / spreadR (s, 0: none, at most pRingSeconds): the direct that long ago instead, out of a short ring of the
-    // input alone: each side's at its own time, so a centred source's first sound differs between the sides (wider).
+    // places x this (1 as built; 0.5: in the lines' first half); direct: setFront's gain, held. spreadL / spreadR (s; 0:
+    // none): the direct that long ago, out of a short ring of the input alone, each side's at its own time (0: the other
+    // side's input at once). Before prepare() (it re-lays the taps).
     void setFrontPrototype(float tapLow, float fracScale, float direct, float spreadL = 0.0f, float spreadR = 0.0f)
     {
         pTapLow_ = tapLow;
         pFrac_ = fracScale;
-        pDirect_ = direct;
+        front_ = direct;
         pSpreadSec_[0] = spreadL;
         pSpreadSec_[1] = spreadR;
     }
@@ -189,6 +209,9 @@ private:
     // The tank line by line (Fdn.cpp, "Line by line"): m samples on one control block's values.
     bool blockFits(int m) const;
     void runBlock(const float* inL, const float* inR, float* outL, float* outR, int m);
+#ifdef IV_FDN_FRONT
+    void runFront(const float* inL, const float* inR, float* outL, float* outR, int m, float inGain, float outGain);
+#endif
     bool lineFast(int i, int m, float apG, float eraIn, float eraOut, float* y);
     bool lineXf(int i, int m, int q, const float* xn, const float* xo, float apG, float apGOld, float eraIn,
                 float eraOut, float* y);
@@ -247,6 +270,11 @@ private:
     // in fewer instructions (bit 2 is left alone).
     static constexpr int earlyOut(int i) { return i ^ (((i >> 1) & 1) | 2); }
     float     earlyTarget_ IV_ZI, earlyNow_ IV_ZI;
+#ifdef IV_FDN_FRONT
+    float     front_ IV_ZI, frontKeep_ IV_ZI; // setFront; HALL's taps' share (layoutEarly: 1 on HALL's, 0 else; a morph's, setEarlyMorph)
+    uint32_t  frontPos_ IV_ZI;
+    float*    frontRing_ IV_ZI;               // setFrontRing: the input alone, L and R interleaved (none: no first answer)
+#endif
     float     inLoopOld_ IV_ZI; // the in-loop amount fading out during a SIZE crossfade
     float     inLoopTarget_ IV_ZI, inLoopNow_ IV_ZI, outputTrim_ IV_RI(1.0f), levelGain_ = 1.0f;
     float     outputTrimNow_ IV_RI(1.0f); // glides to outputTrim_ (~50 ms): it follows SIZE and DECAY, which can jump (soak audit)
@@ -287,12 +315,8 @@ private:
     unsigned  xfHoldLines_ IV_ZI;     // spread: bit i, line i is waiting for its fade: its allpasses as they are
     float     earlyMorphGain_[2][kN][kEarlyTaps] IV_ZI;
 #ifndef IV_FIXED_VOICINGS
-    float     pTapLow_ = -1.0f, pFrac_ = 1.0f, pDirect_ = 0.0f; // setFrontPrototype (pTapLow_ < 0: as built)
-    float     pSpreadSec_[2] = {0.0f, 0.0f}; // setFrontPrototype's spreadL / spreadR
-    static constexpr uint32_t kPRing = 1024; // the spread's input ring (21 ms at the tank's 48 kHz most)
-    float     pRing_[2][kPRing] = {};
-    uint32_t  pRingPos_ = 0;
-    float     pMorphKeep_ = 1.0f; // the direct's share in a HALL <-> CANYON morph (HALL's taps' share, setEarlyMorph)
+    float     pTapLow_ = -1.0f, pFrac_ = 1.0f; // setFrontPrototype (pTapLow_ < 0: as built)
+    float     pSpreadSec_[2] = {0.0f, 0.0f};   // setFrontPrototype's spreadL / spreadR (0: the direct at once)
 #endif
 };
 

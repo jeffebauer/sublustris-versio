@@ -187,7 +187,10 @@ bool buildEngine(iv::Engine& engine, float sampleRate, int block, const std::str
     if (std::getenv("IV_DECAY_RISE")) // renders/decay_swell: B is built in since v1.0.55
         std::fprintf(stderr, "iv_render: IV_DECAY_RISE ignored: DECAY's make-up rise is capped (B) since v1.0.55\n");
     if (const char* et = std::getenv("IV_FIT_EARLY_TAPS")) engine.setEarlyTapPrototype(std::atoi(et)); // fit_cpu's D (re-prepares)
-    if (const char* hf = std::getenv("IV_HALL_FRONT")) { // renders/hall_front: "low,frac,direct,lowsHz[,spreadLms,spreadRms]" (as built: -1,1,0,0; ":" works as ",")
+    if (const char* hf = std::getenv("IV_HALL_FRONT"); hf && std::string(hf) == "pick") { // renders/hall_front_ease: the firmware's maths
+        engine.setHallFrontPick(true);
+        std::fprintf(stderr, "iv_render: IV_HALL_FRONT=pick (E eased to F on long tails, trimmed: IV_HALL_FRONT_FIX's maths)\n");
+    } else if (const char* hf = std::getenv("IV_HALL_FRONT")) { // renders/hall_front: "low,frac,direct,lowsHz[,spreadLms,spreadRms]" (as built: -1,1,0,0; ":" works as ",")
         float v[6] = {-1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f};
         std::string hs(hf); // ":" also separates (tools/pages/energy_check.py's --hook splits on commas)
         for (char& ch : hs) if (ch == ':') ch = ',';

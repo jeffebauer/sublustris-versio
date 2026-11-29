@@ -197,6 +197,9 @@ IV_SIZE_OPT void Fdn::layoutEarly()
 {
     // HALL's and MASSIVE's layouts are worked out once (prepare()) and copied at a SPACE flip, whose restart
     // block paid ~200 divides a tank for them (CPU save 2, 28 Oct 2026). The same values.
+#ifdef IV_FDN_FRONT
+    frontKeep_ = earlyCount_ == voicing::kHallEarlyTaps ? 1.0f : 0.0f; // HALL's first answer: on HALL's layout only
+#endif
     if (lay_)
         for (int c = 0; c < 2; ++c)
             if (lay_->count[c] == earlyCount_) {
@@ -205,11 +208,21 @@ IV_SIZE_OPT void Fdn::layoutEarly()
                 return;
             }
     uint32_t es = 0xEA51u;
+#ifdef IV_HALL_FRONT_FIX
+    // renders/hall_front_ease (HALL's first answer): HALL's taps all equal, in the lines' first half (/ 4: the same bits as
+    // the desktop's / 2 then x 0.5). CANYON's as built.
+    const bool hallFront = earlyCount_ == voicing::kHallEarlyTaps;
+    const float div = hallFront ? 2.0f * float(voicing::kHallEarlyTaps) : float(earlyCount_);
+    const float low = hallFront ? 1.0f : voicing::kEarlyTapLow;
+#else
+    const float div = float(earlyCount_);
+    constexpr float low = voicing::kEarlyTapLow;
+#endif
     for (int i = 0; i < kN; ++i)
         for (int k = 0; k < kEarlyTaps; ++k) {
             (void)uniform(es);
-            earlyFrac_[i][k] = (float(k) + (float(i) + 0.5f) / float(kN)) / float(earlyCount_);
-            earlyGain_[i][k] = voicing::kEarlyTapLow + (1.0f - voicing::kEarlyTapLow) * earlyFrac_[i][k];
+            earlyFrac_[i][k] = (float(k) + (float(i) + 0.5f) / float(kN)) / div;
+            earlyGain_[i][k] = low + (1.0f - low) * earlyFrac_[i][k];
 #ifndef IV_FIXED_VOICINGS
             if (earlyCount_ == voicing::kHallEarlyTaps && pTapLow_ >= 0.0f) { // setFrontPrototype: HALL's law and places
                 earlyGain_[i][k] = pTapLow_ + (1.0f - pTapLow_) * earlyFrac_[i][k];
@@ -288,15 +301,15 @@ IV_MORPH_COLD void Fdn::beginEarlyMorph()
             xfTapCorr_[i][hall + k] = corr[1][k];
         }
     }
-    earlyCount_ = hall + canyon;
+    earlyCount_ = hall + canyon; // (HALL's first answer keeps its frontKeep_ until setEarlyMorph: 1 from HALL, 0 from CANYON)
 }
 
 IV_MORPH_COLD void Fdn::setEarlyMorph(float canyonShare)
 {
     if (earlyCount_ != voicing::kHallEarlyTaps + voicing::kMassiveEarlyTaps) return;
     const float c = std::sqrt(1.0f - canyonShare), s = std::sqrt(canyonShare); // equal power: the taps don't agree
-#ifndef IV_FIXED_VOICINGS
-    pMorphKeep_ = c;
+#ifdef IV_FDN_FRONT
+    frontKeep_ = c;
 #endif
     for (int i = 0; i < kN; ++i) {
         for (int k = 0; k < voicing::kHallEarlyTaps; ++k) earlyGain_[i][k] = c * earlyMorphGain_[0][i][k];
@@ -791,13 +804,6 @@ IV_LEAN_RUNBLOCK void Fdn::runBlock(const float* inL, const float* inR, float* o
 
     // The mix, sample by sample: the outputs, the governor (fed in sample order), the Hadamard.
     float in[kN][kControlBlock], ls[kControlBlock], rs[kControlBlock];
-#ifndef IV_FIXED_VOICINGS
-    float pdL[kControlBlock], pdR[kControlBlock]; // setFrontPrototype's direct: the input, each sample
-    const int pCount = earlyCount_;
-    const float pDirectG = pDirect_ * earlyNow_
-                           * (pCount == voicing::kHallEarlyTaps ? 1.0f
-                              : pCount == voicing::kHallEarlyTaps + voicing::kMassiveEarlyTaps ? pMorphKeep_ : 0.0f);
-#endif
     for (int s = 0; s < m; ++s) {
         float l = 0.0f, r = 0.0f;
         for (int i = 0; i < kN; ++i) {
@@ -815,14 +821,6 @@ IV_LEAN_RUNBLOCK void Fdn::runBlock(const float* inL, const float* inR, float* o
         const float c[kN] = {b0 + b4, b1 + b5, b2 + b6, b3 + b7, b0 - b4, b1 - b5, b2 - b6, b3 - b7};
         const float xl = inL[s] * inGain, xr = inR[s] * inGain;
         for (int i = 0; i < kN; ++i) in[i][s] = c[i] * kNorm + kInL[i] * xl + kInR[i] * xr;
-#ifndef IV_FIXED_VOICINGS
-        pdL[s] = xl;
-        pdR[s] = xr;
-        if (pSpreadSec_[0] > 0.0f) {
-            pRing_[0][(pRingPos_ + uint32_t(s)) & (kPRing - 1)] = xl;
-            pRing_[1][(pRingPos_ + uint32_t(s)) & (kPRing - 1)] = xr;
-        }
-#endif
     }
     for (int i = 0; i < kN; ++i)
         for (int s = 0; s < m; ++s) line_[i].write(in[i][s]);
@@ -933,26 +931,46 @@ IV_LEAN_RUNBLOCK void Fdn::runBlock(const float* inL, const float* inR, float* o
             l += earlyG * tapL;
             r += earlyG * tapR;
         }
-#ifndef IV_FIXED_VOICINGS
-        if (pDirectG != 0.0f && pSpreadSec_[0] > 0.0f) { // setFrontPrototype's spread: the inputs, each side at its own time
-            const auto dl = uint32_t(pSpreadSec_[0] * sampleRate_ + 0.5f), dr = uint32_t(pSpreadSec_[1] * sampleRate_ + 0.5f);
-            const uint32_t at = pRingPos_ + uint32_t(s);
-            l += pDirectG * pRing_[1][(at - dl) & (kPRing - 1)]; // R's input, dl ago
-            r += pDirectG * pRing_[0][(at - dr) & (kPRing - 1)]; // L's, dr ago
-        } else if (pDirectG != 0.0f) { // setFrontPrototype: each side hears the other side's input at once
-            l += pDirectG * pdR[s];
-            r += pDirectG * pdL[s];
-        }
-#endif
         outL[s] += outGain * l;
         outR[s] += outGain * r;
     }
-#ifndef IV_FIXED_VOICINGS
-    pRingPos_ += uint32_t(m);
+#ifdef IV_FDN_FRONT
+    runFront(inL, inR, outL, outR, m, inGain, outGain);
 #endif
     if (xfSince_ >= 0) xfSince_ += m;
     prof::mark(prof::kTankOut);
 }
+
+#ifdef IV_FDN_FRONT
+// HALL's first answer (renders/hall_front_ease): the tank's input alone into a short ring (always, so it's there when HALL's
+// layout comes in), and each side the other side's, kHallFrontSpread ago, out, at setFront's gain x the early taps' level x
+// HALL's taps' share (frontKeep_). Once a block, out of line and in flash, built for size (its loop is short; in runBlock's
+// mix it crowded the registers, and ITCM is full).
+IV_FLASH_OS void Fdn::runFront(const float* inL, const float* inR, float* outL, float* outR, int m, float inGain, float outGain)
+{
+    float* const ring = frontRing_;
+    if (!ring) return;
+#ifndef IV_FIXED_VOICINGS
+    const float sl = pSpreadSec_[0], sr = pSpreadSec_[1]; // setFrontPrototype's (0: at once)
+#else
+    constexpr float sl = voicing::kHallFrontSpreadSeconds[0], sr = voicing::kHallFrontSpreadSeconds[1];
+#endif
+    const float g = outGain * (front_ * earlyNow_ * frontKeep_);
+    const auto dl = uint32_t(sl * sampleRate_ + 0.5f), dr = uint32_t(sr * sampleRate_ + 0.5f);
+    constexpr uint32_t mask = kFrontRing - 1;
+    uint32_t at = frontPos_;
+    for (int s = 0; s < m; ++s, ++at) {
+        float* const w = ring + 2 * (at & mask);
+        w[0] = inL[s] * inGain;
+        w[1] = inR[s] * inGain;
+        if (g != 0.0f) {
+            outL[s] += g * ring[2 * ((at - dl) & mask) + 1]; // R's input, dl ago
+            outR[s] += g * ring[2 * ((at - dr) & mask)];     // L's, dr ago
+        }
+    }
+    frontPos_ = at;
+}
+#endif
 
 // One line over the block, the everyday case: full or filling, its in-loop allpasses (if any) at their
 // exact length all block. Its state in locals; ERA after, over the block. False: lineSlow's case.

@@ -51,6 +51,24 @@ constexpr float kCanyonLowsOutputTrim = 1.25892541f; // +2.0 dB
 constexpr float kCanyonWetTrim = 0.82224268f;      // -1.70 dB, finite tails
 constexpr float kCanyonWetTrimEndless = 0.949511f; // -0.45 dB, endless
 
+// HALL's first answer (renders/hall_front, 29 Nov 2026: the owner's E on 7 of 8 cards, F on the long, fully wet lead, and
+// "ease back on long tails"; proto/hall-front, docs/research/hall-front-2026-11-29.md). HALL's two early taps a line are
+// all equal and sit in the lines' first half, and the tank's input goes straight to the output, each side the other
+// side's, the left kHallFrontSpreadSeconds[0] after the dry, the right [1] (Fdn::setFront), at kHallFrontGain (E) up to
+// DECAY kHallFrontEaseFrom, easing (a smoothstep on DECAY's scale) to kHallFrontGainLong (F) by kHallFrontEaseTo, and back to E
+// across the crossover to endless (DECAY's own crossover weight; the endless pad card picked E).
+constexpr float kHallFrontSpreadSeconds[2] = {0.0043f, 0.0119f};
+constexpr float kHallFrontGain     = 4.0f;
+constexpr float kHallFrontGainLong = 2.0f;
+constexpr float kHallFrontEaseFrom = 0.5813f; // DECAY's scale (map::decayScale) at the knob's 0.60, 1 o'clock
+constexpr float kHallFrontEaseTo   = 0.6917f; // at 0.75, 2 o'clock: the long, fully wet lead's card
+// map::hallFrontTrim: the wet down by (kHallFrontTrimDepth + kHallFrontTrimDepthSize x SIZE) at DECAY fully CCW (-5.1 dB at
+// SIZE fully CCW, -5.9 at noon, -6.8 fully CW), easing (a smoothstep on DECAY's scale) to none at kHallFrontTrimTo (the
+// knob's 0.81). Fitted to today's loudness (BS.1770) over 6 sources x 7 SIZEs x 8 DECAYs, fully wet (renders/hall_front_ease).
+constexpr float kHallFrontTrimDepth     = 0.44f;
+constexpr float kHallFrontTrimDepthSize = 0.10f;
+constexpr float kHallFrontTrimTo        = 0.75f;
+
 // SIZE moves glide: a line's length changes by at most this fraction of a
 // second per second, which is at most a semitone of bend (2^(1/12) − 1).
 // SPEC §4.3, ADR 0012.

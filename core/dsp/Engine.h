@@ -208,6 +208,8 @@ public:
     // and places, the direct; both tanks, which share one layout) and the still lows' narrowing only below lowsHz (0: as
     // built, all of the low tank; HALL only, fading out toward CANYON's width in a morph). Re-prepares.
     void  setHallFrontPrototype(float tapLow, float fracScale, float direct, float lowsHz, float spreadL = 0.0f, float spreadR = 0.0f);
+    // renders/hall_front's pick (E, eased to F on long tails, the trim): the firmware's IV_HALL_FRONT_FIX maths. Re-prepares.
+    void  setHallFrontPick(bool on);
     int   lowDecimate() const { return lowDecimate_; }
     int   swellTaps() const { return swell_.tapCount(); }
     // Tests only (ADR 0054, test_space_morph_waits): what the SPACE morph did, by time. Kinds: 1 a new tank starts (the old rings on),
@@ -355,6 +357,7 @@ private:
     float             hallTailDb_ IV_RI(voicing::kHallTailDb);                  // setHallTailPrototype
     float             hallTiltLowDb_ IV_ZI, hallTiltHighDb_ IV_ZI;          // setHallTailPrototype (not built)
     float             hfLowsA_ = 0.0f, hfLowsS_ = 0.0f; // setHallFrontPrototype: the side's one-pole (0: off) and its state
+    bool              hfPick_ = false; // setHallFrontPick
     float floorDbfs() const { return floorDbfs_; }
     float hallTailDb() const { return hallTailDb_; }
 #else
@@ -574,6 +577,9 @@ private:
     bool  ffWaiting_ IV_ZI;
     float ffSize_ IV_ZI;
     float wearKey_ IV_ZI; // applySpace: the playing's share of CANYON's highs' wear (v1.0.82; last: no other member's offset moves)
+#ifdef IV_FDN_FRONT
+    float frontRings_[2][2 * dsp::Fdn::kFrontRing] IV_ZI; // fdn_'s and lowFdn_'s first answer's rings (Fdn::setFrontRing; last, as above)
+#endif
 };
 
 } // namespace iv

@@ -181,3 +181,60 @@ through `Engine::applySpace`): release / profile against today's 112,380 / 127,0
 - SIZE moves with the direct while a morph runs (a HALL <-> CANYON move is in the click checks; a SIZE move during one is not).
 - BLOOM with the options (the swell sits before the tank, so the direct follows it [I]); TONE and WEAR corners.
 - The loudness trims a port would need.
+
+## 7. The pick, eased and fitted (29 Nov 2026, later)
+
+The owner on `renders/hall_front`: E on 7 cards (the hidden repeat the same), F on card 04 (the long, fully wet lead), and
+"ease back on long tails". Built as `voicing::kHallFront*` (SpaceVoicing.h), `map::hallFrontTrim`, `Fdn::setFront` /
+`runFront` and `Engine::applySpace`; the desktop runs it with `IV_HALL_FRONT=pick` (`Engine::setHallFrontPick`), the
+firmware behind the sizing-only `IV_HALL_FRONT_FIX` (`make -C firmware all-variants HALL_FRONT_FIX=1`).
+
+- **The easing.** The direct's gain is E's (4, in a tap's units) up to the knob's 0.60 (1 o'clock), a smoothstep on DECAY's
+  scale (`map::decayScale`: 0.5813 to 0.6917) to F's (2) at 0.75 (2 o'clock, card 04's DECAY: F exactly), F on to the knob's
+  0.92, then back to E across DECAY's own crossover to endless (`map::governorWeight`, linear over the knob's 0.92-0.95),
+  E at endless (card 06 picked E: the pick renders E there to the bit). Cards 01, 02, 05, 07 (0.5-0.6) and 03, 08 (0.3, 0.4)
+  sit at E. DECAY glides, and the gain follows the smoothed knob each block: no step. (A first try put the range on the
+  knob's numbers, where the Engine reads DECAY's scale: card 04 landed at 2.67, not F. Fixed before anything was judged.)
+  The other reading of "ease back" (stay at F at endless) is one line: drop the `fmax(..., gw)`.
+- **The trim** (`map::hallFrontTrim`): the wet x (1 - (0.44 + 0.10 x SIZE) x (1 - smoothstep(DECAY's scale, 0, 0.75))):
+  -5.1 dB at DECAY fully CCW and SIZE fully CCW, -5.9 at SIZE noon, -6.8 fully CW, -2.6 at 10 o'clock (SIZE noon), -1.0 at
+  noon, none from the knob's 0.81. Fitted to today's BS.1770 loudness, fully wet, 6 sources (pad, piano, drums, lead, stabs,
+  skank) x 7 SIZEs x 8 DECAYs, weighted against louder than today. Untrimmed, the pick ran +2 to +6 LU at short DECAYs; trimmed,
+  the grid's mean sits within -1.8..+0.9 LU of today (+2.3 at DECAY fully CCW, SIZE full), the hot settings below today
+  (drums at SIZE / DECAY 10 o'clock: mean -0.4; stabs at SIZE 4 o'clock, DECAY 0.4: -0.3). SIZE noon sits lowest (-1.0 to
+  -1.6 at short DECAYs; why is not known: the untrimmed pick added least there too). On the confirm page's cards (against
+  A, before the level-match): the long lead +0.29 LU (F +0.36), the pad at BLEND noon -0.78, the endless pad -0.45 (E), the
+  drums at BLEND noon **+0.51** (E +2.11): with the dry in, the first answer adds in step with it (it is the dry 4-12 ms
+  later), so a half-wet mix reads louder than the fully wet fit says.
+- **A HALL <-> CANYON change.** The direct rides HALL's taps' share (`frontKeep_`: 1 on HALL's layout, 0 on CANYON's,
+  sqrt(1 - share) through the morph, as the taps): on steady noise, it dips with the input at the flip (the morph's own
+  dip, -27 dB for 100 ms), then fades over the morph's 1.5 s (-3 dB about 1.1 s in, gone by 1.7 s); into HALL it comes up
+  over the same 1.5 s, and on the way it runs up to +4 dB over its settled level for about 0.4 s, as HALL's taps do there
+  (CANYON's output trim still ramping down over them) [I: the taps' own swell not measured apart].
+- **Checks** (final code): energy (`energy_check.py --hook IV_HALL_FRONT=pick`, DECAY 0.3 / 0.5 / 0.75 / 0.95): 19 HALL
+  settings over 0.5 dB, every one only in the 0-2 s noise window (the direct itself, at most +1.66 dB at SIZE full and
+  DECAY 0.95, E's gain); the tails after it within +0.09 dB, or lower where trimmed (-1.5 at SIZE full, DECAY 0.5); no
+  infinite growth; the 10-minute holds pass (HALL -18.7..-18.6 dBFS). Endless holds (pad, NATURAL / SHIMMER, 0 / +6 dB):
+  rise +0.2..+0.6 dB (A +0.4..+0.9). Clicks (pad and drums: SIZE, DECAY, SPACE to CANYON and PLATE, FREEZE, DECAY 0.5 <->
+  0.8 across the easing, and a SIZE 0.3 <-> 0.85 move during a HALL <-> CANYON change): the pick's worst 10.7 dB, A's 11.5;
+  the SIZE-in-a-change gesture 9.7 / 6.3 (A 9.6 / 6.2). Mono fold on the cards: the pick as E and F (-0.6 to -2.6 dB).
+- **The firmware.** `IV_HALL_FRONT_FIX` builds the same code: HALL's tap layout (`layoutEarly`: all 1, in the lines' first
+  half, as hoisted constants), the easing and the trim in `applySpace`, the ring (512 floats a side, the Engine's last
+  member, DTCM +8,216 B) and `Fdn::runFront` (out of line, in flash at -Os: in `runBlock`'s mix it crowded the registers
+  and overflowed ITCM). A renderer with the firmware's defines (`build-fw`: `IV_FIXED_VOICINGS IV_LEAN_LOOPS
+  IV_HALL_FRONT_FIX`) matches the desktop's `IV_HALL_FRONT=pick` to the bit on 52 of same_render's 60 cases; the other 8
+  (SHIMMER and the hunt cases in every SPACE) differ between the fixed-voicings and desktop builds anyway (the same 8 with
+  the fix out). Against the same build without the fix, only the 20 HALL cases and the flips move.
+- **Flash** (clean `firmware/build`, release / profile / m0test): 1e0a143 112,380 / 127,032 / 83,556. The fix alone cost
+  +560 to +624 B (runFront 246, applySpace +130, layoutEarly +52, Engine::prepare +56, the Engine's members moving +44).
+  Room found, the same maths (control-rate and set-up code at -Os, or one copy where two ran): `Drift::samplesFor` one
+  shared -Os copy (it ran twice: -128), `Arena::take` -Os (about -48: Fdn::prepare -92, ExactLine::init +72),
+  `Transport::prepare` and `Tilt::set` -Os (-88 together), `Engine::hysteresisSize` and `Engine::setParam` -Os (-80): this tree without the fix 112,044 / 126,688 /
+  83,556 (-336 B), with it **112,628 / 127,264 / 83,556**: 12 B under the release budget. ITCM 63,888 / 64,512 B. The -Os marks
+  are firmware-only (desktop builds ignore them), so same_render (SAME 60/60 hook off against 1e0a143) proves the source, not
+  them: they rest on -Os keeping the same float operations (`-ffp-contract=off`, no fast-math), as every IV_SIZE_OPT does; the
+  audit lap's HASH on the module (SIZESPIKE=5) is the check.
+
+Not checked: the module (the HASH, CPU: runFront runs from flash once a block a tank); listening to the confirm page;
+BLOOM, TONE and WEAR corners with the pick; the drums' half-wet +0.5 LU (a deeper trim would leave the fully wet quieter
+than today).

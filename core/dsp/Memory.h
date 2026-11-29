@@ -36,7 +36,7 @@ struct Arena {
     }
     // nullptr when the arena is too small (the Engine then stays silent
     // rather than writing out of bounds).
-    float* take(size_t n)
+    IV_SIZE_OPT float* take(size_t n) // (set-up only: built for size)
     {
         if (skew && base) {
             const size_t line = (reinterpret_cast<uintptr_t>(base + used) / (kLineFloats * sizeof(float))) % kSkewLines;

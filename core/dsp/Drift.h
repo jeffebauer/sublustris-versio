@@ -83,7 +83,7 @@ public:
     float value() const { return value_; }
 
 private:
-    float samplesFor(float cents, float hz) const
+    IV_NOINLINE IV_SIZE_OPT float samplesFor(float cents, float hz) const // (one copy: flash, as Transport::samples; it ran twice)
     {
         if (cents <= 0.0f || hz <= 0.0f) return 0.0f;
         return (std::pow(2.0f, cents / 1200.0f) - 1.0f) * sampleRate_ / (6.2831853f * hz);
