@@ -1,6 +1,6 @@
 # Owner tasks
 
-**Last updated:** 30 Nov 2026: the v1.0.84 notes are OK'd; the demos are being re-rendered on v1.0.84, then the beta waits on your OK to push and publish.
+**Last updated:** 30 Nov 2026: `v1.0.84-beta.1` is published; your next step is the demos page (`renders/demos_v1084`).
 **Plugin installed:** `4140997` on `main` (v1.0.68, Sublustris Versio), 3 Nov 2026; AU check passed. No later plugin installed: the betas' sound (v1.0.76 to v1.0.84) isn't in Ableton yet.
 
 ## To do
@@ -50,7 +50,8 @@
   - **v1.0.84** (HALL up front, eased on long tails, and bass C2, your picks; ADR 0062) is merged into the beta (`a5f5be1`, not pushed): lapped clean (worst 98.5 % on the 47 lines) and "EXCELLENT" at the rack. Release 112,628 B (12 B left).
   - **Release notes OK'd as written** (30 Nov 2026): the beta's GitHub notes `dist/v1.0.84-beta-notes.md` and the read-me's what's-new block `dist/v1.0.84-readme-notes.txt`; the site changelog entry is v1.0.84 on the beta (`0647623`, dated 30 Nov until the release). The sets-saved-at-DECAY-0.85-0.95 line is in all three.
   - **Site demos:** your picks on `renders/demos_v1082`: ship 01, 02, 05, 06, 07, 08, 09, 10 (10 at DECAY 4:30). They re-render on the final build, with two caption edits: 07 "while its lows stay full", 09 "soon narrows". 03 "Needs work: I don't hear the rim or kick": the page played the wet only; its mix at BLEND is in `renders/demos_v1082/audio/mix/` for your listen.
-  - **Next:** the demos re-rendered on v1.0.84 (being rendered on `claude/v1084-demos`); then, with your OK, push the beta and publish `v1.0.84-beta.1`, the players' notes, then merge PR 1 into main, `tools/make_release.sh --publish`, `site/src/data/release.json`.
+  - **Site demos re-rendered on v1.0.84** (`claude/v1084-demos` `fc01318`, not merged; page `renders/demos_v1084`, v1.0.82 beside v1.0.84, notes only): your caption edits for 07 and 09 are in and measure true; every other caption still holds; the sub-bass under 20 Hz fell 6-40 dB (06 the most); the wet moved −0.8 to +0.4 dB against the dry. **Listen and paste notes**, including 03's mix with the drums (`renders/demos_v1084/audio/mix/`).
+  - **Next:** players' notes on the beta, then, with your OK, merge PR 1 into main, `tools/make_release.sh --publish`, `site/src/data/release.json`., the players' notes, then merge PR 1 into main, `tools/make_release.sh --publish`, `site/src/data/release.json`.
 - **[Issue 2](https://github.com/jeffebauer/sublustris-versio/issues/2)** (the SIZE blast, chriisu): they confirmed on 12 Nov it's gone on the v1.0.80 beta. Close it with a thank-you when the full release ships (your OK on the reply). Still rising on the desktop, unchanged by the fix: a steady low note into a short CANYON (about 12 dB) and a big PLATE shrink on a steady 70 Hz (up to 13.7 dB).
 - **Endless PLATE drains under constant SIZE moves** (found 29 Nov, v1.0.82 the same): a minute of steady SIZE moves drains the tail about 48 dB. Harmless, but a fix belongs in PLATE's SIZE crossfade, as its own task.
 - **The output LEDs' scale** (your note, 29 Nov: endless CANYON's output LEDs sit in yellow while the inputs are green): yellow starts at −12 dBFS and amber at −6, so the LEDs could move up 6 dB without touching the sound. A question for you, once the release is out.
@@ -73,6 +74,7 @@
 - **Shimmer inside the reverb** (after v1.0): re-shifting each trip collapsed the tail, and a stronger blend grew held chords. It needs the energy compensation from the 2026 DAFx shimmer paper (Dal Santo et al., DAFx26 §4.1: a DC blocker and an adaptive gain after each in-loop shifter; ~10-19 % CPU per shifter).
 
 ## Done
+- [x] **`v1.0.84-beta.1` published** (30 Nov 2026, your OK, notes as written): from `beta/player-feedback` `0647623` (pushed), pre-release, the site stays on v1.0.68; firmware byte-identical to the build you played; PR 1 has a comment linking it. https://github.com/jeffebauer/sublustris-versio/releases/tag/v1.0.84-beta.1
 - [x] **v1.0.84 at the rack and into the beta** (30 Nov 2026): your listen on the release build: "It's sounding EXCELLENT!" Merged into `beta/player-feedback` as `a5f5be1` (not pushed); its tree is v1.0.84's exactly (100 % of 31 tests on `6f3376e`), and the clean rebuild's release is byte-identical to the build you played (112,628 B; profile 127,304; m0test 83,556).
 - [x] **v1.0.84's 47-line lap** (30 Nov 2026, `docs/research/m3-v1084-lap47.log`, two laps): 0 late blocks, worst 98.5 % then 97.9 % (PLATE -> CANYON with SPACE flipped during SIZE's crossfade, and FREEZE just after a flip). On average 1.6 points over v1.0.82's 47-line laps (worst 97.7 %).
 - [x] **v1.0.84's CPU lap** (30 Nov 2026, `docs/research/m3-v1084-lap.log`, 19 lines): 0 late blocks, worst 96.8 % then 96.7 %, the same as v1.0.83 (HALL <-> CANYON lines about 2 points lower).
