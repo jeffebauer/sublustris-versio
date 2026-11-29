@@ -25,7 +25,7 @@
       "dry": "01-endless-pad-dry.mp3",
       "file": "01-endless-pad-wet.mp3",
       "lufs": -20.5,
-      "true_peak_db": -8.3,
+      "true_peak_db": -8.7,
       "note": "Pad synthesised in code.",
       "gain_db": -4.9
     },
@@ -52,9 +52,9 @@
       "dry": "02-freeze-paint-dry.mp3",
       "file": "02-freeze-paint-wet.mp3",
       "lufs": -20.5,
-      "true_peak_db": -8.0,
+      "true_peak_db": -7.2,
       "note": "Piano: Steinway B from the Versilian Community Sample Library (CC0). Played in code.",
-      "gain_db": 0.1
+      "gain_db": 0.3
     },
     {
       "id": "03",
@@ -78,9 +78,9 @@
       "dry": "03-dub-stabs-dry.mp3",
       "file": "03-dub-stabs-wet.mp3",
       "lufs": -20.5,
-      "true_peak_db": -5.2,
+      "true_peak_db": -4.8,
       "note": "Drums: Virtuosity Drums by Versilian Studios and Karoryfer (CC0). Stabs synthesised in code.",
-      "gain_db": 1.4
+      "gain_db": 1.5
     },
     {
       "id": "05",
@@ -104,7 +104,7 @@
       "dry": "05-bloom-dry.mp3",
       "file": "05-bloom-wet.mp3",
       "lufs": -20.5,
-      "true_peak_db": -6.5,
+      "true_peak_db": -6.6,
       "note": "Piano: Steinway B from the Versilian Community Sample Library (CC0). Played in code.",
       "gain_db": 0.7
     },
@@ -130,9 +130,9 @@
       "dry": "06-shimmer-dry.mp3",
       "file": "06-shimmer-wet.mp3",
       "lufs": -20.5,
-      "true_peak_db": -10.8,
+      "true_peak_db": -10.6,
       "note": "Lead synthesised in code.",
-      "gain_db": -10.5
+      "gain_db": -10.7
     },
     {
       "id": "07",
@@ -149,16 +149,16 @@
         "MOTION": "noon",
         "DEPTH": "9 o'clock"
       },
-      "transcript": "A clean electric guitar strums seven slow chords in E minor, one every few seconds, while WEAR is turned up steadily from fully left. At the start the reverb is clean. As WEAR comes up, a soft hiss and grain rise into the top of the tail, and its deepest lows thin a little.",
+      "transcript": "A clean electric guitar strums seven slow chords in E minor, one every few seconds, while WEAR is turned up steadily from fully left. At the start the reverb is clean. As WEAR comes up, a soft hiss and grain rise into the top of the tail, while its lows stay full.",
       "duration_s": 28.0,
       "blend": 0.5,
       "blend_clock": "12",
       "dry": "07-worn-guitar-dry.mp3",
       "file": "07-worn-guitar-wet.mp3",
       "lufs": -20.5,
-      "true_peak_db": -3.3,
+      "true_peak_db": -4.9,
       "note": "Guitar: Emilyguitar by Karoryfer (CC0). Played in code.",
-      "gain_db": 1.7
+      "gain_db": 2.1
     },
     {
       "id": "08",
@@ -182,9 +182,9 @@
       "dry": "08-tape-side-dry.mp3",
       "file": "08-tape-side-wet.mp3",
       "lufs": -20.5,
-      "true_peak_db": -9.4,
+      "true_peak_db": -9.3,
       "note": "Synth synthesised in code.",
-      "gain_db": -3.4
+      "gain_db": -3.8
     },
     {
       "id": "09",
@@ -201,16 +201,16 @@
         "MOTION": "noon → fully right, turned steadily from 2 to 16 s, then held",
         "DEPTH": "9 o'clock"
       },
-      "transcript": "A clean electric guitar picks seven chords in D major, one every few seconds, each left to ring into a long hall. MOTION starts at noon, and the tail is full and open. As it turns right, the tail narrows, losing its deepest lows and its top, like the reverb is playing through an old AM radio, and a slow notch drifts through its middle so it swirls like a phaser. From about 16 seconds MOTION is fully right and the swirl is deepest.",
+      "transcript": "A clean electric guitar picks seven chords in D major, one every few seconds, each left to ring into a long hall. MOTION starts at noon, and the tail is full and open. As it turns right, the tail soon narrows, losing its deepest lows and its top, like the reverb is playing through an old AM radio, and a slow notch drifts through its middle so it swirls like a phaser. From about 16 seconds MOTION is fully right and the swirl is deepest.",
       "duration_s": 28.0,
       "blend": 0.6,
       "blend_clock": "1",
       "dry": "09-radio-side-dry.mp3",
       "file": "09-radio-side-wet.mp3",
       "lufs": -20.5,
-      "true_peak_db": -6.3,
+      "true_peak_db": -7.0,
       "note": "Guitar: Emilyguitar by Karoryfer (CC0). Played in code.",
-      "gain_db": -0.5
+      "gain_db": 0.0
     },
     {
       "id": "10",
@@ -234,7 +234,7 @@
       "dry": "10-dark-drone-dry.mp3",
       "file": "10-dark-drone-wet.mp3",
       "lufs": -20.5,
-      "true_peak_db": -11.1,
+      "true_peak_db": -11.0,
       "note": "Drone synthesised in code.",
       "gain_db": -5.8
     }

@@ -104,7 +104,7 @@ CLIPS = {
         sweep=("era", 1.0, 24.0, "2"),
         sweep_text="fully left → 2 o'clock, turned steadily from 1 to 24 s",
         caption="Slow guitar chords while WEAR is turned up from fully left to 2 o'clock: hiss and grain come into the tail.",
-        transcript="A clean electric guitar strums seven slow chords in E minor, one every few seconds, while WEAR is turned up steadily from fully left. At the start the reverb is clean. As WEAR comes up, a soft hiss and grain rise into the top of the tail, and its deepest lows thin a little.",
+        transcript="A clean electric guitar strums seven slow chords in E minor, one every few seconds, while WEAR is turned up steadily from fully left. At the start the reverb is clean. As WEAR comes up, a soft hiss and grain rise into the top of the tail, while its lows stay full.",
         notes="Guitar: Emilyguitar by Karoryfer (CC0). Played in code."),
     "08": dict(
         slug="tape-side", title="The tape side of MOTION", blend="1", dur=28.0,
@@ -122,7 +122,7 @@ CLIPS = {
         sweep=("drift", 2.0, 16.0, "5"),
         sweep_text="noon → fully right, turned steadily from 2 to 16 s, then held",
         caption="Picked guitar chords while MOTION is turned from noon to fully right: the tail narrows into an old radio and starts to phase.",
-        transcript="A clean electric guitar picks seven chords in D major, one every few seconds, each left to ring into a long hall. MOTION starts at noon, and the tail is full and open. As it turns right, the tail narrows, losing its deepest lows and its top, like the reverb is playing through an old AM radio, and a slow notch drifts through its middle so it swirls like a phaser. From about 16 seconds MOTION is fully right and the swirl is deepest.",
+        transcript="A clean electric guitar picks seven chords in D major, one every few seconds, each left to ring into a long hall. MOTION starts at noon, and the tail is full and open. As it turns right, the tail soon narrows, losing its deepest lows and its top, like the reverb is playing through an old AM radio, and a slow notch drifts through its middle so it swirls like a phaser. From about 16 seconds MOTION is fully right and the swirl is deepest.",
         notes="Guitar: Emilyguitar by Karoryfer (CC0). Played in code."),
     "10": dict(
         slug="dark-drone", title="Dark drone, WEAR's whole range", blend="4", dur=28.0,
