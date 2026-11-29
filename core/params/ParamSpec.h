@@ -37,6 +37,7 @@ enum class Smoothing : uint8_t {
     Switch   // crossfaded by the Engine (SPEC §3 "Switches")
 };
 
+#if !defined(IV_PARAM_NO_TEXT)
 struct ParamSpec {
     ParamId     id;
     // Stable identifier for presets and plugin params. Never rename one: hosts
@@ -51,18 +52,32 @@ struct ParamSpec {
     float       smoothingMs;
     const char* choices[3]; // Switch3 labels, left / centre / right
 };
+#define IV_PARAM(id, key, name, kind, def, smoothing, ms, ...) {id, key, name, kind, def, smoothing, ms, __VA_ARGS__}
+#else
+// The firmware (firmware/Makefile, IV_PARAM_NO_TEXT) reads no key, label or choice: the same table without its text
+// (-432 B of flash: 24 B a row and the strings; 29 Nov 2026, renders/headroom's D).
+struct ParamSpec {
+    ParamId   id;
+    ParamKind kind;
+    Smoothing smoothing;
+    float     defaultValue; // Normalised
+    float     smoothingMs;
+};
+#define IV_PARAM(id, key, name, kind, def, smoothing, ms, ...) {id, kind, smoothing, def, ms}
+#endif
 
 inline constexpr std::array<ParamSpec, static_cast<size_t>(ParamId::Count)> kParams{{
-    {ParamId::Mix,    "mix",    "BLEND",  ParamKind::Knob,    0.5f, Smoothing::Snappy,   5.0f, {}},
-    {ParamId::Decay,  "decay",  "DECAY",  ParamKind::Knob,    0.5f, Smoothing::Gliding, 80.0f, {}},
-    {ParamId::Tone,   "tone",   "TONE",   ParamKind::Knob,    0.5f, Smoothing::Snappy,   5.0f, {}},
-    {ParamId::Era,    "era",    "WEAR",   ParamKind::Knob,    0.0f, Smoothing::Gliding, 60.0f, {}}, // clean: the Neve alone (v1.0.42, owner: "Start Clean"); shown as WEAR, its key stays "era"
-    {ParamId::Size,   "size",   "SIZE",   ParamKind::Knob,    0.5f, Smoothing::Slewed,  80.0f, {}},
-    {ParamId::Drift,  "drift",  "MOTION", ParamKind::Knob,    0.5f, Smoothing::Gliding, 80.0f, {}},
-    {ParamId::Time,   "time",   "DEPTH",  ParamKind::Knob,    0.2f, Smoothing::Gliding, 80.0f, {}},
-    {ParamId::Space,  "space",  "SPACE",  ParamKind::Switch3, 0.5f, Smoothing::Switch, 100.0f, {"PLATE", "HALL", "CANYON"}}, // CANYON was MASSIVE until v1.0.62 (ADR 0037)
-    {ParamId::Attack, "attack", "ONSET",  ParamKind::Switch3, 0.0f, Smoothing::Switch,  50.0f, {"NATURAL", "BLOOM", "SHIMMER"}},
+    IV_PARAM(ParamId::Mix,    "mix",    "BLEND",  ParamKind::Knob,    0.5f, Smoothing::Snappy,   5.0f, {}),
+    IV_PARAM(ParamId::Decay,  "decay",  "DECAY",  ParamKind::Knob,    0.5f, Smoothing::Gliding, 80.0f, {}),
+    IV_PARAM(ParamId::Tone,   "tone",   "TONE",   ParamKind::Knob,    0.5f, Smoothing::Snappy,   5.0f, {}),
+    IV_PARAM(ParamId::Era,    "era",    "WEAR",   ParamKind::Knob,    0.0f, Smoothing::Gliding, 60.0f, {}), // clean: the Neve alone (v1.0.42, owner: "Start Clean"); shown as WEAR, its key stays "era"
+    IV_PARAM(ParamId::Size,   "size",   "SIZE",   ParamKind::Knob,    0.5f, Smoothing::Slewed,  80.0f, {}),
+    IV_PARAM(ParamId::Drift,  "drift",  "MOTION", ParamKind::Knob,    0.5f, Smoothing::Gliding, 80.0f, {}),
+    IV_PARAM(ParamId::Time,   "time",   "DEPTH",  ParamKind::Knob,    0.2f, Smoothing::Gliding, 80.0f, {}),
+    IV_PARAM(ParamId::Space,  "space",  "SPACE",  ParamKind::Switch3, 0.5f, Smoothing::Switch, 100.0f, {"PLATE", "HALL", "CANYON"}), // CANYON was MASSIVE until v1.0.62 (ADR 0037)
+    IV_PARAM(ParamId::Attack, "attack", "ONSET",  ParamKind::Switch3, 0.0f, Smoothing::Switch,  50.0f, {"NATURAL", "BLOOM", "SHIMMER"}),
 }};
+#undef IV_PARAM
 
 constexpr const ParamSpec& spec(ParamId id) { return kParams[static_cast<size_t>(id)]; }
 

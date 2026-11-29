@@ -1290,6 +1290,9 @@ IV_LEAN_PROCESS void Engine::process(const float* inL, const float* inR, float* 
         const int n = (numSamples - start) < kChunk ? (numSamples - start) : kChunk;
         handleEdges(start, start + n);
         controlTick(n);
+#if defined(IV_FIXED_VOICINGS) && defined(IV_HEADROOM_FIX) && (IV_HEADROOM_FIX & 2)
+        limiter_.control(); // renders/headroom's D: the leveler's gain for this chunk
+#endif
 #ifndef IV_FIXED_VOICINGS
         if (headroom_ & 2) leveler_.control();
         if (hrProbe_) {
@@ -1565,7 +1568,7 @@ IV_LEAN_PROCESS void Engine::process(const float* inL, const float* inR, float* 
                 }
             } else
 #endif
-            limiter_.process(wl, wr);
+            limiter_.process(wl, wr); // (the firmware's D: the slow leveler first, dsp::Limiter)
             dryNow_ += dryStep_;
             wetNow_ += wetStep_;
             outL[start + i] = dryNow_ * inL[start + i] + wetNow_ * wl;

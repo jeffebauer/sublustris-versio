@@ -193,16 +193,62 @@ private:
     float aG_ = -1.0f, aK_ IV_ZI, a1_ IV_ZI, a2_ IV_ZI, a3_ IV_ZI; // process()'s a1-a3 for g aG_, k aK_
 };
 
-#if defined(IV_FIXED_VOICINGS) && defined(IV_HEADROOM_FIX) && (IV_HEADROOM_FIX & 1)
-// The firmware's B candidate (sizing only; renders/headroom): the look-ahead limiter of SmoothLimiter below, with the
-// prototype's settings (64 samples, the gain down over a fifth of them, kLimitReleaseSeconds back up).
-class Limiter {
+#if !defined(IV_FIXED_VOICINGS) || (defined(IV_HEADROOM_FIX) && (IV_HEADROOM_FIX & 2))
+// renders/headroom's D (the owner's pick, 29 Nov 2026): a slow leveler on the wet before the limiter. Its mean square
+// (both sides, over meanSeconds) above thresholdDb is brought down at ratio:1; the gain glides down over attackSeconds
+// and back over releaseSeconds, so a hot wet is held under the limiter without riding its peaks (no pumping at the
+// limiter's 0.5-8 Hz). Below the threshold it is exactly unity. The firmware (IV_HEADROOM_FIX & 2) has D's settings as
+// constants: the values prepare() works out at 48 kHz for -12 dBFS, 3:1, mean 0.3 s, attack 0.3 s, release 2 s, to the
+// bit, so the two run the same maths.
+class Leveler {
 public:
-    IV_SIZE_OPT void prepare(float sampleRate)
+#ifndef IV_FIXED_VOICINGS
+    void prepare(float sampleRate, float thresholdDb, float ratio, float meanSeconds, float attackSeconds, float releaseSeconds)
     {
-        release_ = 1.0f - std::exp(-1.0f / (voicing::kLimitReleaseSeconds * sampleRate));
+        thr_ = std::pow(10.0f, thresholdDb / 10.0f); // a mean square
+        expo_ = 0.5f * (1.0f / ratio - 1.0f);        // gain = (ms / thr)^expo above it
+        msK_ = 1.0f - std::exp(-1.0f / (meanSeconds * sampleRate));
+        att_ = 1.0f - std::exp(-1.0f / (attackSeconds * sampleRate));
+        rel_ = 1.0f - std::exp(-1.0f / (releaseSeconds * sampleRate));
         reset();
     }
+    void reset() { ms_ = 0.0f; gain_ = target_ = 1.0f; }
+#endif
+    // Once per control chunk (the firmware's out of line: IV_SIZE_OPT, once a chunk).
+    IV_SIZE_OPT IV_NOINLINE void control() { target_ = ms_ > thr_ ? std::pow(ms_ / thr_, expo_) : 1.0f; }
+    void process(float& l, float& r)
+    {
+        ms_ += msK_ * (0.5f * (l * l + r * r) - ms_);
+        gain_ += (target_ < gain_ ? att_ : rel_) * (target_ - gain_);
+        l *= gain_;
+        r *= gain_;
+    }
+    float gain() const { return gain_; }
+
+private:
+#ifndef IV_FIXED_VOICINGS
+    float thr_ = 0.03f, expo_ = -0.33f, msK_ = 0.0001f, att_ = 0.0001f, rel_ = 0.00001f;
+#else
+    // prepare(48000, -12, 3, 0.3, 0.3, 2)'s values (std::pow / std::exp in float; tools: printed with %a)
+    static constexpr float thr_ = 0x1.0270aap-4f;   // 0.0630957261: -12 dBFS as a mean square
+    static constexpr float expo_ = -0x1.555554p-2f; // -0.333333313: 3:1
+    static constexpr float msK_ = 0x1.234p-14f;     // 6.94394112e-05: 0.3 s
+    static constexpr float att_ = 0x1.234p-14f;     // the same 0.3 s
+    static constexpr float rel_ = 0x1.5ep-17f;      // 1.04308128e-05: 2 s
+#endif
+    float ms_ IV_ZI, gain_ = 1.0f, target_ = 1.0f; // gain_ and target_ start at unity (the firmware's value-initialised Engine zeroes ms_)
+};
+#endif
+
+#if defined(IV_FIXED_VOICINGS) && defined(IV_HEADROOM_FIX) && (IV_HEADROOM_FIX & 1)
+// The firmware's B candidate (renders/headroom): the look-ahead limiter of SmoothLimiter below, with the prototype's
+// settings (64 samples, the gain down over a fifth of them, kLimitReleaseSeconds back up). IV_HEADROOM_FIX bits: 1 this
+// limiter, 2 D's leveler in it, 4 the loop clip 6 dB up (Era.h), 8 the ceiling at kLimitCeilingHeadroom, 16 the clamp at
+// the ceiling, 32 out of line, 64 no reset zeroing. C is 109; D, the owner's pick (the desktop's IV_HEADROOM=15
+// IV_HR_CLIP=6 IV_HR_LVL_DB=-12 to the bit), is 127.
+class Limiter {
+public:
+    IV_SIZE_OPT void prepare(float) { reset(); } // (48 kHz: its coefficients are the constants below)
     IV_SIZE_OPT void reset()
     {
         gain_ = hold_ = 1.0f;
@@ -216,6 +262,10 @@ public:
 #endif
     void process(float& l, float& r)
     {
+        float x = l, y = r; // (locals, so the stores through l and r don't make it reload its own members: -112 B with D)
+#if IV_HEADROOM_FIX & 2
+        leveler_.process(x, y); // D: the slow leveler first, inside the limiter's one out-of-line call
+#endif
 #if IV_HEADROOM_FIX & 8
         constexpr float c = voicing::kLimitCeilingHeadroom;
 #else
@@ -223,27 +273,38 @@ public:
 #endif
         // today's limiter (down at once to what this sample allows, back up slowly), then glided, so the gain is down
         // before the peak comes out; c / max(a, c) is what it allows (1 under the ceiling)
-        hold_ = std::fmin(c / std::fmax(std::fmax(std::fabs(l), std::fabs(r)), c), hold_ + release_ * (1.0f - hold_));
-        gain_ += kAttack * (hold_ - gain_);
-        buf_[0][pos_] = l;
-        buf_[1][pos_] = r;
-        const int rd = (pos_ - kLook) & (kRing - 1);
-        pos_ = (pos_ + 1) & (kRing - 1);
+        const float hold = std::fmin(c / std::fmax(std::fmax(std::fabs(x), std::fabs(y)), c), hold_ + kRelease * (1.0f - hold_));
+        const float g = gain_ + kAttack * (hold - gain_);
+        hold_ = hold;
+        gain_ = g;
+        const int pos = pos_, rd = (pos - kLook) & (kRing - 1);
+        buf_[0][pos] = x;
+        buf_[1][pos] = y;
+        pos_ = (pos + 1) & (kRing - 1);
 #if IV_HEADROOM_FIX & 16 // the clamp at the ceiling (the glide's last fraction)
-        l = std::fmin(c, std::fmax(-c, buf_[0][rd] * gain_));
-        r = std::fmin(c, std::fmax(-c, buf_[1][rd] * gain_));
+        l = std::fmin(c, std::fmax(-c, buf_[0][rd] * g));
+        r = std::fmin(c, std::fmax(-c, buf_[1][rd] * g));
 #else
-        l = buf_[0][rd] * gain_;
-        r = buf_[1][rd] * gain_;
+        l = buf_[0][rd] * g;
+        r = buf_[1][rd] * g;
 #endif
     }
     float gain() const { return gain_; }
+#if IV_HEADROOM_FIX & 2
+    void control() { leveler_.control(); } // once per control chunk
+#endif
 
 private:
+#if IV_HEADROOM_FIX & 2
+    Leveler leveler_;
+#endif
     static constexpr int kRing = 128, kLook = 64;
-    static constexpr float kAttack = 0.075221f; // 1 - exp(-1 / (0.2 * 64))
+    // dsp::SmoothLimiter's coefficients as the desktop works them out at 48 kHz (std::exp in float), to the bit, so the
+    // firmware runs the maths the owner heard on renders/headroom
+    static constexpr float kAttack = 0x1.33d1cp-4f;  // 0.0751512051: 1 - exp(-1 / (0.2 * 64))
+    static constexpr float kRelease = 0x1.b5p-14f;   // 0.000104188919: 1 - exp(-1 / (kLimitReleaseSeconds 0.2 * 48000))
     int   pos_ IV_ZI;
-    float release_ IV_RI(0.0001f), gain_ IV_RI(1.0f), hold_ IV_RI(1.0f);
+    float gain_ IV_RI(1.0f), hold_ IV_RI(1.0f);
     float buf_[2][kRing] IV_ZI; // value-initialised with the Engine, zeroed again by reset()
 };
 #else
@@ -329,39 +390,6 @@ private:
     int   look_ = 48, pos_ = 0;
     float attack_ = 0.1f, release_ = 0.0001f, ceiling_ = 0.891f, gain_ = 1.0f, hold_ = 1.0f;
     float bufL_[kRing] = {}, bufR_[kRing] = {};
-};
-#endif
-
-#ifndef IV_FIXED_VOICINGS
-// PROTOTYPE (renders/headroom's C, desktop only): a slow leveler on the wet before the limiter. Its mean square (both
-// sides, over meanSeconds) above thresholdDb is brought down at ratio:1; the gain glides down over attackSeconds and
-// back over releaseSeconds, so a hot wet is held under the limiter without riding its peaks (no pumping at the
-// limiter's 0.5-8 Hz). Below the threshold it is exactly unity.
-class Leveler {
-public:
-    void prepare(float sampleRate, float thresholdDb, float ratio, float meanSeconds, float attackSeconds, float releaseSeconds)
-    {
-        thr_ = std::pow(10.0f, thresholdDb / 10.0f); // a mean square
-        expo_ = 0.5f * (1.0f / ratio - 1.0f);        // gain = (ms / thr)^expo above it
-        msK_ = 1.0f - std::exp(-1.0f / (meanSeconds * sampleRate));
-        att_ = 1.0f - std::exp(-1.0f / (attackSeconds * sampleRate));
-        rel_ = 1.0f - std::exp(-1.0f / (releaseSeconds * sampleRate));
-        reset();
-    }
-    void reset() { ms_ = 0.0f; gain_ = target_ = 1.0f; }
-    // Once per control chunk.
-    void control() { target_ = ms_ > thr_ ? std::pow(ms_ / thr_, expo_) : 1.0f; }
-    void process(float& l, float& r)
-    {
-        ms_ += msK_ * (0.5f * (l * l + r * r) - ms_);
-        gain_ += (target_ < gain_ ? att_ : rel_) * (target_ - gain_);
-        l *= gain_;
-        r *= gain_;
-    }
-    float gain() const { return gain_; }
-
-private:
-    float thr_ = 0.03f, expo_ = -0.33f, msK_ = 0.0001f, att_ = 0.0001f, rel_ = 0.00001f, ms_ = 0.0f, gain_ = 1.0f, target_ = 1.0f;
 };
 #endif
 

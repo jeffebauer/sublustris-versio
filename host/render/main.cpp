@@ -172,6 +172,7 @@ bool buildEngine(iv::Engine& engine, float sampleRate, int block, const std::str
     if (std::getenv("IV_SHIMMER_CANYON_DB"))
         std::fprintf(stderr, "iv_render: IV_SHIMMER_CANYON_DB ignored: not picked (SHIMMER's octave share is equal across the SPACEs); CANYON's whole wet came down instead (v1.0.81)\n");
     engine.prepare(sampleRate, block);
+#ifndef IV_FIXED_VOICINGS // the prototype hooks (a build with the firmware's defines renders the firmware's maths)
     if (const char* hd = std::getenv("IV_HALL_DIFFUSION")) engine.setHallInLoopDiffusion(float(std::atof(hd)));
     if (const char* di = std::getenv("IV_DIFF_INDEPENDENT")) engine.setDiffuserIndependent(std::atoi(di) != 0);
     if (const char* sl = std::getenv("IV_STILL_LOWS")) engine.setStillLows(std::atoi(sl) != 0);
@@ -236,7 +237,6 @@ bool buildEngine(iv::Engine& engine, float sampleRate, int block, const std::str
         engine.setTwinGainPrototype(off ? 0.0f : float(std::atof(tg)), off);
         std::fprintf(stderr, "iv_render: IV_TWIN_GAIN_DB: %s\n", off ? "no twin" : tg);
     }
-#ifndef IV_FIXED_VOICINGS
     // renders/level_duck's floor hook; as built since v1.0.51 (-21). The duck's hooks went with the duck (v1.0.61).
     if (std::getenv("IV_DUCK_RATIO") || std::getenv("IV_DUCK_RELEASE") || std::getenv("IV_DUCK_ADAPTIVE")
         || std::getenv("IV_DUCK_SUSTAIN_CUT") || std::getenv("IV_FREEZE_DUCK"))
@@ -256,7 +256,6 @@ bool buildEngine(iv::Engine& engine, float sampleRate, int block, const std::str
                          td ? std::atof(td) : double(iv::voicing::kHallTailDb), double(lo), double(hi));
         }
     }
-#endif
     if (const char* st = std::getenv("IV_SWELL_TAPS")) {
         engine.setSwellTapsPrototype(std::atoi(st));
         std::fprintf(stderr, "iv_render: IV_SWELL_TAPS: %d swell points a side\n", engine.swellTaps());
@@ -265,6 +264,7 @@ bool buildEngine(iv::Engine& engine, float sampleRate, int block, const std::str
         engine.setSizeStagger(std::atoi(st));
         std::fprintf(stderr, "iv_render: IV_SIZE_STAGGER: SIZE crossfades in %d group(s)\n", std::atoi(st) == 1 || std::atoi(st) == 2 || std::atoi(st) == 8 ? std::atoi(st) : 4);
     }
+#endif
     if (std::getenv("IV_ERA_LAYOUT") || std::getenv("IV_ERA_SWITCH") || std::getenv("IV_ERA_FADE_SHARE") || std::getenv("IV_TAPE_OUT")
         || std::getenv("IV_TAPE_OS")) // the ERA prototypes before v1.0.42: their eras are gone
         std::fprintf(stderr, "iv_render: IV_ERA_LAYOUT / _SWITCH / _FADE_SHARE, IV_TAPE_OUT / _OS ignored: WEAR (key \"era\") is one wear amount (layout C) since v1.0.42\n");
@@ -376,7 +376,7 @@ int runSweep(const std::string& sweepPath, const std::string& outDir, const std:
 
     const auto combos = iv::sweep::cartesian(cfg.grid);
     for (const auto& combo : combos) {
-        iv::Engine engine;
+        iv::Engine engine{}; // value-initialised, as the firmware builds it (SizeOpt.h IV_ZI)
         engine.prepare(float(tailed.sampleRate), 48);
         if (!iv::paramsjson::applyPreset(engine, cfg.base, error)) {
             std::fprintf(stderr, "sweep base preset: %s\n", error.c_str());
@@ -433,7 +433,7 @@ int runRender(const std::string& inPath, const std::string& outPath, int block, 
     if (!iv::wav::read(inPath, in, error)) { std::fprintf(stderr, "read: %s\n", error.c_str()); return 1; }
     if (in.channels.size() > 2) { std::fprintf(stderr, "read: only mono or stereo input\n"); return 1; }
 
-    iv::Engine engine;
+    iv::Engine engine{}; // value-initialised, as the firmware builds it (SizeOpt.h IV_ZI)
     if (!buildEngine(engine, float(in.sampleRate), block, presetPath, sets, error)) {
         std::fprintf(stderr, "%s\n", error.c_str());
         return 2;
@@ -447,7 +447,9 @@ int runRender(const std::string& inPath, const std::string& outPath, int block, 
     }
 
     Audio out = renderWithAutomation(engine, in, block, automPtr);
+#ifndef IV_FIXED_VOICINGS
     if (std::getenv("IV_HR_PROBE")) engine.printHeadroomProbe();
+#endif
     if (!iv::wav::write(outPath, out, error)) { std::fprintf(stderr, "write: %s\n", error.c_str()); return 1; }
     std::printf("rendered %zu frames @ %d Hz -> %s\n", out.frames(), in.sampleRate, outPath.c_str());
 

@@ -377,7 +377,7 @@ constexpr float kToneBrightHighDb = 6.0f;
 // ---- Output soft limiter (SPEC §4.10): the wet only, before MIX ------------
 constexpr float kLimitCeiling        = 0.891f; // −1 dBFS
 constexpr float kLimitReleaseSeconds = 0.2f;
-constexpr float kLimitCeilingHeadroom = 1.0f; // renders/headroom's C: 0 dBFS (the output trim leaves -1.17 dB at the jack)
+constexpr float kLimitCeilingHeadroom = 0x1.ffdb18p-1f; // renders/headroom's C / D: 0.999718428, kLimitCeiling + 1 dB as the desktop rendered it (0 dBFS; the output trim leaves -1.17 dB at the jack)
 
 // Predelay memory: SIZE's (Massive) + TIME's (NORMAL), SPEC §5.2.
 constexpr float kPredelayMaxSeconds = 0.75f;
