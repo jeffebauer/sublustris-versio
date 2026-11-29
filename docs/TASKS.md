@@ -36,7 +36,6 @@
   - `claude/rack-levels` (the 29 Oct HALL/CANYON level match, overtaken by CANYON's level pick and your "balanced across SPACEs" on 13 Nov).
 
 ### When convenient
-- [ ] **Empty the Trash** when you're happy: `sublustris-wrap-2026-11-02` (2.9 GB, holds `unmerged-branches.bundle`, a backup of 22 deleted prototype branches), `sublustris-memory-2026-11-08`, and the October clean-ups if still there.
 - [ ] **Record your Ribbons and Magneto** (optional; for matching the tape side, never shared)
   - Play the first 8 s of `test_audio/stimulus/08_held_tones.wav` and `renders/_material_drift_rethink/held_organ.wav`, 20 s each, fully wet.
   - Save to `test_audio/reference/incoming/` as `<unit>_<control>_<setting>.wav`.
@@ -81,6 +80,7 @@
 - **Shimmer inside the reverb** (after v1.0): re-shifting each trip collapsed the tail, and a stronger blend grew held chords. It needs the energy compensation from the 2026 DAFx shimmer paper (Dal Santo et al., DAFx26 §4.1: a DC blocker and an adaptive gain after each in-loop shifter; ~10-19 % CPU per shifter).
 
 ## Done
+- [x] **Trash emptied** (done some time before 30 Nov 2026; you confirmed 30 Nov): the November clean-ups and the memory backup.
 - [x] **v1.0.84 built** (30 Nov 2026): your picks HALL up front (P, E eased on long tails, `renders/hall_front` and `renders/hall_front_ease`) and bass C2 (`renders/bass_fix`, all 7 cards) ported together on `claude/port-hall-bass` `6f3376e` (ADR 0062). Both render as you heard them (SAME 60/60); release 112,628 B; energy, 5-minute holds, freezes, clicks and mono fold checked. Its lap build: `dist/lap-v1.0.84-6f3376e/`.
 - [x] **The listening material's piano is a real Steinway** (29 Nov 2026, your OK): VCSL's Steinway B (CC0), as the site demos use; merged into main.
 - [x] **Plateau beside Sublustris** (29 Nov 2026, your ask): `renders/plateau_compare`, Valley's Plateau against v1.0.83, matched and level-matched; five suggestions, of which the bass build-up (investigated: mostly a measuring effect, the real part fixed by C2), a sooner HALL and HALL's width (the width is the still lows you picked) are done.
