@@ -126,7 +126,7 @@ What DEPTH does depends on ONSET:
 ### SPACE (top switch)
 
 - **PLATE** (left): a dense plate with a quick attack.
-- **HALL** (centre): a big room. It starts right behind the note, and its low notes stay near the centre, so one note doesn't bloom on one side.
+- **HALL** (centre): a big room. It speaks at once, a wide first answer just after the note (softer on long tails), and its low notes stay near the centre, so one note doesn't bloom on one side.
 - **CANYON** (right): long lines and mass, like a space with no roof. The reverb swells in gently with each sound and grows into a boundless wash.
 
 Changing SPACE keeps the tail: PLATE to HALL or CANYON (and back) morphs over about 3 seconds, and HALL to CANYON (and back) reshapes the same reverb over about 1.5 seconds. FREEZE right after a change holds the space you were leaving. Right after a change, a SIZE move can wait a moment (up to about 3 seconds) before it lands.

@@ -205,6 +205,8 @@ IV_SIZE_OPT void Engine::prepare(float sampleRate, int maxBlockSize)
     earlyLayouts_.count[0] = earlyLayouts_.count[1] = 0;
     fdn_.setEarlyLayouts(&earlyLayouts_);
     lowFdn_.setEarlyLayouts(&earlyLayouts_);
+    fdn_.setFrontRing(frontRings_[0]); // HALL's first answer (v1.0.84, ADR 0062)
+    lowFdn_.setFrontRing(frontRings_[1]);
     ready_ &= fdn_.prepare(large_, 0.5f * sampleRate, 0x1D5A7u, voicing::kFdnMaxLineSeconds, &axi_);
     plate_.setCrossfadeState(&plateXf_); // PLATE's SIZE by crossfade (v1.0.68, ADR 0043); its twin glides
     ready_ &= plate_.prepare(large_, sampleRate, voicing::kPlateMaxScale, true, 0x9A7Eu);
@@ -343,7 +345,7 @@ IV_SIZE_OPT void Engine::reset()
     dryStep_ = wetStep_ = 0.0f;
 }
 
-void Engine::setParam(ParamId id, float normalised)
+IV_SIZE_OPT void Engine::setParam(ParamId id, float normalised)
 {
     if (normalised < 0.0f) normalised = 0.0f;
     if (normalised > 1.0f) normalised = 1.0f;
@@ -522,7 +524,7 @@ IV_SIZE_OPT bool Engine::tankSizeBusy() const
 // and pre-delay, which each restarted a rest timer). SIZE sets the mean exponentially (expLerp), so
 // log(mean) moves by log(hi / lo) per unit of SIZE: the test is on SIZE itself (no maths a chunk).
 // snap or held < 0: take SIZE as it is. The PLATE glides its scale (no rest timer): SIZE as it is.
-float Engine::hysteresisSize(float size, float& held, bool snap) const
+IV_SIZE_OPT float Engine::hysteresisSize(float size, float& held, bool snap) const
 {
     if (sizeHyst_ <= 0.0f) return size;
     // The PLATE crossfades its SIZE (v1.0.68, ADR 0043) with a rest timer too, so it takes the same hysteresis
@@ -588,7 +590,8 @@ IV_SIZE_OPT void Engine::applySpace(bool snap, int n, bool snapInput) // once pe
     // step its level, and a hot or a quiet input settles where the longest finite tail would; once the input has gone
     // quiet (kEndlessQuiet*) the loss glides out (holdMix_) and the tail holds. decayFin: the DECAY its loss and level follow.
     const float decayFin = std::fmin(decay, map::kDecayFiniteTop);
-    float rate = decayRate(decayFin, size) / sizeT60 * (1.0f - freezeMix_);
+    const float rateFin = decayRate(decayFin, size) / sizeT60; // the finite tail's loss (also the Neve's x² share, below)
+    float rate = rateFin * (1.0f - freezeMix_);
     const float gw = map::governorWeight(decay); // DECAY's crossover (one call: flash)
     const float endlessHold = gw * holdMix_; // how far the hold is in
     rate *= 1.0f - endlessHold;
@@ -753,8 +756,18 @@ IV_SIZE_OPT void Engine::applySpace(bool snap, int n, bool snapInput) // once pe
         // HALL's allpasses scale with its mean line, so a small
         // room stays small (MASSIVE's lengths at a 0.2 s mean and up).
         fdn_.setInLoopScale(massive ? 1.0f : std::fmin(1.0f, map::hallMeanSeconds(hallSize_) / 0.2f));
+        // HALL's first answer (v1.0.84, ADR 0062; voicing::kHallFront*): E's gain, easing to F's on long tails and back to E
+        // across the crossover to endless; set in CANYON too, where the tanks' layout leaves it out (and a morph fades it).
+        // frontTrim: HALL's wet against v1.0.83's loudness with it (hallFrontTrim).
+        {
+            const float g = voicing::kHallFrontGainLong + (voicing::kHallFrontGain - voicing::kHallFrontGainLong)
+                                                            * std::fmax(1.0f - map::layer(decay, voicing::kHallFrontEaseFrom, voicing::kHallFrontEaseTo), gw);
+            fdn_.setFront(g);
+            lowFdn_.setFront(g);
+        }
+        const float frontTrim = map::hallFrontTrim(hallSize_, decay);
         fdn_.setOutputTrim(massive ? voicing::kMassiveOutputTrim * map::massiveDecayLevelTrim(decayFin, size)
-                                   : voicing::kHallOutputTrim * map::hallSizeLevelTrim(hallSize_, decayFin));
+                                   : voicing::kHallOutputTrim * map::hallSizeLevelTrim(hallSize_, decayFin) * frontTrim);
         fdn_.setEarlyTaps(1.0f); // HALL too (v1.0.25: no gap after the note, its "slap-back")
         // CANYON at endless, while played, its old highs wear (v1.0.82, kCanyonWear*): above the loss shelf they lose at least
         // 1 / kCanyonWearSeconds by the playing's share, faded in across DECAY's crossover, out with the hold and the freeze
@@ -807,7 +820,7 @@ IV_SIZE_OPT void Engine::applySpace(bool snap, int n, bool snapInput) // once pe
         lowFdn_.setInLoopScale(massive ? 1.0f : std::fmin(1.0f, mean / 0.2f));
         // CANYON's lows narrowed half way too, +2 dB to hold their level (v1.0.81, ADR 0052's amendment).
         lowFdn_.setOutputTrim(massive ? voicing::kMassiveOutputTrim * map::massiveDecayLevelTrim(decayFin, size) * voicing::kCanyonLowsOutputTrim
-                                      : voicing::kHallLowsOutputTrim * voicing::kHallOutputTrim * map::hallSizeLevelTrim(hallSize_, decayFin));
+                                      : voicing::kHallLowsOutputTrim * voicing::kHallOutputTrim * map::hallSizeLevelTrim(hallSize_, decayFin) * frontTrim);
         lowFdn_.setEarlyTaps(1.0f);
         lowFdn_.setModDepth(0.0f);
     }
@@ -833,6 +846,12 @@ IV_SIZE_OPT void Engine::applySpace(bool snap, int n, bool snapInput) // once pe
     dsp::EraMix loopEra;
     loopEra.even = voicing::kNeveEven;
     loopEra.even *= keep * (1.0f - gw);
+    // Past a 2.3 s tail the x² share falls as (2.3 s / T60)^2 (v1.0.84, ADR 0062; renders/bass_fix's C2): its difference
+    // tones pile up in the bass in proportion to how long the loop holds them, so a long tail keeps a short one's warmth.
+    {
+        const float k = std::fmin(voicing::kNeveEvenTRefSeconds * rateFin, 1.0f); // rateFin: 1 / T60 (s); (x 1 x 1: the same bits)
+        loopEra.even *= k * k;
+    }
     const dsp::DriftAmounts drift = map::driftAmounts(smoothed(ParamId::Drift));
     // MOTION's left side: the tape transport on the wet (v1.0.46); off it, the transport glides out and rests.
     transportOn_ = smoothed(ParamId::Drift) < voicing::kDriftDeadLo;
@@ -1585,7 +1604,7 @@ void Engine::morphNote(int kind, int from, int to)
 #endif
 
 
-float Engine::placeRamp(int id, float target)
+IV_SIZE_OPT float Engine::placeRamp(int id, float target)
 {
     if (!placeOn_) return placeNow_[id] = target;
     return placeNow_[id] = placeStart_[id] + placeS_ * (target - placeStart_[id]);

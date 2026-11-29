@@ -307,6 +307,10 @@ double peakHz(const std::vector<float>& x, size_t from, size_t n, double lo, dou
     return best;
 }
 
+// In CANYON since v1.0.84 (ADR 0062): HALL's first answer puts the tone itself in HALL's wet 4-12 ms late, and its beat with the
+// tank's own tone moves this 1 s peak reading (17 c a second at ERA 0 as at full wear; the mean 2.4 c apart, as the wear
+// changes the tank's level against it). CANYON runs the same loop, the Neve and the wear without it (HALL until v1.0.83:
+// 8.91 / 9.06 c, 0.05 c off).
 void eraMovesNoPitch()
 {
     std::vector<float> in(size_t(9.0f * kSr));
@@ -314,6 +318,7 @@ void eraMovesNoPitch()
     double spread[2] = {}, mean[2] = {};
     for (int k = 0; k < 2; ++k) {
         Setting s;
+        s.space = 2;
         s.era = k == 0 ? 0.0f : 1.0f;
         const Stereo out = render(in, s);
         double lo = 1e9, hi = -1e9, sum = 0.0;

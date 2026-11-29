@@ -1140,12 +1140,14 @@ static_assert(kTestArenaFloats <= kAxiFloats, "the AXI test tank lives in gAxi (
 #endif
 #if IV_PROFILE_MICRO // the micro-tests' helpers (RunMicroTests)
 IV_DTCM alignas(iv::dsp::Fdn) unsigned char gTestFdnStorage[sizeof(iv::dsp::Fdn)]; // DTCM: see gMassiveStorage
+IV_DTCM float gTestFdnRing[2 * iv::dsp::Fdn::kFrontRing]; // its first answer's ring (every Fdn needs one, v1.0.84)
 
 int TimeTestFdn(float* mem, size_t floats, bool skew)
 {
     auto* f = new (gTestFdnStorage) iv::dsp::Fdn();
     iv::dsp::Arena a;
     a.reset(mem, floats, skew);
+    f->setFrontRing(gTestFdnRing);
     if (!f->prepare(a, 12000.0f, 0x1234u, 0.25f)) return -10;
     f->setMeanSeconds(0.1f, 1.0f, true);
     f->setDecayRate(1.0f / 3.0f);
@@ -1177,6 +1179,7 @@ int TimeTestFdn(float* mem, size_t floats, bool skew)
 // Cycles per tank sample (one tank sample = two output samples at 48 kHz).
 // In DTCM, as the Engine's own tanks are (v1.0.43: AXI SRAM has the twin's room now, and no room for these).
 IV_DTCM alignas(iv::dsp::Fdn) unsigned char gMassiveStorage[2][sizeof(iv::dsp::Fdn)];
+IV_DTCM float gMassiveRing[2][2 * iv::dsp::Fdn::kFrontRing]; // their first answer's rings (every Fdn needs one, v1.0.84)
 iv::dsp::Fdn* gMassive[2] = {};
 uint32_t      gMassiveRng = 1;
 
@@ -1186,6 +1189,7 @@ iv::dsp::Fdn* PrepareMassive(int which, float* lines, size_t lineFloats, float* 
     iv::dsp::Arena a, b;
     a.reset(lines, lineFloats, true);
     if (ap) b.reset(ap, apFloats, true);
+    f->setFrontRing(gMassiveRing[which]);
     if (!f->prepare(a, 24000.0f, 0x1D5A7u, iv::voicing::kFdnMaxLineSeconds, ap ? &b : nullptr)) return nullptr;
     f->setEarlyTapCount(4);
     f->setMeanSeconds(1.4f, 1.0f, true);

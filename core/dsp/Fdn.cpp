@@ -41,7 +41,7 @@ constexpr float kOutR[8] = {1, -1, -1, 1, 1, -1, -1, 1};
 
 // Trial division over 2, 3 and then 6k ± 1 only: the same answers, ~6x fewer divisions (a SIZE move
 // asks for 16 lines' primes every block, up to ~300 divisions each on the M7's slow integer divide).
-bool isPrime(uint32_t n)
+IV_SIZE_OPT bool isPrime(uint32_t n) // (integer only; the sieve's fallback: built for size)
 {
     if (n < 4) return n >= 2;
     if (n % 2 == 0 || n % 3 == 0) return false;
@@ -197,6 +197,7 @@ IV_SIZE_OPT void Fdn::layoutEarly()
 {
     // HALL's and MASSIVE's layouts are worked out once (prepare()) and copied at a SPACE flip, whose restart
     // block paid ~200 divides a tank for them (CPU save 2, 28 Oct 2026). The same values.
+    frontKeep_ = earlyCount_ == voicing::kHallEarlyTaps ? 1.0f : 0.0f; // HALL's first answer: on HALL's layout only
     if (lay_)
         for (int c = 0; c < 2; ++c)
             if (lay_->count[c] == earlyCount_) {
@@ -205,11 +206,16 @@ IV_SIZE_OPT void Fdn::layoutEarly()
                 return;
             }
     uint32_t es = 0xEA51u;
+    // HALL's first answer (v1.0.84, ADR 0062): HALL's taps all equal, in the lines' first half (/ 4: the prototype's / 2 then
+    // x 0.5, the same bits). CANYON's as before: the later, the louder.
+    const bool hallFront = earlyCount_ == voicing::kHallEarlyTaps;
+    const float div = hallFront ? 2.0f * float(voicing::kHallEarlyTaps) : float(earlyCount_);
+    const float low = hallFront ? 1.0f : voicing::kEarlyTapLow;
     for (int i = 0; i < kN; ++i)
         for (int k = 0; k < kEarlyTaps; ++k) {
             (void)uniform(es);
-            earlyFrac_[i][k] = (float(k) + (float(i) + 0.5f) / float(kN)) / float(earlyCount_);
-            earlyGain_[i][k] = voicing::kEarlyTapLow + (1.0f - voicing::kEarlyTapLow) * earlyFrac_[i][k];
+            earlyFrac_[i][k] = (float(k) + (float(i) + 0.5f) / float(kN)) / div;
+            earlyGain_[i][k] = low + (1.0f - low) * earlyFrac_[i][k];
             if (uniform(es) < 0.0f) earlyGain_[i][k] = -earlyGain_[i][k];
             if (k >= earlyCount_) earlyFrac_[i][k] = earlyGain_[i][k] = 0.0f;
         }
@@ -282,13 +288,14 @@ IV_MORPH_COLD void Fdn::beginEarlyMorph()
             xfTapCorr_[i][hall + k] = corr[1][k];
         }
     }
-    earlyCount_ = hall + canyon;
+    earlyCount_ = hall + canyon; // (HALL's first answer keeps its frontKeep_ until setEarlyMorph: 1 from HALL, 0 from CANYON)
 }
 
 IV_MORPH_COLD void Fdn::setEarlyMorph(float canyonShare)
 {
     if (earlyCount_ != voicing::kHallEarlyTaps + voicing::kMassiveEarlyTaps) return;
     const float c = std::sqrt(1.0f - canyonShare), s = std::sqrt(canyonShare); // equal power: the taps don't agree
+    frontKeep_ = c;
     for (int i = 0; i < kN; ++i) {
         for (int k = 0; k < voicing::kHallEarlyTaps; ++k) earlyGain_[i][k] = c * earlyMorphGain_[0][i][k];
         for (int k = 0; k < voicing::kMassiveEarlyTaps; ++k) earlyGain_[i][voicing::kHallEarlyTaps + k] = s * earlyMorphGain_[1][i][k];
@@ -912,8 +919,32 @@ IV_LEAN_RUNBLOCK void Fdn::runBlock(const float* inL, const float* inR, float* o
         outL[s] += outGain * l;
         outR[s] += outGain * r;
     }
+    runFront(inL, inR, outL, outR, m, inGain, outGain);
     if (xfSince_ >= 0) xfSince_ += m;
     prof::mark(prof::kTankOut);
+}
+
+// HALL's first answer (v1.0.84, ADR 0062): the tank's input alone into a short ring (always, so it's there when HALL's
+// layout comes in), and each side the other side's, kHallFrontSpread ago, out, at setFront's gain x the early taps' level x
+// HALL's taps' share (frontKeep_). Once a block, out of line and in flash, built for size (its loop is short; in runBlock's
+// mix it crowded the registers, and ITCM is full). No test of g a sample (flash): at 0, outside HALL, it adds 0 x a finite
+// input, the same bits as leaving it out (tools/same_render.py, ADR 0062).
+IV_FLASH_OS void Fdn::runFront(const float* inL, const float* inR, float* outL, float* outR, int m, float inGain, float outGain)
+{
+    float* const ring = frontRing_; // (every Fdn has one: Engine::prepare, the profile's micro-tests)
+    constexpr float sl = voicing::kHallFrontSpreadSeconds[0], sr = voicing::kHallFrontSpreadSeconds[1];
+    const float g = outGain * (front_ * earlyNow_ * frontKeep_);
+    const auto dl = uint32_t(sl * sampleRate_ + 0.5f), dr = uint32_t(sr * sampleRate_ + 0.5f);
+    constexpr uint32_t mask = kFrontRing - 1;
+    uint32_t at = frontPos_;
+    for (int s = 0; s < m; ++s, ++at) {
+        float* const w = ring + 2 * (at & mask);
+        w[0] = inL[s] * inGain;
+        w[1] = inR[s] * inGain;
+        outL[s] += g * ring[2 * ((at - dl) & mask) + 1]; // R's input, dl ago
+        outR[s] += g * ring[2 * ((at - dr) & mask)];     // L's, dr ago
+    }
+    frontPos_ = at;
 }
 
 // One line over the block, the everyday case: full or filling, its in-loop allpasses (if any) at their

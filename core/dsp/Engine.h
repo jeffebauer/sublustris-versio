@@ -569,6 +569,7 @@ private:
     bool  ffWaiting_ IV_ZI;
     float ffSize_ IV_ZI;
     float wearKey_ IV_ZI; // applySpace: the playing's share of CANYON's highs' wear (v1.0.82; last: no other member's offset moves)
+    float frontRings_[2][2 * dsp::Fdn::kFrontRing] IV_ZI; // fdn_'s and lowFdn_'s first answer's rings (Fdn::setFrontRing; last, as above)
 };
 
 } // namespace iv

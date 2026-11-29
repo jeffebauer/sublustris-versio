@@ -153,6 +153,20 @@ public:
     // The modulation floor's pace, its smoothing and the time between its random targets, x (1 + this) (MASSIVE,
     // v1.0.71, ADR 0047). Kept as the extra over 1 so a tank that's never told (the still lows') needs no set-up.
     void setFloorPaceExtra(float k) { floorPaceExtra_ = k; }
+    // HALL's first answer (v1.0.84, ADR 0062; renders/hall_front's E): the tank's input straight to the output, each side the other side's,
+    // kHallFrontSpread ago (the left 4.3 ms, the right 11.9), at this gain (in a tap's units, before the output gain), on
+    // HALL's layout only (2 early taps a line): CANYON's has none, and a HALL <-> CANYON morph carries it on HALL's taps'
+    // share. Set at control rate (Engine::applySpace: DECAY's easing).
+    void setFront(float g) { front_ = g; }
+    // The first answer's ring of the input (2 x kFrontRing floats, zeroed; the Engine's, so the tanks' members don't move). Every
+    // Fdn needs one before process() (runFront doesn't check).
+    static constexpr uint32_t kFrontRing =
+#ifndef IV_FIXED_VOICINGS
+        1024; // 21 ms at a 48 kHz tank (a 96 kHz host)
+#else
+        512;  // the module's tanks run at 24 and 12 kHz: 21 / 43 ms
+#endif
+    void setFrontRing(float* ring) { frontRing_ = ring; }
     void setStagger(int groups) { xfStagger_ = groups == 1 || groups == 2 || groups == 8 ? groups : 4; }
 #ifndef IV_FIXED_VOICINGS
     void poisonForTests() { absorbY_[0] = std::nanf(""); } // a NaN in one line's loss filter: Engine::poisonTankForTests
@@ -174,6 +188,7 @@ private:
     // The tank line by line (Fdn.cpp, "Line by line"): m samples on one control block's values.
     bool blockFits(int m) const;
     void runBlock(const float* inL, const float* inR, float* outL, float* outR, int m);
+    void runFront(const float* inL, const float* inR, float* outL, float* outR, int m, float inGain, float outGain);
     bool lineFast(int i, int m, float apG, float eraIn, float eraOut, float* y);
     bool lineXf(int i, int m, int q, const float* xn, const float* xo, float apG, float apGOld, float eraIn,
                 float eraOut, float* y);
@@ -232,6 +247,9 @@ private:
     // in fewer instructions (bit 2 is left alone).
     static constexpr int earlyOut(int i) { return i ^ (((i >> 1) & 1) | 2); }
     float     earlyTarget_ IV_ZI, earlyNow_ IV_ZI;
+    float     front_ IV_ZI, frontKeep_ IV_ZI; // setFront; HALL's taps' share (layoutEarly: 1 on HALL's, 0 else; a morph's, setEarlyMorph)
+    uint32_t  frontPos_ IV_ZI;
+    float*    frontRing_ IV_ZI;               // setFrontRing: the input alone, L and R interleaved (set before process)
     float     inLoopOld_ IV_ZI; // the in-loop amount fading out during a SIZE crossfade
     float     inLoopTarget_ IV_ZI, inLoopNow_ IV_ZI, outputTrim_ IV_RI(1.0f), levelGain_ = 1.0f;
     float     outputTrimNow_ IV_RI(1.0f); // glides to outputTrim_ (~50 ms): it follows SIZE and DECAY, which can jump (soak audit)
