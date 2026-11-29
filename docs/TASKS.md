@@ -1,6 +1,6 @@
 # Owner tasks
 
-**Last updated:** 29 Nov 2026: the full v1.0.82 release is held for the sub-bass rumble you felt in the Shimmer demo (your call: wait for the fix). The site demos are re-rendered on v1.0.82 and picked; the release docs are on `beta/player-feedback` `5da8c46`; the rumble is being hunted on `proto/sub-rumble`, and a page comes to you next.
+**Last updated:** 30 Nov 2026: v1.0.84 (HALL up front, bass C2) is built on `claude/port-hall-bass` `6f3376e` and waits on your call: merge it into the beta now, or lap v1.0.83 (`dist/lap-v1.0.83-1e0a143/`) first.
 **Plugin installed:** `4140997` on `main` (v1.0.68, Sublustris Versio), 3 Nov 2026; AU check passed. Rescan plug-ins in Ableton (Option-click Rescan). It now matches the rack build: the lighter tape, the lighter radio and PLATE's SIZE crossfade.
 
 ## To do
