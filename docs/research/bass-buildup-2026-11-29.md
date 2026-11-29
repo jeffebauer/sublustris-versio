@@ -211,3 +211,69 @@ hearing it.
 - ctest (`build-bb`, the hook in): **100% tests passed out of 30**; `tools/same_render.py` against 1e0a143's renderer with no hook set: **SAME 60/60**.
 - Firmware, clean `firmware/build`: release **112,380 B, byte-identical** to `dist/lap-v1.0.83-1e0a143/sublustris_versio.bin`;
   profile 127,032 B byte-identical to its pair; m0test 83,556 B.
+
+## 8. Prototype B and C, and the page (renders/bass_fix)
+
+The owner asked to hear directions B and C against today's build. They sit behind a desktop-only hook,
+`IV_BASS_FIX="bits[:hz[:tRef[:power]]]"` (Engine::setBassFixPrototype; ':' or ','). A release defines neither the hook
+nor `IV_BASS_FIX`, so the firmware is v1.0.83's byte for byte. A sizing build defines `IV_BASS_FIX` (and `_HZ`, `_TREF`, `_POW`).
+
+| Version | Hook | What changes |
+|---|---|---|
+| A_today | none | v1.0.83 |
+| B1_mean_200 | `1:200` | LoopEra's mean at 200 Hz, not 40 Hz: everything the saturation adds (the x² and the clip's shaving) loses what's under 200 Hz |
+| B2_x2_hp_200 | `2:200` | the x² term alone through a 200 Hz one-pole high-pass before it's added (the 40 Hz mean stays) |
+| C1_gentle | `4:150:2.3:1` | `even` × (2.3 s / T60) once T60 > 2.3 s |
+| C2_matched | `4:150:2.3:2` | `even` × (2.3 s / T60)² |
+
+**Picking the corner (B).** On the bass-less lead on long tails, the change at 63 Hz against A:
+- 120 Hz: −5 to −6 dB
+- 150 Hz: −6 to −8 dB
+- 200 Hz: −8.6 to −10 dB, and −4 to −5.5 dB at 125 Hz
+
+Nothing above 250 Hz moves at any of them, so the page uses 200 Hz. B+C isn't on the page: C already takes out most of what B does.
+
+**What the page measures** (whole file, change from A, `renders/bass_fix/_verify.txt`):
+
+| Card | B1 / B2 at 63 Hz | C1 / C2 at 63 Hz |
+|---|---|---|
+| Lead, long PLATE | −8.5 / −9.7 | −15.3 / −29.0 |
+| Lead, long HALL | −8.7 / −8.0 | −17.5 / −20.7 |
+| SHIMMER lead, HALL | −9.2 / −9.9 | −20.0 / −33.3 |
+
+- Keys in HALL: −0.6 dB at 63 Hz for every version.
+- Real piano, long PLATE: 0.0 dB.
+- Endless CANYON: every version is A bit for bit (the x² has already faded out at endless).
+- Short PLATE (0.3): C is A bit for bit; B is −3.6 dB at 63 Hz on a −80 dBFS floor.
+- 250 Hz–4 kHz: within 0.1 dB everywhere.
+- On long HALL, C also removes the x²'s slight 1–2 kHz lift (about 2 dB in-band).
+
+**Safety** (`tools/pages/bass_fix_checks.py`: **checks: pass**):
+- Hot endless PLATE, HALL and CANYON, NATURAL and SHIMMER, pink noise at −12 and −6 dBFS RMS, 100 s held, wet and raw:
+  - The worst over A is +0.2 dB raw and +0.06 dB as heard (B1).
+  - Held growth is at most +0.49 dB, the same as A.
+  - Sub-20 Hz energy is at most +0.2 dB over A.
+- Freeze and paint: never over A; clicks within 1 dB of A's.
+- DECAY, SIZE, SPACE and WEAR moves: the worst 1 ms click frame is within 3.0 dB of A's. The worst case is C on HALL SIZE flicks, where A itself reads 10–13 dB. The C−A difference is 14–24 dB under the wet, and its worst frame isn't at a move. So this is judged noise in the metric, by inference.
+- `tools/energy_check.py` (135 settings and 10-minute holds) passes for all four hooks. B is never more than 0.04 dB over A.
+
+**Size and CPU** (release, clean builds; the budget is 112,640 B):
+
+| Build | Release | Change | Within budget |
+|---|---|---|---|
+| Control | 112,380 B | | yes |
+| B1, as the macro build | 112,516 B | +136 | yes |
+| B2 | 112,668 B | +288 | **no, 28 B over** |
+| C, power 1 | 112,612 B | +232 | yes |
+| C, power 2 | 112,620 B | +240 | yes |
+
+- A B1 shipped as just the constant 40 → 200 should cost about 0 B (not built).
+- CPU is estimated, not lapped:
+  - B1: 0.
+  - B2: one state and two multiply-adds per line per sample, about 0.1–0.2 % of the M7.
+  - C: once per control chunk, about 0.
+
+**Gates** (with the prototype in):
+- ctest **100% tests passed out of 30**.
+- same_render with no hook set: **SAME 60/60** against 0ba3aa2's renderer. 0ba3aa2 is itself SAME 60/60 against 1e0a143 (§7).
+- Firmware, clean `firmware/build`: release 112,380 B and profile 127,032 B, **byte-identical** to `dist/lap-v1.0.83-1e0a143`; m0test 83,556 B.

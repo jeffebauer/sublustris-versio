@@ -151,6 +151,17 @@ public:
         kBassDiagLift = 64,    // the short-tail wet lift (held at 1)
         kBassDiagFlatLoss = 128 // every band one T60 (the tanks' high T60 ratio at 1)
     };
+    // PROTOTYPE (renders/bass_fix): the Neve's difference tones kept out of the bass. bits 1 B1 (the saturation's mean at hz),
+    // 2 B2 (the x² alone high-passed at hz), 4 C (the x² share scaled by (tRef / T60)^power once the tail is longer than tRef).
+    void  setBassFixPrototype(int bits, float hz, float tRef, float power)
+    {
+        dsp::gBassFix = bits & 3;
+        dsp::gBassFixHz = hz;
+        bassFixC_ = (bits & 4) != 0;
+        bassFixTRef_ = tRef;
+        bassFixPow_ = power;
+        eraSentOk_ = 0; // every tank's saturation set again (its coefficients) on the next chunk
+    }
     void  setBassDiagPrototype(unsigned m)
     {
         bassDiag_ = m;
@@ -348,6 +359,8 @@ private:
 #ifndef IV_FIXED_VOICINGS
     bool              lowTank_ = true;  // setStillLows (desktop only)
     unsigned          bassDiag_ = 0;    // setBassDiagPrototype (desktop only)
+    bool              bassFixC_ = false; // setBassFixPrototype (desktop only)
+    float             bassFixTRef_ = 3.0f, bassFixPow_ = 1.0f;
 #endif
     static constexpr float kLowAntiAliasHz = 2000.0f;
     float             xoL_[5] IV_ZI, xoH_[5] IV_ZI, aaL_[5] IV_ZI; // biquads b0 b1 b2 a1 a2: crossover LP/HP, 2 kHz LP

@@ -50,19 +50,56 @@ inline float softClip(float x, float c)
     return x < 0.0f ? -y : y;
 }
 
+// PROTOTYPE (renders/bass_fix; docs/research/bass-buildup-2026-11-29.md): the Neve's difference tones kept out of the bass.
+//   bit 1 (B1)  the saturation's mean at kBassFixHz instead of 40 Hz (what the x² and the clip add loses everything under it)
+//   bit 2 (B2)  the x² term alone through a one-pole high-pass at kBassFixHz before it's added (the 40 Hz mean stays)
+// The desktop sets them at run time (Engine::setBassFixPrototype); a firmware sizing build defines IV_BASS_FIX (bits) and
+// IV_BASS_FIX_HZ. A release defines neither: the code below is v1.0.83's.
+#ifndef IV_FIXED_VOICINGS
+inline int   gBassFix = 0;
+inline float gBassFixHz = 150.0f;
+#define IV_BF_ON(bit) ((gBassFix & (bit)) != 0)
+#define IV_BF_HZ gBassFixHz
+#define IV_BF_ANY 1
+#elif defined(IV_BASS_FIX)
+#ifndef IV_BASS_FIX_HZ
+#define IV_BASS_FIX_HZ 150.0f
+#endif
+#define IV_BF_ON(bit) ((IV_BASS_FIX & (bit)) != 0)
+#define IV_BF_HZ IV_BASS_FIX_HZ
+#define IV_BF_ANY 1
+#endif
+
 class LoopEra {
 public:
     void prepare(float sampleRate) { sampleRate_ = sampleRate; reset(); }
+#ifdef IV_BF_ANY
+    IV_SIZE_OPT void reset() { evenMean_ = 0.0f; evenLow_ = 0.0f; }
+#else
     IV_SIZE_OPT void reset() { evenMean_ = 0.0f; }
+#endif
 
     // Once per control chunk.
     void set(const EraMix& m)
     {
         mix_ = m;
+#ifdef IV_BF_ANY
+        evenCoeff_ = 1.0f - std::exp(-6.2831853f * (IV_BF_ON(1) ? IV_BF_HZ : 40.0f) / sampleRate_);
+        lowCoeff_ = 1.0f - std::exp(-6.2831853f * IV_BF_HZ / sampleRate_);
+#else
         evenCoeff_ = 1.0f - std::exp(-6.2831853f * 40.0f / sampleRate_); // the residual's mean: 40 Hz (5 Hz until v1.0.83)
+#endif
     }
 
+#ifdef IV_BF_ANY
+    float process(float x)
+    {
+        return IV_BF_ON(2) ? saturateHp(x, mix_.even, evenCoeff_, evenMean_, lowCoeff_, evenLow_)
+                           : saturate(x, mix_.even, evenCoeff_, evenMean_);
+    }
+#else
     float process(float x) { return saturate(x, mix_.even, evenCoeff_, evenMean_); }
+#endif
 
     // process() over a block of one line (the line-major tank, Fdn::lineFast): io[s] = post *
     // process(pre * io[s]), with the mix and the even term's mean in locals (stores into io can't move
@@ -71,6 +108,16 @@ public:
     {
         const float ev = mix_.even, ec = evenCoeff_;
         float mean = evenMean_;
+#ifdef IV_BF_ANY
+        if (IV_BF_ON(2)) {
+            const float lc = lowCoeff_;
+            float low = evenLow_;
+            for (int s = 0; s < m; ++s) io[s] = post * saturateHp(pre * io[s], ev, ec, mean, lc, low);
+            evenLow_ = low;
+            evenMean_ = mean;
+            return;
+        }
+#endif
         for (int s = 0; s < m; ++s) io[s] = post * saturate(pre * io[s], ev, ec, mean);
         evenMean_ = mean;
     }
@@ -91,10 +138,28 @@ private:
         mean += ec * ((y - x) - mean);
         return y - mean;
     }
+#ifdef IV_BF_ANY
+    // B2: the x² term's own lows (under kBassFixHz) come off it before it's added; the 40 Hz mean as above.
+    static float saturateHp(float x, float ev, float ec, float& mean, float lc, float& low)
+    {
+        const float q = ev * (x * x);
+        low += lc * (q - low);
+#ifndef IV_FIXED_VOICINGS
+        const float y = softClip(x + (q - low), gSatCeilingDiag);
+#else
+        const float y = softClip(x + (q - low), voicing::kSatCeiling);
+#endif
+        mean += ec * ((y - x) - mean);
+        return y - mean;
+    }
+#endif
 
     float  sampleRate_ = 48000.0f;
     EraMix mix_;
     float  evenCoeff_ = 0.001f, evenMean_ IV_ZI;
+#ifdef IV_BF_ANY
+    float  lowCoeff_ = 0.02f, evenLow_ IV_ZI;
+#endif
 };
 
 } // namespace iv::dsp

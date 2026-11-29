@@ -197,6 +197,17 @@ bool buildEngine(iv::Engine& engine, float sampleRate, int block, const std::str
         std::fprintf(stderr, "iv_render: IV_BASS_DIAG: 0x%x off (1 x², 2 clip, 4 bell, 8 tilt, 16 leveler+limiter, 32 20 Hz HP, 64 lift, 128 flat loss)\n",
                      unsigned(std::strtoul(bd, nullptr, 0)));
     }
+    if (const char* bf = std::getenv("IV_BASS_FIX")) { // renders/bass_fix: "bits[,hz[,tRef[,power]]]"
+        int bits = 0;
+        float hz = 150.0f, tRef = 3.0f, pw = 1.0f;
+        std::string spec(bf); // ':' as well as ',' between the fields (energy_check.py splits its hooks on commas)
+        for (char& c : spec) if (c == ':') c = ',';
+        std::sscanf(spec.c_str(), "%d,%f,%f,%f", &bits, &hz, &tRef, &pw);
+        engine.setBassFixPrototype(bits, hz, tRef, pw);
+        std::fprintf(stderr, "iv_render: IV_BASS_FIX=%s : %s%s%s (corner %.0f Hz; C from %.2f s of T60, power %.2f)\n", bf,
+                     bits & 1 ? "B1 the mean's corner " : "", bits & 2 ? "B2 the x² high-passed " : "",
+                     bits & 4 ? "C the x² scaled by T60 " : "", double(hz), double(tRef), double(pw));
+    }
     if (const char* sc = std::getenv("IV_BASS_SATC")) { // the same note: the loop clip's ceiling (v1.0.82's was 1.2)
         iv::dsp::gSatCeilingDiag = float(std::atof(sc));
         std::fprintf(stderr, "iv_render: IV_BASS_SATC: the loop's soft-clip ceiling %.3f\n", double(iv::dsp::gSatCeilingDiag));

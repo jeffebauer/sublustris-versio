@@ -839,6 +839,22 @@ IV_SIZE_OPT void Engine::applySpace(bool snap, int n, bool snapInput) // once pe
     loopEra.even *= keep * (1.0f - gw);
 #ifndef IV_FIXED_VOICINGS
     if (bassDiag_ & kBassDiagEven) loopEra.even = 0.0f; // setBassDiagPrototype
+    if (bassFixC_) { // setBassFixPrototype's C: past tRef of T60 the x² share falls as (tRef / T60)^power
+        const float r = decayRate(decayFin, size) / sizeT60, k = bassFixTRef_ * r;
+        if (k < 1.0f) loopEra.even *= std::pow(k, bassFixPow_);
+    }
+#elif defined(IV_BASS_FIX) && (IV_BASS_FIX & 4) // firmware sizing only: C (IV_BASS_FIX_TREF seconds, IV_BASS_FIX_POW 1 or 2)
+    {
+#ifndef IV_BASS_FIX_TREF
+#define IV_BASS_FIX_TREF 2.3f
+#endif
+        const float k = IV_BASS_FIX_TREF * (decayRate(decayFin, size) / sizeT60);
+#if defined(IV_BASS_FIX_POW) && IV_BASS_FIX_POW == 2
+        if (k < 1.0f) loopEra.even *= k * k;
+#else
+        if (k < 1.0f) loopEra.even *= k;
+#endif
+    }
 #endif
     const dsp::DriftAmounts drift = map::driftAmounts(smoothed(ParamId::Drift));
     // MOTION's left side: the tape transport on the wet (v1.0.46); off it, the transport glides out and rests.
