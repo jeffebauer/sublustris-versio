@@ -193,29 +193,106 @@ private:
     float aG_ = -1.0f, aK_ IV_ZI, a1_ IV_ZI, a2_ IV_ZI, a3_ IV_ZI; // process()'s a1-a3 for g aG_, k aK_
 };
 
-// The soft limiter: instant attack on the peak, kLimitReleaseSeconds release,
-// so the wet never passes kLimitCeiling; gain() is what it applies (LEDs).
-class Limiter {
+// The slow leveler (v1.0.83, ADR 0061; the owner's pick D on renders/headroom): the wet's mean square (both sides, over
+// kLevelMeanSeconds) above kLevelThresholdDb comes down 3:1; the gain glides down over kLevelMeanSeconds and back over
+// kLevelReleaseSeconds, so a hot wet (endless CANYON) sits under the limiter without it riding every peak, and without
+// pumping. Below the threshold it is exactly unity. Runs inside Limiter::process, before the peak limiter.
+class Leveler {
 public:
+#ifndef IV_FIXED_VOICINGS
     void prepare(float sampleRate)
     {
-        release_ = 1.0f - std::exp(-1.0f / (voicing::kLimitReleaseSeconds * sampleRate));
-        reset();
+        msK_ = 1.0f - std::exp(-1.0f / (voicing::kLevelMeanSeconds * sampleRate));
+        rel_ = 1.0f - std::exp(-1.0f / (voicing::kLevelReleaseSeconds * sampleRate));
+        ms_ = 0.0f;
+        gain_ = target_ = 1.0f;
     }
-    void reset() { gain_ = 1.0f; }
+#endif
+    // Once per control chunk (out of line in the firmware: one call a chunk).
+    IV_SIZE_OPT IV_NOINLINE void control() { target_ = ms_ > kThr ? std::pow(ms_ / kThr, kExpo) : 1.0f; }
     void process(float& l, float& r)
     {
-        const float a = std::fmax(std::fabs(l), std::fabs(r));
-        const float need = a > voicing::kLimitCeiling ? voicing::kLimitCeiling / a : 1.0f; // the most this sample allows
-        if (need < gain_) gain_ = need;                // instant down
-        else gain_ = std::fmin(need, gain_ + release_ * (1.0f - gain_)); // slow back up, never past what this sample allows
+        ms_ += msK_ * (0.5f * (l * l + r * r) - ms_);
+        gain_ += (target_ < gain_ ? msK_ : rel_) * (target_ - gain_);
         l *= gain_;
         r *= gain_;
+    }
+
+private:
+    // std::pow(10, kLevelThresholdDb / 10) and 0.5 (1 / 3 - 1) in float, as renders/headroom worked them out
+    static constexpr float kThr = 0x1.0270aap-4f;   // 0.0630957261: -12 dBFS as a mean square
+    static constexpr float kExpo = -0x1.555554p-2f; // -0.333333313: 3:1 (the gain is (ms / kThr)^kExpo above it)
+#ifdef IV_FIXED_VOICINGS
+    // prepare(48000)'s values (std::exp in float, printed with %a), to the bit
+    static constexpr float msK_ = 0x1.234p-14f; // 6.94394112e-05: 0.3 s
+    static constexpr float rel_ = 0x1.5ep-17f;  // 1.04308128e-05: 2 s
+#else
+    float msK_ = 0x1.234p-14f, rel_ = 0x1.5ep-17f;
+#endif
+    float ms_ IV_ZI, gain_ = 1.0f, target_ = 1.0f;
+};
+
+// The output limiter (v1.0.83, ADR 0061; the owner's pick D on renders/headroom): a look-ahead peak limiter
+// (Giannoulis, Massberg & Reiss, JAES 2012: a peak detector's gain smoothed with attack and release; Zölzer, DAFX ch. 4:
+// the look-ahead lets the gain fall before the peak arrives). The gain an instant limiter would apply (down at once to
+// what each sample allows, back up over kLimitReleaseSeconds) glides over a fifth of the look-ahead, and the wet comes
+// out kLimitLookSamples late, so the gain is down when the peak gets there: no instant drop, no crackle on hot moments.
+// A clamp at kLimitCeiling (0 dBFS) catches the glide's last fraction. The slow leveler runs first. gain() is the
+// limiter's own (the output LEDs' red).
+class Limiter {
+public:
+    IV_SIZE_OPT void prepare(float sampleRate)
+    {
+#ifndef IV_FIXED_VOICINGS
+        release_ = 1.0f - std::exp(-1.0f / (voicing::kLimitReleaseSeconds * sampleRate));
+        leveler_.prepare(sampleRate);
+        pos_ = 0; // (the firmware's Engine is built zeroed and prepared once: flash)
+        for (int i = 0; i < kRing; ++i) buf_[0][i] = buf_[1][i] = 0.0f;
+#else
+        (void)sampleRate; // 48 kHz: the constants below
+#endif
+        reset();
+    }
+    // The limiter's gain to unity. The look-ahead's last 1.3 ms of wet and the leveler stay, as on renders/headroom's D
+    // (flash: both start clean, prepare() on the desktop, the zeroed Engine in the firmware).
+    void reset() { gain_ = hold_ = 1.0f; }
+    void control() { leveler_.control(); } // once per control chunk
+#ifdef IV_FIXED_VOICINGS
+    IV_NOINLINE IV_SIZE_OPT // one out-of-line copy (flash)
+#endif
+    void process(float& l, float& r)
+    {
+        float x = l, y = r; // (locals, so the stores through l and r don't make it reload its own members: -112 B)
+        leveler_.process(x, y);
+        constexpr float c = voicing::kLimitCeiling;
+        // the instant limiter's gain (c / max(a, c) is what this sample allows: 1 under the ceiling), then glided
+        const float hold = std::fmin(c / std::fmax(std::fmax(std::fabs(x), std::fabs(y)), c), hold_ + release_ * (1.0f - hold_));
+        const float g = gain_ + kAttack * (hold - gain_);
+        hold_ = hold;
+        gain_ = g;
+        const int pos = pos_, rd = (pos - voicing::kLimitLookSamples) & (kRing - 1);
+        buf_[0][pos] = x;
+        buf_[1][pos] = y;
+        pos_ = (pos + 1) & (kRing - 1);
+        l = std::fmin(c, std::fmax(-c, buf_[0][rd] * g));
+        r = std::fmin(c, std::fmax(-c, buf_[1][rd] * g));
     }
     float gain() const { return gain_; }
 
 private:
-    float release_ IV_RI(0.0001f), gain_ = 1.0f;
+    static constexpr int kRing = 128; // a power of two past kLimitLookSamples
+    static_assert(voicing::kLimitLookSamples < kRing, "the look-ahead fits the ring");
+    // 1 - exp(-1 / (0.2 * 64)) in float: the glide over a fifth of the look-ahead, as renders/headroom worked it out
+    static constexpr float kAttack = 0x1.33d1cp-4f; // 0.0751512051
+#ifdef IV_FIXED_VOICINGS
+    static constexpr float release_ = 0x1.b5p-14f; // 0.000104188919: prepare(48000)'s kLimitReleaseSeconds, to the bit
+#else
+    float release_ = 0x1.b5p-14f;
+#endif
+    Leveler leveler_;
+    int   pos_ IV_ZI;
+    float gain_ IV_RI(1.0f), hold_ IV_RI(1.0f);
+    float buf_[2][kRing] IV_ZI;
 };
 
 } // namespace iv::dsp

@@ -46,9 +46,6 @@ namespace iv {
 
 class Engine {
 public:
-    // Output ceiling of the soft limiter (SPEC §4.10), linear.
-    static constexpr float kLimitThreshold = 0.891f; // −1 dBFS
-
     // Floats of each memory kind the Engine needs at this sample rate.
     static constexpr size_t largeFloats(float sampleRate)
     {
@@ -392,6 +389,7 @@ private:
     dsp::Transport         transport_;
     dsp::TransportAmounts  transportAmt_;
     bool                   transportOn_ IV_ZI;
+    dsp::EraSvf            subHp_[2]; // the wet's 20 Hz high-pass (v1.0.83, ADR 0061: renders/sub_rumble's C)
 #ifndef IV_FIXED_VOICINGS
     bool              toneBellOff_ IV_ZI; // setToneBellForTests
     int               tankRestarts_ IV_ZI; // tankRestartsForTests

@@ -53,7 +53,7 @@ public:
     void set(const EraMix& m)
     {
         mix_ = m;
-        evenCoeff_ = 1.0f - std::exp(-6.2831853f * 5.0f / sampleRate_);
+        evenCoeff_ = 1.0f - std::exp(-6.2831853f * 40.0f / sampleRate_); // the residual's mean: 40 Hz (5 Hz until v1.0.83)
     }
 
     float process(float x) { return saturate(x, mix_.even, evenCoeff_, evenMean_); }
@@ -70,18 +70,16 @@ public:
     }
 
 private:
-    // Soft saturation, always on, with the Neve's even harmonics. The even
-    // term's own DC is taken off it (its slow mean), so the loop needs no DC
-    // blocker, which would drain the lows of an infinite tail.
+    // Soft saturation, always on, with the Neve's even harmonics. The even term (x²) and the soft clip both add
+    // their DC to the line; their sum's slow mean (a 40 Hz one-pole) comes off it, never the line's own sound (x passes
+    // untouched), so the loop needs no DC blocker, which would drain the lows of an infinite tail, and a hot tank
+    // doesn't rectify into the infrasonic rumble the owner heard as ear pressure (v1.0.83, ADR 0061: renders/sub_rumble's
+    // B; until then only the x² lost its mean, at 5 Hz).
     static float saturate(float x, float ev, float ec, float& mean)
     {
-        float even = 0.0f;
-        if (ev > 0.0f) {
-            const float sq = x * x;
-            mean += ec * (sq - mean);
-            even = ev * (sq - mean);
-        }
-        return softClip(x + even, voicing::kSatCeiling);
+        const float y = softClip(x + ev * (x * x), voicing::kSatCeiling);
+        mean += ec * ((y - x) - mean);
+        return y - mean;
     }
 
     float  sampleRate_ = 48000.0f;

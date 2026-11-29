@@ -130,6 +130,8 @@ C_DEFS     += $(MODE_DEFS) -DIV_PROFILE_BLOCK=$(PROFILE_BLOCK)$(TRIAL_DEFS)
 C_DEFS     += -DIV_FIXED_VOICINGS
 # The Core never allocates on the module: delay memory is attached (SPEC §5.2).
 C_DEFS     += -DIV_NO_HEAP
+# core/params/ParamSpec.h: the one table without the keys, labels and choices the module never reads (-432 B).
+C_DEFS     += -DIV_PARAM_NO_TEXT
 # No fused multiply-add (Resilio M3, 29 Sep 2026; its ADR 0030). On the M7, GCC's vfma accumulates
 # into its destination, so every a*b+c becomes vmov/vfma/vmov and each one
 # waits for the last: ~9 cycles per multiply-add, even for independent ones

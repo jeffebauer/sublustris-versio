@@ -247,6 +247,9 @@ IV_SIZE_OPT void Engine::prepare(float sampleRate, int maxBlockSize)
     toneBell_.prepare(sampleRate);
     transport_.prepare(sampleRate, 0x7a9e5u);
     limiter_.prepare(sampleRate);
+    // the wet's 20 Hz high-pass (Butterworth; Simper's SVF, EraTexture's: steady at a corner this low, where a
+    // direct-form biquad isn't)
+    for (auto& f : subHp_) f.set(20.0f, 0.70710678f, sampleRate);
     reset();
 }
 
@@ -325,6 +328,7 @@ IV_SIZE_OPT void Engine::reset()
     toneBell_.snap();
     transport_.reset(transportOn_); // (applySpace(true) above set it)
     limiter_.reset();
+    for (auto& f : subHp_) f.reset();
     texture_.reset();
     hissLp_[0] = hissLp_[1] = 0.0f;
     noiseSeed_ = 0xA11CEu;
@@ -1232,6 +1236,7 @@ IV_LEAN_PROCESS void Engine::process(const float* inL, const float* inR, float* 
         const int n = (numSamples - start) < kChunk ? (numSamples - start) : kChunk;
         handleEdges(start, start + n);
         controlTick(n);
+        limiter_.control(); // the leveler's gain for this chunk
         prof::mark(prof::kControl);
         // The twin's input side runs only while there is a twin (overnight review, 26 Oct 2026). The bits
         // are the same: without a twin its input is shut (twinIn_ 0: only a freeze opens it, and that
@@ -1464,12 +1469,14 @@ IV_LEAN_PROCESS void Engine::process(const float* inL, const float* inR, float* 
 #else
             float wl = wetL_[i], wr = wetR_[i];
 #endif
+            wl = subHp_[0].hp(wl); // the sub-rumble's 20 Hz high-pass (v1.0.83, ADR 0061)
+            wr = subHp_[1].hp(wr);
             tilt_.process(wl, wr);
 #ifndef IV_FIXED_VOICINGS
             if (!toneBellOff_)
 #endif
                 toneBell_.process(wl, wr); // TONE's resonant tilt (v1.0.44)
-            limiter_.process(wl, wr);
+            limiter_.process(wl, wr); // the slow leveler, then the look-ahead limiter (v1.0.83, ADR 0061)
             dryNow_ += dryStep_;
             wetNow_ += wetStep_;
             outL[start + i] = dryNow_ * inL[start + i] + wetNow_ * wl;

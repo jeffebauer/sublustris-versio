@@ -527,10 +527,13 @@ void notAliasing()
     // own with v1.0.63 (9.1); the third clause allows 10 dB again, as it did then. The band below 5 kHz is still under -15.
     // v1.0.75 (ADR 0051, the owner's pick D on renders/wear_ceiling): 0.75 drives the tape 11.3 dB on its own taper: -18.7 dB
     // here, -25.5 at 96 kHz, a 6.8 dB gap. The limits stay as v1.0.70 left them; this reading is inside them.
+    // v1.0.83 (ADR 0061: the loop clip 6 dB higher, the saturation's residual losing its mean at 40 Hz, a look-ahead
+    // limiter at 0 dBFS): -19.2 dB here (0.5 dB cleaner), -30.2 at 96 kHz (4.7 dB cleaner: the open tank folds less
+    // there), so the gap reads 11.0 dB though neither rate folds more. The third clause allows 12 dB.
     char msg[240];
     std::snprintf(msg, sizeof msg, "hot 7 kHz tone at ERA 0.75: energy below 5 kHz %.1f dB re total at 48 kHz, %.1f at 96 kHz (< -32 with the "
-                                   "24 kHz tank, or aliasing adds < 2 dB, or the band under -15 with aliasing adding < 10 dB, v1.0.70)", at48, at96);
-    check(at48 < -32.0 || at48 - at96 < 2.0 || (at48 < -15.0 && at48 - at96 < 10.0), msg);
+                                   "24 kHz tank, or aliasing adds < 2 dB, or the band under -15 with aliasing adding < 12 dB, v1.0.83)", at48, at96);
+    check(at48 < -32.0 || at48 - at96 < 2.0 || (at48 < -15.0 && at48 - at96 < 12.0), msg);
 }
 
 // v1.0.49 (renders/wear_grit D): the grit (the grain; the BBD's clock too until v1.0.64) is silent below kWearGritStart

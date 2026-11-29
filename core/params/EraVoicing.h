@@ -39,7 +39,7 @@ constexpr float kDriftMaxSeconds = 0.07f;
 // ---- Soft saturation, always on in the loop (SPEC §4.6) -------------------
 // Linear below kSatKnee × kSatCeiling, then a smooth curve to ±kSatCeiling
 // (internal full scale 1). Era.h softClip.
-constexpr float kSatCeiling = 1.2f;
+constexpr float kSatCeiling = 0x1.3278eap+1f; // 2.394315: 1.2 until v1.0.83, now 6 dB higher (dbGain(6) in float, as renders/headroom's D rendered it; ADR 0061)
 constexpr float kSatKnee    = 0.7f; // a held tail's peaks (crest ~4-5) stay under it; only a hot tank saturates
 
 // ---- ERA (P4): one wear amount (v1.0.42, the owner's pick C on renders/era_rethink) --------------
