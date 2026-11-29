@@ -8,9 +8,6 @@
 #include <cmath>
 #include <cstddef>
 #include <cstring>
-#ifndef IV_FIXED_VOICINGS
-#include <cstdio> // setHeadroomPrototype's probe
-#endif
 
 
 namespace iv {
@@ -250,9 +247,9 @@ IV_SIZE_OPT void Engine::prepare(float sampleRate, int maxBlockSize)
     toneBell_.prepare(sampleRate);
     transport_.prepare(sampleRate, 0x7a9e5u);
     limiter_.prepare(sampleRate);
-#if defined(IV_FIXED_VOICINGS) && defined(IV_SUB_RUMBLE_FIX) && (IV_SUB_RUMBLE_FIX & 2)
-    for (auto& f : subHp_) f.set(20.0f, 0.70710678f, sampleRate); // the firmware's C candidate (sizing)
-#endif
+    // the wet's 20 Hz high-pass (Butterworth; Simper's SVF, EraTexture's: steady at a corner this low, where a
+    // direct-form biquad isn't)
+    for (auto& f : subHp_) f.set(20.0f, 0.70710678f, sampleRate);
     reset();
 }
 
@@ -331,9 +328,7 @@ IV_SIZE_OPT void Engine::reset()
     toneBell_.snap();
     transport_.reset(transportOn_); // (applySpace(true) above set it)
     limiter_.reset();
-#if defined(IV_FIXED_VOICINGS) && defined(IV_SUB_RUMBLE_FIX) && (IV_SUB_RUMBLE_FIX & 2)
     for (auto& f : subHp_) f.reset();
-#endif
     texture_.reset();
     hissLp_[0] = hissLp_[1] = 0.0f;
     noiseSeed_ = 0xA11CEu;
@@ -838,9 +833,6 @@ IV_SIZE_OPT void Engine::applySpace(bool snap, int n, bool snapInput) // once pe
     dsp::EraMix loopEra;
     loopEra.even = voicing::kNeveEven;
     loopEra.even *= keep * (1.0f - gw);
-#ifndef IV_FIXED_VOICINGS
-    if (subRumble_ == 9) loopEra.even = 0.0f; // setSubRumblePrototype's diagnostic
-#endif
     const dsp::DriftAmounts drift = map::driftAmounts(smoothed(ParamId::Drift));
     // MOTION's left side: the tape transport on the wet (v1.0.46); off it, the transport glides out and rests.
     transportOn_ = smoothed(ParamId::Drift) < voicing::kDriftDeadLo;
@@ -994,52 +986,6 @@ IV_SIZE_OPT bool Engine::eraChanged(int which, const dsp::EraMix& m)
 }
 
 #ifndef IV_FIXED_VOICINGS
-void Engine::setHeadroomPrototype(int mode, int look, float attackShare, float releaseSeconds, float stageDb, float clipDb,
-                                  bool probe)
-{
-    headroom_ = mode;
-    hrProbe_ = probe;
-    dsp::LoopClipPrototype::probe = probe;
-    stageGain_ = (mode & 2) ? dsp::dbGain(stageDb) : 1.0f;
-    dsp::LoopClipPrototype::ceiling = (mode & 32) ? 1.0e9f : ((mode & 4) ? voicing::kSatCeiling * dsp::dbGain(clipDb) : voicing::kSatCeiling);
-    smoothLimiter_.prepare(sampleRate_, look, attackShare, releaseSeconds, voicing::kLimitCeiling);
-}
-
-void Engine::setHeadroomLeveler(float thresholdDb, float ratio, float meanSeconds, float attackSeconds, float releaseSeconds,
-                                float ceilingDb)
-{
-    leveler_.prepare(sampleRate_, thresholdDb, ratio, meanSeconds, attackSeconds, releaseSeconds);
-    hrCeiling_ = (headroom_ & 8) ? voicing::kLimitCeiling * dsp::dbGain(ceilingDb) : voicing::kLimitCeiling;
-    limiterHi_.prepareCeiling(sampleRate_, hrCeiling_);
-    if (headroom_ & 1)
-        smoothLimiter_.setCeiling(hrCeiling_);
-}
-
-void Engine::printHeadroomProbe() const
-{
-    const double n = hrN_ > 0.0 ? hrN_ : 1.0, c = dsp::LoopClipPrototype::calls > 0.0 ? dsp::LoopClipPrototype::calls : 1.0;
-    std::fprintf(stderr, "PROBE wet_peak %.2f dBFS over_ceiling %.2f%% limiting %.2f%% red %.2f%% min_gain %.2f dB | "
-                 "loop over_knee %.4f%% loop_peak/knee %.2f dB | mean decayGain %.2f dB lift %.2f dB eraMakeup %.2f dB\n",
-                 20.0 * std::log10(hrPeak_ + 1e-12), 100.0 * hrOver_ / n, 100.0 * hrLimiting_ / n, 100.0 * hrRed_ / n,
-                 20.0 * std::log10(hrMinGain_), 100.0 * dsp::LoopClipPrototype::over / c,
-                 20.0 * std::log10(dsp::LoopClipPrototype::peak / (voicing::kSatKnee * dsp::LoopClipPrototype::ceiling) + 1e-12),
-                 20.0 * std::log10(hrDecayGain_ / (hrChunks_ > 0 ? hrChunks_ : 1) + 1e-12),
-                 20.0 * std::log10(hrLift_ / (hrChunks_ > 0 ? hrChunks_ : 1) + 1e-12),
-                 20.0 * std::log10(hrEraMk_ / (hrChunks_ > 0 ? hrChunks_ : 1) + 1e-12));
-}
-
-void Engine::setSubRumblePrototype(int mode, float evenHz, float hpHz)
-{
-    subRumble_ = mode;
-    dsp::LoopEraPrototype::evenHz = (mode == 1 || mode == 3 || mode == 5) ? evenHz : 5.0f; // 5: the corner alone
-    dsp::LoopEraPrototype::residual = mode == 1 || mode == 3;
-    eraSentOk_ = 0; // the tanks take the even term's corner afresh
-    for (auto& f : subHp_) { // Simper's SVF (EraTexture's): steady at a corner this low, where a direct-form biquad isn't
-        f.set(hpHz, 0.70710678f, sampleRate_);
-        f.reset();
-    }
-}
-
 // PROTOTYPE (setDiffuserIndependent): lengths of their own for the right side, each shorter
 // than the 1.071x copy the buffers were sized for, mutually prime in samples at 48 kHz.
 void Engine::setDiffuserIndependent(bool on)
@@ -1290,18 +1236,7 @@ IV_LEAN_PROCESS void Engine::process(const float* inL, const float* inR, float* 
         const int n = (numSamples - start) < kChunk ? (numSamples - start) : kChunk;
         handleEdges(start, start + n);
         controlTick(n);
-#if defined(IV_FIXED_VOICINGS) && defined(IV_HEADROOM_FIX) && (IV_HEADROOM_FIX & 2)
-        limiter_.control(); // renders/headroom's D: the leveler's gain for this chunk
-#endif
-#ifndef IV_FIXED_VOICINGS
-        if (headroom_ & 2) leveler_.control();
-        if (hrProbe_) {
-            hrChunks_ += 1.0;
-            hrDecayGain_ += decayGain_;
-            hrLift_ += wetLift_;
-            hrEraMk_ += eraMakeup_;
-        }
-#endif
+        limiter_.control(); // the leveler's gain for this chunk
         prof::mark(prof::kControl);
         // The twin's input side runs only while there is a twin (overnight review, 26 Oct 2026). The bits
         // are the same: without a twin its input is shut (twinIn_ 0: only a freeze opens it, and that
@@ -1534,41 +1469,14 @@ IV_LEAN_PROCESS void Engine::process(const float* inL, const float* inR, float* 
 #else
             float wl = wetL_[i], wr = wetR_[i];
 #endif
-#ifndef IV_FIXED_VOICINGS
-            if (subRumble_ == 2 || subRumble_ == 3) { // setSubRumblePrototype's C
-                wl = subHp_[0].hp(wl);
-                wr = subHp_[1].hp(wr);
-            }
-#elif defined(IV_SUB_RUMBLE_FIX) && (IV_SUB_RUMBLE_FIX & 2)
-            wl = subHp_[0].hp(wl);
+            wl = subHp_[0].hp(wl); // the sub-rumble's 20 Hz high-pass (v1.0.83, ADR 0061)
             wr = subHp_[1].hp(wr);
-#endif
             tilt_.process(wl, wr);
 #ifndef IV_FIXED_VOICINGS
             if (!toneBellOff_)
 #endif
                 toneBell_.process(wl, wr); // TONE's resonant tilt (v1.0.44)
-#ifndef IV_FIXED_VOICINGS
-            if (headroom_ != 0 || hrProbe_) { // setHeadroomPrototype
-                if (headroom_ & 2) leveler_.process(wl, wr);
-                const float pk = std::fmax(std::fabs(wl), std::fabs(wr));
-                if (headroom_ & 16) {
-                } else if (headroom_ & 1) smoothLimiter_.process(wl, wr);
-                else if (headroom_ & 8) limiterHi_.process(wl, wr);
-                else limiter_.process(wl, wr);
-                if (hrProbe_) {
-                    const float gl = (headroom_ & 16) ? 1.0f : ((headroom_ & 1) ? smoothLimiter_.gain() : ((headroom_ & 8) ? limiterHi_.gain() : limiter_.gain()));
-                    const float g = gl * ((headroom_ & 2) ? leveler_.gain() : 1.0f); // the LEDs' red reads the limiter's alone
-                    hrN_ += 1.0;
-                    if (pk > hrCeiling_) hrOver_ += 1.0;
-                    if (g < 0.9999f) hrLimiting_ += 1.0;
-                    if (gl <= 0.94406f) hrRed_ += 1.0; // the output LEDs' red: 0.5 dB of the limiter's gain reduction
-                    if (pk > hrPeak_) hrPeak_ = pk;
-                    if (g < hrMinGain_) hrMinGain_ = g;
-                }
-            } else
-#endif
-            limiter_.process(wl, wr); // (the firmware's D: the slow leveler first, dsp::Limiter)
+            limiter_.process(wl, wr); // the slow leveler, then the look-ahead limiter (v1.0.83, ADR 0061)
             dryNow_ += dryStep_;
             wetNow_ += wetStep_;
             outL[start + i] = dryNow_ * inL[start + i] + wetNow_ * wl;

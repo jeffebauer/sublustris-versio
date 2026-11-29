@@ -1,7 +1,7 @@
 // M7: endless under the playing and the output stage (SPEC §4.9, §4.10, §7 M7; ADR 0008 amendment v1.0.61).
 // Endless follows the playing: played, it sits where DECAY 0.80 does, quiet or hot, in every SPACE, without
 // darkening, the radio's band as at 0.80; stopped, it holds (the duck, ADR 0014, is gone since v1.0.61);
-// the soft limiter keeps the wet under −1 dBFS and reports its gain; MIX 0
+// the output limiter keeps the wet under its ceiling (0 dBFS since v1.0.83) and reports its gain; MIX 0
 // stays a clean passthrough. Then the integration sweep: random settings of
 // every control with freezes, paints and SPACE / ATTACK flips: finite,
 // bounded, click-free.

@@ -40,6 +40,7 @@ The M0 release figure is the platform's floor before any DSP: libDaisy, the HAL,
 | M7 (DARKEN, limiter) | 85,076 (64 %) | 86,008 | 82,356 |
 | Knob-jitter readout (26 Oct 2026) | 112,484 (86 %) | 123,684 | 83,420 |
 | v1.0.37: ITCM, SDRAM 3/3, twin stop, SIZE hysteresis (26 Oct 2026) | 112,412 (86 %) | 123,756 | 83,420 |
+| v1.0.83: the sub-rumble fix and the headroom pick D, ADR 0061 (29 Nov 2026) | 112,380 (86 %; 260 B left of 112,640) | 127,032 | 83,556 |
 
 Memory at M5: `gLarge` 16 MB in SDRAM (FDN lines and in-loop allpasses, the PLATE, swell, REVERSE segments, predelay), `gFast` 100.6 KB of DTCM's 128 KB (the companion plate and the input diffusers), the Engine object in AXI SRAM. M3 decides whether the PLATE moves from SDRAM to AXI SRAM (SPEC §5.2).
 
@@ -59,7 +60,8 @@ All in `firmware/` (no changes inside `libs/libDaisy`):
 - **`-ffp-contract=off`**: no fused multiply-add. On the M7, GCC's `vfma` serialises every multiply-add (~9 cycles each, Resilio's M3 bench); separate `vmul` + `vadd` pipeline.
 - **`HAL_OS` (`firmware/Makefile`, default 1; release and profile):** STM32 HAL's set-up files built here for size (`-Os`, with libDaisy's own defines), ahead of `libdaisy.a`, whose `-O3` copies then stay out of the link. About 5.2 KB off release, 4.5 KB off profile. No audio runs in them: boot, clocks, GPIO, ADC / SAI / I2C / TIM set-up, DMA set-up and the DMA interrupt. `HAL_OS=0` builds without it (`-nohalos` in the file name).
 - **`IV_RI` (`core/dsp/SizeOpt.h`):** a member's non-zero initialiser, left out of the release firmware where `prepare()` / `reset()` sets the same value before the first `process()` (-360 B). Proved by comparing the whole prepared Engine's bytes with and without. Desktop hosts and the profile build, whose micro-tests build their own Fdns and Swells, keep them.
-- **`IV_PARAM_NO_TEXT` (`core/params/ParamSpec.h`, firmware/Makefile):** the one ParamSpec table without the keys, labels and choices the module never reads (24 B a row and 184 B of strings: −432 B; 29 Nov 2026, renders/headroom's D).
+- **`IV_PARAM_NO_TEXT` (`core/params/ParamSpec.h`, firmware/Makefile):** the one ParamSpec table without the keys, labels and choices the module never reads (24 B a row and 184 B of strings: −432 B; 29 Nov 2026, v1.0.83).
+- **The output limiter (`core/dsp/Output.h`, v1.0.83, ADR 0061):** one out-of-line `-Os` copy of `Limiter::process` with the slow leveler inside it (the leveler's `powf`, already linked, once a chunk), its coefficients as the desktop's 48 kHz floats in hex (the same bits), the look-ahead's rings left to the zeroed Engine (no zeroing in `reset()`). The release `.bin` is byte-identical to `proto/headroom-fit`'s fitted build.
 - **`IV_MORPH_COLD` (`core/dsp/SizeOpt.h`):** the SPACE morph's once-a-change code stays in flash, out of ITCM (the link script's `.flash_text`).
 - Rejected in Resilio and not used here: `-flto` (a few hundred bytes larger on this few translation units).
 

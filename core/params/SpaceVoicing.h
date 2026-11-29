@@ -374,10 +374,14 @@ constexpr float kToneDarkHighDb   = -9.0f;
 constexpr float kToneBrightLowDb  = -4.0f; // TONE fully CW
 constexpr float kToneBrightHighDb = 6.0f;
 
-// ---- Output soft limiter (SPEC §4.10): the wet only, before MIX ------------
-constexpr float kLimitCeiling        = 0.891f; // −1 dBFS
+// ---- Output limiter (SPEC §4.10): the wet only, before MIX (v1.0.83, ADR 0061) ------------
+// A slow leveler, then a look-ahead peak limiter (Output.h Leveler, Limiter): the owner's pick D on renders/headroom.
+constexpr float kLimitCeiling        = 0x1.ffdb18p-1f; // 0.999718428: 0 dBFS (-1 dBFS 0.891 + 1 dB, in float, as renders/headroom rendered it; the output trim leaves -1.17 dB at the jack). Was 0.891 until v1.0.83
 constexpr float kLimitReleaseSeconds = 0.2f;
-constexpr float kLimitCeilingHeadroom = 0x1.ffdb18p-1f; // renders/headroom's C / D: 0.999718428, kLimitCeiling + 1 dB as the desktop rendered it (0 dBFS; the output trim leaves -1.17 dB at the jack)
+constexpr int   kLimitLookSamples    = 64;   // the wet comes out 1.3 ms late at 48 kHz, so the gain is down before a peak
+constexpr float kLevelThresholdDb    = -12.0f; // the leveler: the wet's mean square above it comes down 3:1
+constexpr float kLevelMeanSeconds    = 0.3f;   // its mean square's window, and the gain's glide down
+constexpr float kLevelReleaseSeconds = 2.0f;   // the gain's glide back up
 
 // Predelay memory: SIZE's (Massive) + TIME's (NORMAL), SPEC §5.2.
 constexpr float kPredelayMaxSeconds = 0.75f;

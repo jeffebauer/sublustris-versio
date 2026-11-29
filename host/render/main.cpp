@@ -171,6 +171,8 @@ bool buildEngine(iv::Engine& engine, float sampleRate, int block, const std::str
         std::fprintf(stderr, "iv_render: IV_CANYON_WET_DB / _ENDLESS_DB ignored: CANYON's wet is -1.7 dB finite, -0.45 dB endless (C) since v1.0.81\n");
     if (std::getenv("IV_SHIMMER_CANYON_DB"))
         std::fprintf(stderr, "iv_render: IV_SHIMMER_CANYON_DB ignored: not picked (SHIMMER's octave share is equal across the SPACEs); CANYON's whole wet came down instead (v1.0.81)\n");
+    if (std::getenv("IV_SUB_RUMBLE") || std::getenv("IV_HEADROOM"))
+        std::fprintf(stderr, "iv_render: IV_SUB_RUMBLE / IV_HEADROOM ignored: their picks D are as built since v1.0.83 (ADR 0061)\n");
     engine.prepare(sampleRate, block);
 #ifndef IV_FIXED_VOICINGS // the prototype hooks (a build with the firmware's defines renders the firmware's maths)
     if (const char* hd = std::getenv("IV_HALL_DIFFUSION")) engine.setHallInLoopDiffusion(float(std::atof(hd)));
@@ -189,29 +191,6 @@ bool buildEngine(iv::Engine& engine, float sampleRate, int block, const std::str
     if (const char* sh = std::getenv("IV_SIZE_HYST")) engine.setSizeHysteresis(float(std::atof(sh))); // overnight review, arch F1
     if (const char* hp = std::getenv("IV_HALFRATE_PRIME")) engine.setHalfRatePrime(std::atoi(hp) != 0); // overnight review, arch F2
     if (const char* rr = std::getenv("IV_RADIO_RETURN")) engine.setRadioReturnPrototype(std::atoi(rr)); // renders/radio_return
-    if (const char* sr = std::getenv("IV_SUB_RUMBLE")) { // renders/sub_rumble
-        const char* eh = std::getenv("IV_SUB_EVEN_HZ");
-        const char* hh = std::getenv("IV_SUB_HP_HZ");
-        const float evenHz = eh ? float(std::atof(eh)) : 40.0f, hpHz = hh ? float(std::atof(hh)) : 20.0f;
-        engine.setSubRumblePrototype(std::atoi(sr), evenHz, hpHz);
-        std::fprintf(stderr, "iv_render: IV_SUB_RUMBLE=%d (even term's mean %.1f Hz, wet high-pass %.1f Hz)\n", std::atoi(sr),
-                     double((std::atoi(sr) == 1 || std::atoi(sr) == 3 || std::atoi(sr) == 5) ? evenHz : 5.0f), double(hpHz));
-    }
-    if (const char* hr = std::getenv("IV_HEADROOM")) { // renders/headroom
-        auto num = [](const char* k, float d) { const char* v = std::getenv(k); return v ? float(std::atof(v)) : d; };
-        const int mode = std::atoi(hr), look = int(num("IV_HR_LOOK", 64.0f));
-        const float att = num("IV_HR_ATT", 0.2f), rel = num("IV_HR_REL", 0.2f), stage = num("IV_HR_STAGE", 0.0f),
-                    clip = num("IV_HR_CLIP", 0.0f);
-        const bool probe = std::getenv("IV_HR_PROBE") != nullptr;
-        engine.setHeadroomPrototype(mode, look, att, rel, stage, clip, probe);
-        const float lt = num("IV_HR_LVL_DB", -16.0f), lr = num("IV_HR_RATIO", 3.0f), lm = num("IV_HR_LVL_MEAN", 0.3f),
-                    la = num("IV_HR_LVL_ATT", 0.3f), lrel = num("IV_HR_LVL_REL", 2.0f), ceil = num("IV_HR_CEIL", 1.0f);
-        engine.setHeadroomLeveler(lt, lr, lm, la, lrel, ceil);
-        std::fprintf(stderr, "iv_render: IV_HEADROOM leveler %.1f dBFS %.1f:1 (mean %.2f s, attack %.2f s, release %.2f s), ceiling %+.1f dB\n",
-                     double(lt), double(lr), double(lm), double(la), double(lrel), double(ceil));
-        std::fprintf(stderr, "iv_render: IV_HEADROOM=%d (look %d, attack %.2f of it, release %.2f s, stage %.1f dB, clip %+.1f dB%s)\n",
-                     mode, look, double(att), double(rel), double(stage), double(clip), probe ? ", probe" : "");
-    }
     if (const char* ts = std::getenv("IV_TWIN_STOP_FAST")) engine.setTwinStopFast(std::atoi(ts) != 0); // overnight review, lit-plate 6
     // The overnight review's CPU options (26 Oct 2026), each re-preparing the Engine so the layout is
     // made for it; stderr confirms what was built (a count set after prepare() once mislabelled a page).
@@ -447,9 +426,6 @@ int runRender(const std::string& inPath, const std::string& outPath, int block, 
     }
 
     Audio out = renderWithAutomation(engine, in, block, automPtr);
-#ifndef IV_FIXED_VOICINGS
-    if (std::getenv("IV_HR_PROBE")) engine.printHeadroomProbe();
-#endif
     if (!iv::wav::write(outPath, out, error)) { std::fprintf(stderr, "write: %s\n", error.c_str()); return 1; }
     std::printf("rendered %zu frames @ %d Hz -> %s\n", out.frames(), in.sampleRate, outPath.c_str());
 
