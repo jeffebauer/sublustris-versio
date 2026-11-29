@@ -1,12 +1,12 @@
 # Owner tasks
 
-**Last updated:** 30 Nov 2026: tidied (finished and outdated items moved to `docs/tasks-done-archive.md`); your next step is the two CPU laps at the rack, v1.0.83 then v1.0.84.
+**Last updated:** 30 Nov 2026: v1.0.83 lapped clean (worst 97.1 %, 2-3 points over v1.0.82); your next step is v1.0.84's lap at the rack.
 **Plugin installed:** `4140997` on `main` (v1.0.68, Sublustris Versio), 3 Nov 2026; AU check passed. No later plugin installed: the betas' sound (v1.0.76 to v1.0.84) isn't in Ableton yet.
 
 ## To do
 
 ### At the rack
-- [ ] **CPU laps, v1.0.83 then v1.0.84** (rack power, never with USB): flash each profile build and run the lap. v1.0.83: `dist/lap-v1.0.83-1e0a143/sublustris_versio_profile.bin` (127,032 B). v1.0.84: `dist/lap-v1.0.84-6f3376e/sublustris_versio_profile.bin` (127,304 B; HALL up front and bass C2, not merged into the beta yet). Each folder's `sublustris_versio.bin` is the release build for listening.
+- [ ] **CPU lap, v1.0.84** (rack power, never with USB): flash `dist/lap-v1.0.84-6f3376e/sublustris_versio_profile.bin` (127,304 B; HALL up front and bass C2, not merged into the beta yet) and let it run two laps. Its `sublustris_versio.bin` is the release build for listening.
 - [ ] **Listen on the final build** (rack power; the release `.bin` of whichever build goes into the beta):
   - **CANYON's long tails** (bass C2): warm, without the sub-bass piling up.
   - **Playing hot** (v1.0.83's limiter and leveler): any crackle or squash left? Red output LEDs now mean the leveler or limiter is working.
@@ -80,6 +80,7 @@
 - **Shimmer inside the reverb** (after v1.0): re-shifting each trip collapsed the tail, and a stronger blend grew held chords. It needs the energy compensation from the 2026 DAFx shimmer paper (Dal Santo et al., DAFx26 §4.1: a DC blocker and an adaptive gain after each in-loop shifter; ~10-19 % CPU per shifter).
 
 ## Done
+- [x] **v1.0.83's CPU lap** (30 Nov 2026, `docs/research/m3-v1083-lap.log`, two laps of the 19-line set): 0 late blocks, worst 97.1 % then 96.7 % (PLATE -> CANYON SHIMMER, CANYON -> PLATE -> CANYON). Every line is 2-3 points higher than v1.0.82's (the estimate was +0.8). The 47-line set (FREEZE just after a SPACE flip, v1.0.82's worst at 97.7 %) wasn't in this build.
 - [x] **Trash emptied** (done some time before 30 Nov 2026; you confirmed 30 Nov): the November clean-ups and the memory backup.
 - [x] **v1.0.84 built** (30 Nov 2026): your picks HALL up front (P, E eased on long tails, `renders/hall_front` and `renders/hall_front_ease`) and bass C2 (`renders/bass_fix`, all 7 cards) ported together on `claude/port-hall-bass` `6f3376e` (ADR 0062). Both render as you heard them (SAME 60/60); release 112,628 B; energy, 5-minute holds, freezes, clicks and mono fold checked. Its lap build: `dist/lap-v1.0.84-6f3376e/`.
 - [x] **The listening material's piano is a real Steinway** (29 Nov 2026, your OK): VCSL's Steinway B (CC0), as the site demos use; merged into main.
