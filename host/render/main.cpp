@@ -204,6 +204,26 @@ bool buildEngine(iv::Engine& engine, float sampleRate, int block, const std::str
     if (const char* hp = std::getenv("IV_HALFRATE_PRIME")) engine.setHalfRatePrime(std::atoi(hp) != 0); // overnight review, arch F2
     if (const char* rr = std::getenv("IV_RADIO_RETURN")) engine.setRadioReturnPrototype(std::atoi(rr)); // renders/radio_return
     if (const char* ts = std::getenv("IV_TWIN_STOP_FAST")) engine.setTwinStopFast(std::atoi(ts) != 0); // overnight review, lit-plate 6
+    if (const char* bd = std::getenv("IV_BASS_DIAG")) { // docs/research/bass-buildup-2026-11-29.md: parts off, a bit each
+        engine.setBassDiagPrototype(unsigned(std::strtoul(bd, nullptr, 0)));
+        std::fprintf(stderr, "iv_render: IV_BASS_DIAG: 0x%x off (1 x², 2 clip, 4 bell, 8 tilt, 16 leveler+limiter, 32 20 Hz HP, 64 lift, 128 flat loss)\n",
+                     unsigned(std::strtoul(bd, nullptr, 0)));
+    }
+    if (const char* bf = std::getenv("IV_BASS_FIX")) { // renders/bass_fix: "bits[,hz[,tRef[,power]]]"
+        int bits = 0;
+        float hz = 150.0f, tRef = 3.0f, pw = 1.0f;
+        std::string spec(bf); // ':' as well as ',' between the fields (energy_check.py splits its hooks on commas)
+        for (char& c : spec) if (c == ':') c = ',';
+        std::sscanf(spec.c_str(), "%d,%f,%f,%f", &bits, &hz, &tRef, &pw);
+        engine.setBassFixPrototype(bits, hz, tRef, pw);
+        std::fprintf(stderr, "iv_render: IV_BASS_FIX=%s : %s%s%s (corner %.0f Hz; C from %.2f s of T60, power %.2f)\n", bf,
+                     bits & 1 ? "B1 the mean's corner " : "", bits & 2 ? "B2 the x² high-passed " : "",
+                     bits & 4 ? "C the x² scaled by T60 " : "", double(hz), double(tRef), double(pw));
+    }
+    if (const char* sc = std::getenv("IV_BASS_SATC")) { // the same note: the loop clip's ceiling (v1.0.82's was 1.2)
+        iv::dsp::gSatCeilingDiag = float(std::atof(sc));
+        std::fprintf(stderr, "iv_render: IV_BASS_SATC: the loop's soft-clip ceiling %.3f\n", double(iv::dsp::gSatCeilingDiag));
+    }
     // The overnight review's CPU options (26 Oct 2026), each re-preparing the Engine so the layout is
     // made for it; stderr confirms what was built (a count set after prepare() once mislabelled a page).
     if (const char* ld = std::getenv("IV_LOW_DECIMATE")) {

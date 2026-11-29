@@ -627,7 +627,11 @@ IV_SIZE_OPT void Engine::applySpace(bool snap, int n, bool snapInput) // once pe
                                               * (target > wearKey_ ? 1.0f / voicing::kCanyonWearAttackSeconds : 1.0f / voicing::kCanyonWearReleaseSeconds));
     }
     const float spaceRatio = massive ? map::massiveHighRatio(toneRatio, decayFin) : toneRatio;
+#ifndef IV_FIXED_VOICINGS
+    const float highRatio = (bassDiag_ & kBassDiagFlatLoss) ? 1.0f : spaceRatio + freezeMix_ * (1.0f - spaceRatio); // setBassDiagPrototype
+#else
     const float highRatio = spaceRatio + freezeMix_ * (1.0f - spaceRatio);
+#endif
     // Frozen: full weight (only the pad's own hold acts, there's no floor). Not frozen: DECAY's own
     // weight at once, not glided with freezeMix_: gliding it pulled a fed pad (above the floor) down
     // hard on unfreeze, "a pronounced immediate drop" and a too-steep decay (owner, freeze options).
@@ -873,6 +877,25 @@ IV_SIZE_OPT void Engine::applySpace(bool snap, int n, bool snapInput) // once pe
     dsp::EraMix loopEra;
     loopEra.even = voicing::kNeveEven;
     loopEra.even *= keep * (1.0f - gw);
+#ifndef IV_FIXED_VOICINGS
+    if (bassDiag_ & kBassDiagEven) loopEra.even = 0.0f; // setBassDiagPrototype
+    if (bassFixC_) { // setBassFixPrototype's C: past tRef of T60 the x² share falls as (tRef / T60)^power
+        const float r = decayRate(decayFin, size) / sizeT60, k = bassFixTRef_ * r;
+        if (k < 1.0f) loopEra.even *= std::pow(k, bassFixPow_);
+    }
+#elif defined(IV_BASS_FIX) && (IV_BASS_FIX & 4) // firmware sizing only: C (IV_BASS_FIX_TREF seconds, IV_BASS_FIX_POW 1 or 2)
+    {
+#ifndef IV_BASS_FIX_TREF
+#define IV_BASS_FIX_TREF 2.3f
+#endif
+        const float k = IV_BASS_FIX_TREF * (decayRate(decayFin, size) / sizeT60);
+#if defined(IV_BASS_FIX_POW) && IV_BASS_FIX_POW == 2
+        if (k < 1.0f) loopEra.even *= k * k;
+#else
+        if (k < 1.0f) loopEra.even *= k;
+#endif
+    }
+#endif
     const dsp::DriftAmounts drift = map::driftAmounts(smoothed(ParamId::Drift));
     // MOTION's left side: the tape transport on the wet (v1.0.46); off it, the transport glides out and rests.
     transportOn_ = smoothed(ParamId::Drift) < voicing::kDriftDeadLo;
@@ -1509,14 +1532,22 @@ IV_LEAN_PROCESS void Engine::process(const float* inL, const float* inR, float* 
 #else
             float wl = wetL_[i], wr = wetR_[i];
 #endif
+#ifndef IV_FIXED_VOICINGS // setBassDiagPrototype: each part out on its bit (0: as built)
+            if (bassDiag_ & kBassDiagLift) { wl = wetL_[i]; wr = wetR_[i]; }
+            if (!(bassDiag_ & kBassDiagHp)) {
+                wl = subHp_[0].hp(wl);
+                wr = subHp_[1].hp(wr);
+            }
+            if (!(bassDiag_ & kBassDiagTilt)) tilt_.process(wl, wr);
+            if (!toneBellOff_) toneBell_.process(wl, wr);
+            if (!(bassDiag_ & kBassDiagLimit)) limiter_.process(wl, wr);
+#else
             wl = subHp_[0].hp(wl); // the sub-rumble's 20 Hz high-pass (v1.0.83, ADR 0061)
             wr = subHp_[1].hp(wr);
             tilt_.process(wl, wr);
-#ifndef IV_FIXED_VOICINGS
-            if (!toneBellOff_)
-#endif
-                toneBell_.process(wl, wr); // TONE's resonant tilt (v1.0.44)
+            toneBell_.process(wl, wr); // TONE's resonant tilt (v1.0.44)
             limiter_.process(wl, wr); // the slow leveler, then the look-ahead limiter (v1.0.83, ADR 0061)
+#endif
             dryNow_ += dryStep_;
             wetNow_ += wetStep_;
             outL[start + i] = dryNow_ * inL[start + i] + wetNow_ * wl;
