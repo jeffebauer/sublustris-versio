@@ -119,8 +119,7 @@ The page server runs on port 8766, serving main's `renders/` at http://192.168.1
 
 **`beta/player-feedback`, at `1e0a143`** (v1.0.83):
 - 100 % of 31.
-- Release 112,628 B.
-- Lap build in `dist/lap-v1.0.83-1e0a143/`.
+- Release 112,380 B and profile 127,032 B: the sizes of the files in `dist/lap-v1.0.83-1e0a143/`, the lap build.
 
 **`main`, at `2b91612`:** not re-run since `01d7752` (100 % of 24; release 111,828 B). There's no Core change since, only tools and docs.
 
