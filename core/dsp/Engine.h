@@ -204,6 +204,10 @@ public:
         hallTiltLowDb_ = tiltLowDb;
         hallTiltHighDb_ = tiltHighDb;
     }
+    // PROTOTYPE (renders/hall_front, proto/hall-front): HALL's onset (dsp::Fdn::setFrontPrototype: the early taps' gain law
+    // and places, the direct; both tanks, which share one layout) and the still lows' narrowing only below lowsHz (0: as
+    // built, all of the low tank; HALL only, fading out toward CANYON's width in a morph). Re-prepares.
+    void  setHallFrontPrototype(float tapLow, float fracScale, float direct, float lowsHz, float spreadL = 0.0f, float spreadR = 0.0f);
     int   lowDecimate() const { return lowDecimate_; }
     int   swellTaps() const { return swell_.tapCount(); }
     // Tests only (ADR 0054, test_space_morph_waits): what the SPACE morph did, by time. Kinds: 1 a new tank starts (the old rings on),
@@ -350,6 +354,7 @@ private:
     float             floorDbfs_ IV_RI(voicing::kFloorDbfs);                     // setFloorPrototype
     float             hallTailDb_ IV_RI(voicing::kHallTailDb);                  // setHallTailPrototype
     float             hallTiltLowDb_ IV_ZI, hallTiltHighDb_ IV_ZI;          // setHallTailPrototype (not built)
+    float             hfLowsA_ = 0.0f, hfLowsS_ = 0.0f; // setHallFrontPrototype: the side's one-pole (0: off) and its state
     float floorDbfs() const { return floorDbfs_; }
     float hallTailDb() const { return hallTailDb_; }
 #else

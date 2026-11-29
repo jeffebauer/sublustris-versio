@@ -187,6 +187,15 @@ bool buildEngine(iv::Engine& engine, float sampleRate, int block, const std::str
     if (std::getenv("IV_DECAY_RISE")) // renders/decay_swell: B is built in since v1.0.55
         std::fprintf(stderr, "iv_render: IV_DECAY_RISE ignored: DECAY's make-up rise is capped (B) since v1.0.55\n");
     if (const char* et = std::getenv("IV_FIT_EARLY_TAPS")) engine.setEarlyTapPrototype(std::atoi(et)); // fit_cpu's D (re-prepares)
+    if (const char* hf = std::getenv("IV_HALL_FRONT")) { // renders/hall_front: "low,frac,direct,lowsHz[,spreadLms,spreadRms]" (as built: -1,1,0,0; ":" works as ",")
+        float v[6] = {-1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f};
+        std::string hs(hf); // ":" also separates (tools/pages/energy_check.py's --hook splits on commas)
+        for (char& ch : hs) if (ch == ':') ch = ',';
+        std::sscanf(hs.c_str(), "%f,%f,%f,%f,%f,%f", &v[0], &v[1], &v[2], &v[3], &v[4], &v[5]);
+        engine.setHallFrontPrototype(v[0], v[1], v[2], v[3], 0.001f * v[4], 0.001f * v[5]);
+        std::fprintf(stderr, "iv_render: IV_HALL_FRONT=%s (HALL's early taps: low %g, places x%g; direct %g, spread %g / %g ms; "
+                     "lows narrowed below %g Hz)\n", hf, double(v[0]), double(v[1]), double(v[2]), double(v[4]), double(v[5]), double(v[3]));
+    }
     if (const char* ss = std::getenv("IV_SWELL_SEED")) engine.setSwellSeedPrototype(uint32_t(std::strtoul(ss, nullptr, 0))); // swell_seed
     if (const char* sh = std::getenv("IV_SIZE_HYST")) engine.setSizeHysteresis(float(std::atof(sh))); // overnight review, arch F1
     if (const char* hp = std::getenv("IV_HALFRATE_PRIME")) engine.setHalfRatePrime(std::atoi(hp) != 0); // overnight review, arch F2

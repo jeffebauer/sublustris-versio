@@ -210,6 +210,12 @@ IV_SIZE_OPT void Fdn::layoutEarly()
             (void)uniform(es);
             earlyFrac_[i][k] = (float(k) + (float(i) + 0.5f) / float(kN)) / float(earlyCount_);
             earlyGain_[i][k] = voicing::kEarlyTapLow + (1.0f - voicing::kEarlyTapLow) * earlyFrac_[i][k];
+#ifndef IV_FIXED_VOICINGS
+            if (earlyCount_ == voicing::kHallEarlyTaps && pTapLow_ >= 0.0f) { // setFrontPrototype: HALL's law and places
+                earlyGain_[i][k] = pTapLow_ + (1.0f - pTapLow_) * earlyFrac_[i][k];
+                earlyFrac_[i][k] *= pFrac_;
+            }
+#endif
             if (uniform(es) < 0.0f) earlyGain_[i][k] = -earlyGain_[i][k];
             if (k >= earlyCount_) earlyFrac_[i][k] = earlyGain_[i][k] = 0.0f;
         }
@@ -289,6 +295,9 @@ IV_MORPH_COLD void Fdn::setEarlyMorph(float canyonShare)
 {
     if (earlyCount_ != voicing::kHallEarlyTaps + voicing::kMassiveEarlyTaps) return;
     const float c = std::sqrt(1.0f - canyonShare), s = std::sqrt(canyonShare); // equal power: the taps don't agree
+#ifndef IV_FIXED_VOICINGS
+    pMorphKeep_ = c;
+#endif
     for (int i = 0; i < kN; ++i) {
         for (int k = 0; k < voicing::kHallEarlyTaps; ++k) earlyGain_[i][k] = c * earlyMorphGain_[0][i][k];
         for (int k = 0; k < voicing::kMassiveEarlyTaps; ++k) earlyGain_[i][voicing::kHallEarlyTaps + k] = s * earlyMorphGain_[1][i][k];
@@ -782,6 +791,13 @@ IV_LEAN_RUNBLOCK void Fdn::runBlock(const float* inL, const float* inR, float* o
 
     // The mix, sample by sample: the outputs, the governor (fed in sample order), the Hadamard.
     float in[kN][kControlBlock], ls[kControlBlock], rs[kControlBlock];
+#ifndef IV_FIXED_VOICINGS
+    float pdL[kControlBlock], pdR[kControlBlock]; // setFrontPrototype's direct: the input, each sample
+    const int pCount = earlyCount_;
+    const float pDirectG = pDirect_ * earlyNow_
+                           * (pCount == voicing::kHallEarlyTaps ? 1.0f
+                              : pCount == voicing::kHallEarlyTaps + voicing::kMassiveEarlyTaps ? pMorphKeep_ : 0.0f);
+#endif
     for (int s = 0; s < m; ++s) {
         float l = 0.0f, r = 0.0f;
         for (int i = 0; i < kN; ++i) {
@@ -799,6 +815,14 @@ IV_LEAN_RUNBLOCK void Fdn::runBlock(const float* inL, const float* inR, float* o
         const float c[kN] = {b0 + b4, b1 + b5, b2 + b6, b3 + b7, b0 - b4, b1 - b5, b2 - b6, b3 - b7};
         const float xl = inL[s] * inGain, xr = inR[s] * inGain;
         for (int i = 0; i < kN; ++i) in[i][s] = c[i] * kNorm + kInL[i] * xl + kInR[i] * xr;
+#ifndef IV_FIXED_VOICINGS
+        pdL[s] = xl;
+        pdR[s] = xr;
+        if (pSpreadSec_[0] > 0.0f) {
+            pRing_[0][(pRingPos_ + uint32_t(s)) & (kPRing - 1)] = xl;
+            pRing_[1][(pRingPos_ + uint32_t(s)) & (kPRing - 1)] = xr;
+        }
+#endif
     }
     for (int i = 0; i < kN; ++i)
         for (int s = 0; s < m; ++s) line_[i].write(in[i][s]);
@@ -909,9 +933,23 @@ IV_LEAN_RUNBLOCK void Fdn::runBlock(const float* inL, const float* inR, float* o
             l += earlyG * tapL;
             r += earlyG * tapR;
         }
+#ifndef IV_FIXED_VOICINGS
+        if (pDirectG != 0.0f && pSpreadSec_[0] > 0.0f) { // setFrontPrototype's spread: the inputs, each side at its own time
+            const auto dl = uint32_t(pSpreadSec_[0] * sampleRate_ + 0.5f), dr = uint32_t(pSpreadSec_[1] * sampleRate_ + 0.5f);
+            const uint32_t at = pRingPos_ + uint32_t(s);
+            l += pDirectG * pRing_[1][(at - dl) & (kPRing - 1)]; // R's input, dl ago
+            r += pDirectG * pRing_[0][(at - dr) & (kPRing - 1)]; // L's, dr ago
+        } else if (pDirectG != 0.0f) { // setFrontPrototype: each side hears the other side's input at once
+            l += pDirectG * pdR[s];
+            r += pDirectG * pdL[s];
+        }
+#endif
         outL[s] += outGain * l;
         outR[s] += outGain * r;
     }
+#ifndef IV_FIXED_VOICINGS
+    pRingPos_ += uint32_t(m);
+#endif
     if (xfSince_ >= 0) xfSince_ += m;
     prof::mark(prof::kTankOut);
 }

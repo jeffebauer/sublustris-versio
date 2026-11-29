@@ -156,6 +156,21 @@ public:
     void setStagger(int groups) { xfStagger_ = groups == 1 || groups == 2 || groups == 8 ? groups : 4; }
 #ifndef IV_FIXED_VOICINGS
     void poisonForTests() { absorbY_[0] = std::nanf(""); } // a NaN in one line's loss filter: Engine::poisonTankForTests
+    // PROTOTYPE (renders/hall_front, proto/hall-front; docs/research/hall-front-2026-11-29.md): HALL's onset, its layout of
+    // 2 early taps a line only (CANYON's 4 untouched). tapLow: a tap's gain at a line's start (as built
+    // voicing::kEarlyTapLow, 0.3: the later, the louder; 1: all equal), at the same early energy; fracScale: the taps'
+    // places x this (1 as built; 0.5: in the lines' first half); direct: the tank's input straight to the output, each side
+    // the other side's (PLATE's early tap, ADR 0050), at this gain (0: none). Before prepare() (it re-lays the taps).
+    // spreadL / spreadR (s, 0: none, at most pRingSeconds): the direct that long ago instead, out of a short ring of the
+    // input alone: each side's at its own time, so a centred source's first sound differs between the sides (wider).
+    void setFrontPrototype(float tapLow, float fracScale, float direct, float spreadL = 0.0f, float spreadR = 0.0f)
+    {
+        pTapLow_ = tapLow;
+        pFrac_ = fracScale;
+        pDirect_ = direct;
+        pSpreadSec_[0] = spreadL;
+        pSpreadSec_[1] = spreadR;
+    }
 #endif
     // The SPACE morph's reshape (HALL <-> CANYON, ADR 0054): spread, its crossfade runs in the four staggered groups of 0.3 s, 1.2 s
     // in all (a quarter of the lines reading twice, SIZE's shipped stagger), the in-loop diffusion joining or leaving line by line.
@@ -271,6 +286,14 @@ private:
     float     xfPlaceRate_ IV_ZI;     // spread: DECAY's rate at the flip's first group (< 0: not yet), for the one-trip correction
     unsigned  xfHoldLines_ IV_ZI;     // spread: bit i, line i is waiting for its fade: its allpasses as they are
     float     earlyMorphGain_[2][kN][kEarlyTaps] IV_ZI;
+#ifndef IV_FIXED_VOICINGS
+    float     pTapLow_ = -1.0f, pFrac_ = 1.0f, pDirect_ = 0.0f; // setFrontPrototype (pTapLow_ < 0: as built)
+    float     pSpreadSec_[2] = {0.0f, 0.0f}; // setFrontPrototype's spreadL / spreadR
+    static constexpr uint32_t kPRing = 1024; // the spread's input ring (21 ms at the tank's 48 kHz most)
+    float     pRing_[2][kPRing] = {};
+    uint32_t  pRingPos_ = 0;
+    float     pMorphKeep_ = 1.0f; // the direct's share in a HALL <-> CANYON morph (HALL's taps' share, setEarlyMorph)
+#endif
 };
 
 } // namespace iv::dsp

@@ -81,6 +81,15 @@ void Engine::setEarlyTapPrototype(int earlyTaps)
     prepare(sampleRate_, maxBlockSize_);
 }
 
+void Engine::setHallFrontPrototype(float tapLow, float fracScale, float direct, float lowsHz, float spreadL, float spreadR)
+{
+    fdn_.setFrontPrototype(tapLow, fracScale, direct, spreadL, spreadR);
+    lowFdn_.setFrontPrototype(tapLow, fracScale, direct, spreadL, spreadR);
+    prepare(sampleRate_, maxBlockSize_);
+    hfLowsA_ = lowsHz > 0.0f ? 1.0f - std::exp(-6.2831853f * lowsHz * float(lowDecimate_) / sampleRate_) : 0.0f;
+    hfLowsS_ = 0.0f;
+}
+
 void Engine::setSwellSeedPrototype(uint32_t seed)
 {
     fitSwellSeed_ = seed;
@@ -1552,6 +1561,17 @@ void Engine::processTwoTanks(int n)
             prev[0] = cur[0]; prev[1] = cur[1];
             cur[0] = own * lowOutL_[j] + other * lowOutR_[j];
             cur[1] = own * lowOutR_[j] + other * lowOutL_[j];
+#ifndef IV_FIXED_VOICINGS
+            if (hfLowsA_ > 0.0f) { // setHallFrontPrototype: the narrowing only below lowsHz (the side above it kept whole)
+                const float sd = 0.5f * (lowOutL_[j] - lowOutR_[j]);
+                hfLowsS_ += hfLowsA_ * (sd - hfLowsS_);
+                const float hallOwn = 0.5f * (1.0f + voicing::kHallLowsWidth), canyonOwn = 0.5f * (1.0f + voicing::kCanyonLowsWidth);
+                const float w = clamp01((canyonOwn - own) / (canyonOwn - hallOwn)); // 1 HALL, 0 CANYON
+                const float add = w * (1.0f - (own - other)) * (sd - hfLowsS_);
+                cur[0] += add;
+                cur[1] -= add;
+            }
+#endif
             ++j;
         }
         const float t = float(ph) / float(lowDecimate_);
