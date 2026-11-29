@@ -1,6 +1,6 @@
 # Owner tasks
 
-**Last updated:** 30 Nov 2026: v1.0.84 is in the beta (lapped clean, "EXCELLENT" at the rack); next with me: the release notes and the demos on it, then your OK on the notes.
+**Last updated:** 30 Nov 2026: the v1.0.84 notes are OK'd; the demos are being re-rendered on v1.0.84, then the beta waits on your OK to push and publish.
 **Plugin installed:** `4140997` on `main` (v1.0.68, Sublustris Versio), 3 Nov 2026; AU check passed. No later plugin installed: the betas' sound (v1.0.76 to v1.0.84) isn't in Ableton yet.
 
 ## To do
@@ -48,9 +48,9 @@
 - **The next full release** (your call, 28-29 Nov 2026: "publish it as a new main release", "Everything before publishing", and on the rumble, "Wait for the fix"). Where it stands:
   - **v1.0.83** (the sub-rumble fix and the headroom fix, your D picks; ADR 0061) is merged into `beta/player-feedback` (`1e0a143`, not pushed). Release 112,380 B, 100 % of 31 tests.
   - **v1.0.84** (HALL up front, eased on long tails, and bass C2, your picks; ADR 0062) is merged into the beta (`a5f5be1`, not pushed): lapped clean (worst 98.5 % on the 47 lines) and "EXCELLENT" at the rack. Release 112,628 B (12 B left).
-  - **Release docs** on `beta/player-feedback` `5da8c46`: the site changelog entry (crediting lfad; its date moves with the release), the manual's updates, and the read-me's what's-new block, a draft for your read. They need v1.0.83 and v1.0.84 added. The release notes also say that sets saved at DECAY 0.85-0.95 were endless and now open as long tails (your call, 6 Nov).
+  - **Release notes OK'd as written** (30 Nov 2026): the beta's GitHub notes `dist/v1.0.84-beta-notes.md` and the read-me's what's-new block `dist/v1.0.84-readme-notes.txt`; the site changelog entry is v1.0.84 on the beta (`0647623`, dated 30 Nov until the release). The sets-saved-at-DECAY-0.85-0.95 line is in all three.
   - **Site demos:** your picks on `renders/demos_v1082`: ship 01, 02, 05, 06, 07, 08, 09, 10 (10 at DECAY 4:30). They re-render on the final build, with two caption edits: 07 "while its lows stay full", 09 "soon narrows". 03 "Needs work: I don't hear the rim or kick": the page played the wet only; its mix at BLEND is in `renders/demos_v1082/audio/mix/` for your listen.
-  - **Next:** the release docs brought up to v1.0.84 and the demos re-rendered on it; then a beta with your OK on the notes, the players' notes, then merge PR 1 into main, `tools/make_release.sh --publish`, `site/src/data/release.json`.
+  - **Next:** the demos re-rendered on v1.0.84 (being rendered on `claude/v1084-demos`); then, with your OK, push the beta and publish `v1.0.84-beta.1`, the players' notes, then merge PR 1 into main, `tools/make_release.sh --publish`, `site/src/data/release.json`.
 - **[Issue 2](https://github.com/jeffebauer/sublustris-versio/issues/2)** (the SIZE blast, chriisu): they confirmed on 12 Nov it's gone on the v1.0.80 beta. Close it with a thank-you when the full release ships (your OK on the reply). Still rising on the desktop, unchanged by the fix: a steady low note into a short CANYON (about 12 dB) and a big PLATE shrink on a steady 70 Hz (up to 13.7 dB).
 - **Endless PLATE drains under constant SIZE moves** (found 29 Nov, v1.0.82 the same): a minute of steady SIZE moves drains the tail about 48 dB. Harmless, but a fix belongs in PLATE's SIZE crossfade, as its own task.
 - **The output LEDs' scale** (your note, 29 Nov: endless CANYON's output LEDs sit in yellow while the inputs are green): yellow starts at −12 dBFS and amber at −6, so the LEDs could move up 6 dB without touching the sound. A question for you, once the release is out.
