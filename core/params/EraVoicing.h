@@ -40,6 +40,7 @@ constexpr float kDriftMaxSeconds = 0.07f;
 // Linear below kSatKnee × kSatCeiling, then a smooth curve to ±kSatCeiling
 // (internal full scale 1). Era.h softClip.
 constexpr float kSatCeiling = 1.2f;
+constexpr float kSatCeilingHeadroom = 2.3943148f; // renders/headroom's C: kSatCeiling 6 dB higher
 constexpr float kSatKnee    = 0.7f; // a held tail's peaks (crest ~4-5) stay under it; only a hot tank saturates
 
 // ---- ERA (P4): one wear amount (v1.0.42, the owner's pick C on renders/era_rethink) --------------

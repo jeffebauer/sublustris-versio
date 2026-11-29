@@ -8,6 +8,9 @@
 #include <cmath>
 #include <cstddef>
 #include <cstring>
+#ifndef IV_FIXED_VOICINGS
+#include <cstdio> // setHeadroomPrototype's probe
+#endif
 
 
 namespace iv {
@@ -991,6 +994,40 @@ IV_SIZE_OPT bool Engine::eraChanged(int which, const dsp::EraMix& m)
 }
 
 #ifndef IV_FIXED_VOICINGS
+void Engine::setHeadroomPrototype(int mode, int look, float attackShare, float releaseSeconds, float stageDb, float clipDb,
+                                  bool probe)
+{
+    headroom_ = mode;
+    hrProbe_ = probe;
+    dsp::LoopClipPrototype::probe = probe;
+    stageGain_ = (mode & 2) ? dsp::dbGain(stageDb) : 1.0f;
+    dsp::LoopClipPrototype::ceiling = (mode & 32) ? 1.0e9f : ((mode & 4) ? voicing::kSatCeiling * dsp::dbGain(clipDb) : voicing::kSatCeiling);
+    smoothLimiter_.prepare(sampleRate_, look, attackShare, releaseSeconds, voicing::kLimitCeiling);
+}
+
+void Engine::setHeadroomLeveler(float thresholdDb, float ratio, float meanSeconds, float attackSeconds, float releaseSeconds,
+                                float ceilingDb)
+{
+    leveler_.prepare(sampleRate_, thresholdDb, ratio, meanSeconds, attackSeconds, releaseSeconds);
+    hrCeiling_ = (headroom_ & 8) ? voicing::kLimitCeiling * dsp::dbGain(ceilingDb) : voicing::kLimitCeiling;
+    limiterHi_.prepareCeiling(sampleRate_, hrCeiling_);
+    if (headroom_ & 1)
+        smoothLimiter_.setCeiling(hrCeiling_);
+}
+
+void Engine::printHeadroomProbe() const
+{
+    const double n = hrN_ > 0.0 ? hrN_ : 1.0, c = dsp::LoopClipPrototype::calls > 0.0 ? dsp::LoopClipPrototype::calls : 1.0;
+    std::fprintf(stderr, "PROBE wet_peak %.2f dBFS over_ceiling %.2f%% limiting %.2f%% red %.2f%% min_gain %.2f dB | "
+                 "loop over_knee %.4f%% loop_peak/knee %.2f dB | mean decayGain %.2f dB lift %.2f dB eraMakeup %.2f dB\n",
+                 20.0 * std::log10(hrPeak_ + 1e-12), 100.0 * hrOver_ / n, 100.0 * hrLimiting_ / n, 100.0 * hrRed_ / n,
+                 20.0 * std::log10(hrMinGain_), 100.0 * dsp::LoopClipPrototype::over / c,
+                 20.0 * std::log10(dsp::LoopClipPrototype::peak / (voicing::kSatKnee * dsp::LoopClipPrototype::ceiling) + 1e-12),
+                 20.0 * std::log10(hrDecayGain_ / (hrChunks_ > 0 ? hrChunks_ : 1) + 1e-12),
+                 20.0 * std::log10(hrLift_ / (hrChunks_ > 0 ? hrChunks_ : 1) + 1e-12),
+                 20.0 * std::log10(hrEraMk_ / (hrChunks_ > 0 ? hrChunks_ : 1) + 1e-12));
+}
+
 void Engine::setSubRumblePrototype(int mode, float evenHz, float hpHz)
 {
     subRumble_ = mode;
@@ -1253,6 +1290,15 @@ IV_LEAN_PROCESS void Engine::process(const float* inL, const float* inR, float* 
         const int n = (numSamples - start) < kChunk ? (numSamples - start) : kChunk;
         handleEdges(start, start + n);
         controlTick(n);
+#ifndef IV_FIXED_VOICINGS
+        if (headroom_ & 2) leveler_.control();
+        if (hrProbe_) {
+            hrChunks_ += 1.0;
+            hrDecayGain_ += decayGain_;
+            hrLift_ += wetLift_;
+            hrEraMk_ += eraMakeup_;
+        }
+#endif
         prof::mark(prof::kControl);
         // The twin's input side runs only while there is a twin (overnight review, 26 Oct 2026). The bits
         // are the same: without a twin its input is shut (twinIn_ 0: only a freeze opens it, and that
@@ -1499,6 +1545,26 @@ IV_LEAN_PROCESS void Engine::process(const float* inL, const float* inR, float* 
             if (!toneBellOff_)
 #endif
                 toneBell_.process(wl, wr); // TONE's resonant tilt (v1.0.44)
+#ifndef IV_FIXED_VOICINGS
+            if (headroom_ != 0 || hrProbe_) { // setHeadroomPrototype
+                if (headroom_ & 2) leveler_.process(wl, wr);
+                const float pk = std::fmax(std::fabs(wl), std::fabs(wr));
+                if (headroom_ & 16) {
+                } else if (headroom_ & 1) smoothLimiter_.process(wl, wr);
+                else if (headroom_ & 8) limiterHi_.process(wl, wr);
+                else limiter_.process(wl, wr);
+                if (hrProbe_) {
+                    const float gl = (headroom_ & 16) ? 1.0f : ((headroom_ & 1) ? smoothLimiter_.gain() : ((headroom_ & 8) ? limiterHi_.gain() : limiter_.gain()));
+                    const float g = gl * ((headroom_ & 2) ? leveler_.gain() : 1.0f); // the LEDs' red reads the limiter's alone
+                    hrN_ += 1.0;
+                    if (pk > hrCeiling_) hrOver_ += 1.0;
+                    if (g < 0.9999f) hrLimiting_ += 1.0;
+                    if (gl <= 0.94406f) hrRed_ += 1.0; // the output LEDs' red: 0.5 dB of the limiter's gain reduction
+                    if (pk > hrPeak_) hrPeak_ = pk;
+                    if (g < hrMinGain_) hrMinGain_ = g;
+                }
+            } else
+#endif
             limiter_.process(wl, wr);
             dryNow_ += dryStep_;
             wetNow_ += wetStep_;

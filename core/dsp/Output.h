@@ -193,6 +193,60 @@ private:
     float aG_ = -1.0f, aK_ IV_ZI, a1_ IV_ZI, a2_ IV_ZI, a3_ IV_ZI; // process()'s a1-a3 for g aG_, k aK_
 };
 
+#if defined(IV_FIXED_VOICINGS) && defined(IV_HEADROOM_FIX) && (IV_HEADROOM_FIX & 1)
+// The firmware's B candidate (sizing only; renders/headroom): the look-ahead limiter of SmoothLimiter below, with the
+// prototype's settings (64 samples, the gain down over a fifth of them, kLimitReleaseSeconds back up).
+class Limiter {
+public:
+    IV_SIZE_OPT void prepare(float sampleRate)
+    {
+        release_ = 1.0f - std::exp(-1.0f / (voicing::kLimitReleaseSeconds * sampleRate));
+        reset();
+    }
+    IV_SIZE_OPT void reset()
+    {
+        gain_ = hold_ = 1.0f;
+#if !(IV_HEADROOM_FIX & 64) // sizing: 64 keeps the look-ahead's last 1.3 ms through a restart (the Engine is built zeroed)
+        pos_ = 0;
+        for (int i = 0; i < kRing; ++i) buf_[0][i] = buf_[1][i] = 0.0f;
+#endif
+    }
+#if IV_HEADROOM_FIX & 32 // sizing: out of line
+    __attribute__((noinline)) IV_SIZE_OPT
+#endif
+    void process(float& l, float& r)
+    {
+#if IV_HEADROOM_FIX & 8
+        constexpr float c = voicing::kLimitCeilingHeadroom;
+#else
+        constexpr float c = voicing::kLimitCeiling;
+#endif
+        // today's limiter (down at once to what this sample allows, back up slowly), then glided, so the gain is down
+        // before the peak comes out; c / max(a, c) is what it allows (1 under the ceiling)
+        hold_ = std::fmin(c / std::fmax(std::fmax(std::fabs(l), std::fabs(r)), c), hold_ + release_ * (1.0f - hold_));
+        gain_ += kAttack * (hold_ - gain_);
+        buf_[0][pos_] = l;
+        buf_[1][pos_] = r;
+        const int rd = (pos_ - kLook) & (kRing - 1);
+        pos_ = (pos_ + 1) & (kRing - 1);
+#if IV_HEADROOM_FIX & 16 // the clamp at the ceiling (the glide's last fraction)
+        l = std::fmin(c, std::fmax(-c, buf_[0][rd] * gain_));
+        r = std::fmin(c, std::fmax(-c, buf_[1][rd] * gain_));
+#else
+        l = buf_[0][rd] * gain_;
+        r = buf_[1][rd] * gain_;
+#endif
+    }
+    float gain() const { return gain_; }
+
+private:
+    static constexpr int kRing = 128, kLook = 64;
+    static constexpr float kAttack = 0.075221f; // 1 - exp(-1 / (0.2 * 64))
+    int   pos_ IV_ZI;
+    float release_ IV_RI(0.0001f), gain_ IV_RI(1.0f), hold_ IV_RI(1.0f);
+    float buf_[2][kRing] IV_ZI; // value-initialised with the Engine, zeroed again by reset()
+};
+#else
 // The soft limiter: instant attack on the peak, kLimitReleaseSeconds release,
 // so the wet never passes kLimitCeiling; gain() is what it applies (LEDs).
 class Limiter {
@@ -203,10 +257,17 @@ public:
         reset();
     }
     void reset() { gain_ = 1.0f; }
+#ifndef IV_FIXED_VOICINGS
+    // PROTOTYPE (renders/headroom's C): a ceiling of its own.
+    void prepareCeiling(float sampleRate, float ceiling) { prepare(sampleRate); ceiling_ = ceiling; }
+#define IV_LIMIT_CEILING ceiling_
+#else
+#define IV_LIMIT_CEILING voicing::kLimitCeiling
+#endif
     void process(float& l, float& r)
     {
         const float a = std::fmax(std::fabs(l), std::fabs(r));
-        const float need = a > voicing::kLimitCeiling ? voicing::kLimitCeiling / a : 1.0f; // the most this sample allows
+        const float need = a > IV_LIMIT_CEILING ? IV_LIMIT_CEILING / a : 1.0f; // the most this sample allows
         if (need < gain_) gain_ = need;                // instant down
         else gain_ = std::fmin(need, gain_ + release_ * (1.0f - gain_)); // slow back up, never past what this sample allows
         l *= gain_;
@@ -216,6 +277,92 @@ public:
 
 private:
     float release_ IV_RI(0.0001f), gain_ = 1.0f;
+#ifndef IV_FIXED_VOICINGS
+    float ceiling_ = voicing::kLimitCeiling;
+#endif
 };
+#undef IV_LIMIT_CEILING
+#endif
+
+#ifndef IV_FIXED_VOICINGS
+// PROTOTYPE (renders/headroom's B, desktop only): a look-ahead peak limiter (Giannoulis, Massberg & Reiss, JAES 2012:
+// a peak detector's gain smoothed with attack and release; Zölzer, DAFX ch. 4: the look-ahead delay lets the gain
+// fall before the peak arrives). Today's limiter (down at once to what each sample allows, back up over the release)
+// runs on the wet as it comes in; the gain applied glides after it over about a fifth of the look-ahead, and the wet
+// comes out look samples late, so the gain is down when the peak gets there. The release moves so little in the look
+// (64 of its ~9,600 samples) that the glide arrives within a few hundredths of a dB; a clamp at the ceiling catches
+// the rest. No instant drop.
+class SmoothLimiter {
+public:
+    static constexpr int kRing = 128; // look-ahead up to 2.6 ms
+    void prepare(float sampleRate, int look, float attackShare, float releaseSeconds, float ceiling)
+    {
+        look_ = look < 1 ? 1 : (look > kRing - 1 ? kRing - 1 : look);
+        attack_ = 1.0f - std::exp(-1.0f / (attackShare * float(look_)));
+        release_ = 1.0f - std::exp(-1.0f / (releaseSeconds * sampleRate));
+        ceiling_ = ceiling;
+        reset();
+    }
+    void reset()
+    {
+        gain_ = hold_ = 1.0f;
+        pos_ = 0;
+        for (int i = 0; i < kRing; ++i) bufL_[i] = bufR_[i] = 0.0f;
+    }
+    void process(float& l, float& r)
+    {
+        const float a = std::fmax(std::fabs(l), std::fabs(r));
+        const float need = a > ceiling_ ? ceiling_ / a : 1.0f;
+        hold_ = std::fmin(need, hold_ + release_ * (1.0f - hold_)); // today's limiter: down at once, back up slowly
+        gain_ += attack_ * (hold_ - gain_);                         // then glided, so it's down before the peak comes out
+        bufL_[pos_] = l;
+        bufR_[pos_] = r;
+        const int rd = (pos_ - look_) & (kRing - 1);
+        pos_ = (pos_ + 1) & (kRing - 1);
+        l = std::fmin(ceiling_, std::fmax(-ceiling_, bufL_[rd] * gain_));
+        r = std::fmin(ceiling_, std::fmax(-ceiling_, bufR_[rd] * gain_));
+    }
+    float gain() const { return gain_; }
+    void  setCeiling(float c) { ceiling_ = c; }
+
+private:
+    int   look_ = 48, pos_ = 0;
+    float attack_ = 0.1f, release_ = 0.0001f, ceiling_ = 0.891f, gain_ = 1.0f, hold_ = 1.0f;
+    float bufL_[kRing] = {}, bufR_[kRing] = {};
+};
+#endif
+
+#ifndef IV_FIXED_VOICINGS
+// PROTOTYPE (renders/headroom's C, desktop only): a slow leveler on the wet before the limiter. Its mean square (both
+// sides, over meanSeconds) above thresholdDb is brought down at ratio:1; the gain glides down over attackSeconds and
+// back over releaseSeconds, so a hot wet is held under the limiter without riding its peaks (no pumping at the
+// limiter's 0.5-8 Hz). Below the threshold it is exactly unity.
+class Leveler {
+public:
+    void prepare(float sampleRate, float thresholdDb, float ratio, float meanSeconds, float attackSeconds, float releaseSeconds)
+    {
+        thr_ = std::pow(10.0f, thresholdDb / 10.0f); // a mean square
+        expo_ = 0.5f * (1.0f / ratio - 1.0f);        // gain = (ms / thr)^expo above it
+        msK_ = 1.0f - std::exp(-1.0f / (meanSeconds * sampleRate));
+        att_ = 1.0f - std::exp(-1.0f / (attackSeconds * sampleRate));
+        rel_ = 1.0f - std::exp(-1.0f / (releaseSeconds * sampleRate));
+        reset();
+    }
+    void reset() { ms_ = 0.0f; gain_ = target_ = 1.0f; }
+    // Once per control chunk.
+    void control() { target_ = ms_ > thr_ ? std::pow(ms_ / thr_, expo_) : 1.0f; }
+    void process(float& l, float& r)
+    {
+        ms_ += msK_ * (0.5f * (l * l + r * r) - ms_);
+        gain_ += (target_ < gain_ ? att_ : rel_) * (target_ - gain_);
+        l *= gain_;
+        r *= gain_;
+    }
+    float gain() const { return gain_; }
+
+private:
+    float thr_ = 0.03f, expo_ = -0.33f, msK_ = 0.0001f, att_ = 0.0001f, rel_ = 0.00001f, ms_ = 0.0f, gain_ = 1.0f, target_ = 1.0f;
+};
+#endif
 
 } // namespace iv::dsp

@@ -51,6 +51,21 @@ struct LoopEraPrototype {
     static inline float evenHz = 5.0f;
     static inline bool residual = false; // B: the saturation's whole residual (its x² and the clip's) loses its mean
 };
+// PROTOTYPE (renders/headroom, desktop only): the loop clip's ceiling (kSatCeiling as built; the knee is kSatKnee of it),
+// and a probe of how often and how far the lines pass the knee (Engine::setHeadroomPrototype).
+struct LoopClipPrototype {
+    static inline float ceiling = voicing::kSatCeiling;
+    static inline bool probe = false;
+    static inline double calls = 0.0, over = 0.0, peak = 0.0;
+};
+#endif
+
+#ifndef IV_FIXED_VOICINGS
+#define IV_SAT_CEILING LoopClipPrototype::ceiling
+#elif defined(IV_HEADROOM_FIX) && (IV_HEADROOM_FIX & 4) // the firmware's C candidate (sizing; renders/headroom)
+#define IV_SAT_CEILING voicing::kSatCeilingHeadroom
+#else
+#define IV_SAT_CEILING voicing::kSatCeiling
 #endif
 
 class LoopEra {
@@ -91,16 +106,22 @@ private:
     static float saturate(float x, float ev, float ec, float& mean)
     {
 #ifndef IV_FIXED_VOICINGS
+        if (LoopClipPrototype::probe) {
+            const double a = x < 0.0f ? -x : x;
+            LoopClipPrototype::calls += 1.0;
+            if (a > voicing::kSatKnee * LoopClipPrototype::ceiling) LoopClipPrototype::over += 1.0;
+            if (a > LoopClipPrototype::peak) LoopClipPrototype::peak = a;
+        }
         if (LoopEraPrototype::residual) { // at every ERA: a hot frozen pad's clip too
             // B (renders/sub_rumble): the even term and the soft clip both add their DC to the line; their sum's slow
             // mean comes off it, never the line's own sound (x passes untouched: an infinite tail's lows don't drain).
-            const float y = softClip(x + ev * (x * x), voicing::kSatCeiling);
+            const float y = softClip(x + ev * (x * x), IV_SAT_CEILING);
             mean += ec * ((y - x) - mean);
             return y - mean;
         }
 #elif defined(IV_SUB_RUMBLE_FIX) && (IV_SUB_RUMBLE_FIX & 1)
         {
-            const float y = softClip(x + ev * (x * x), voicing::kSatCeiling);
+            const float y = softClip(x + ev * (x * x), IV_SAT_CEILING);
             mean += ec * ((y - x) - mean);
             return y - mean;
         }
@@ -111,7 +132,7 @@ private:
             mean += ec * (sq - mean);
             even = ev * (sq - mean);
         }
-        return softClip(x + even, voicing::kSatCeiling);
+        return softClip(x + even, IV_SAT_CEILING);
     }
 
     float  sampleRate_ = 48000.0f;

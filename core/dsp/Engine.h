@@ -149,6 +149,18 @@ public:
     // (Butterworth) at hpHz (20 Hz) on the wet before TONE and the limiter; 3 B and C; 5 the x² mean's corner alone at
     // evenHz; 9 the even term off (diagnostic).
     void  setSubRumblePrototype(int mode, float evenHz, float hpHz);
+    // PROTOTYPE (renders/headroom: the limiter's crackle on hot peaks, and the output LEDs in amber at endless CANYON
+    // while the input stays green; docs/research/headroom-limiter-2026-11-29.md). mode bits: 1 B, a look-ahead limiter
+    // (dsp::SmoothLimiter: look samples, attack over attackShare of them, releaseSeconds); 2 C, gain staging (the wet
+    // made at stageDb into the loop and the output stages, made up after the limiter's detector: see Engine.cpp);
+    // 4 the loop clip's ceiling raised clipDb; 16 the limiter off and 32 the loop clip off (diagnostics). probe: print
+    // the levels at the end (headroomProbe).
+    void  setHeadroomPrototype(int mode, int look, float attackShare, float releaseSeconds, float stageDb, float clipDb,
+                               bool probe);
+    // C's leveler (mode bit 2) and ceiling (mode bit 8: the limiter's ceiling raised ceilingDb).
+    void  setHeadroomLeveler(float thresholdDb, float ratio, float meanSeconds, float attackSeconds, float releaseSeconds,
+                             float ceilingDb);
+    void  printHeadroomProbe() const;
 #endif
 #ifndef IV_FIXED_VOICINGS
     // PROTOTYPE (renders/fit_cpu's D, held back: "reduce the early reflections to 1 instead of 3 if
@@ -404,6 +416,15 @@ private:
 #endif
 #ifndef IV_FIXED_VOICINGS
     int               subRumble_ IV_ZI;   // setSubRumblePrototype
+    int               headroom_ IV_ZI;    // setHeadroomPrototype
+    float             stageGain_ = 1.0f;  // setHeadroomPrototype's C
+    bool              hrProbe_ IV_ZI;
+    double            hrN_ IV_ZI, hrOver_ IV_ZI, hrLimiting_ IV_ZI, hrRed_ IV_ZI, hrPeak_ IV_ZI, hrMinGain_ = 1.0,
+                      hrDecayGain_ IV_ZI, hrLift_ IV_ZI, hrEraMk_ IV_ZI, hrChunks_ IV_ZI;
+    dsp::SmoothLimiter smoothLimiter_;
+    dsp::Leveler      leveler_;
+    dsp::Limiter      limiterHi_; // C's raised ceiling for today's limiter
+    float             hrCeiling_ = 0.891f;
     bool              toneBellOff_ IV_ZI; // setToneBellForTests
     int               tankRestarts_ IV_ZI; // tankRestartsForTests
 #endif
