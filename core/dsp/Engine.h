@@ -139,6 +139,24 @@ public:
     void  setHallInLoopDiffusion(float a) { hallInLoop_ = a; }
     // PROTOTYPE (renders/radio_return): the wear's level hold as MOTION's radio band leaves (EraTexture::setReturnPrototype).
     void  setRadioReturnPrototype(int mode) { texture_.setReturnPrototype(mode); }
+    // DIAGNOSTIC (docs/research/bass-buildup-2026-11-29.md): parts switched off one at a time, a bit each (kBassDiag*);
+    // 0 = as built. The clip's ceiling is a global (dsp::gSatCeilingDiag): one Engine per process (iv_render).
+    enum : unsigned {
+        kBassDiagEven = 1,     // the Neve's x² in every loop
+        kBassDiagClip = 2,     // the loop's soft clip (ceiling 1e6)
+        kBassDiagBell = 4,     // TONE's bell
+        kBassDiagTilt = 8,     // TONE's tilt
+        kBassDiagLimit = 16,   // the leveler and the limiter
+        kBassDiagHp = 32,      // the wet's 20 Hz high-pass
+        kBassDiagLift = 64,    // the short-tail wet lift (held at 1)
+        kBassDiagFlatLoss = 128 // every band one T60 (the tanks' high T60 ratio at 1)
+    };
+    void  setBassDiagPrototype(unsigned m)
+    {
+        bassDiag_ = m;
+        toneBellOff_ = (m & kBassDiagBell) != 0;
+        dsp::gSatCeilingDiag = (m & kBassDiagClip) ? 1e6f : voicing::kSatCeiling;
+    }
 #endif
 #ifndef IV_FIXED_VOICINGS
     // PROTOTYPE (renders/fit_cpu's D, held back: "reduce the early reflections to 1 instead of 3 if
@@ -329,6 +347,7 @@ private:
     dsp::Fdn          lowFdn_;
 #ifndef IV_FIXED_VOICINGS
     bool              lowTank_ = true;  // setStillLows (desktop only)
+    unsigned          bassDiag_ = 0;    // setBassDiagPrototype (desktop only)
 #endif
     static constexpr float kLowAntiAliasHz = 2000.0f;
     float             xoL_[5] IV_ZI, xoH_[5] IV_ZI, aaL_[5] IV_ZI; // biquads b0 b1 b2 a1 a2: crossover LP/HP, 2 kHz LP

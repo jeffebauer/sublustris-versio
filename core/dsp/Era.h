@@ -24,6 +24,12 @@
 
 namespace iv::dsp {
 
+#ifndef IV_FIXED_VOICINGS
+// DIAGNOSTIC (docs/research/bass-buildup-2026-11-29.md, desktop only): the loop's soft-clip ceiling, so a render can
+// take the clip out (Engine::setBassDiagPrototype). As built it is voicing::kSatCeiling; the firmware uses the constant.
+inline float gSatCeilingDiag = voicing::kSatCeiling;
+#endif
+
 // The loop's ERA right now (the Engine fills it from voicing::kNeveEven, faded out by a freeze and
 // across DECAY's infinite crossover).
 struct EraMix {
@@ -77,7 +83,11 @@ private:
     // B; until then only the x² lost its mean, at 5 Hz).
     static float saturate(float x, float ev, float ec, float& mean)
     {
+#ifndef IV_FIXED_VOICINGS
+        const float y = softClip(x + ev * (x * x), gSatCeilingDiag);
+#else
         const float y = softClip(x + ev * (x * x), voicing::kSatCeiling);
+#endif
         mean += ec * ((y - x) - mean);
         return y - mean;
     }
