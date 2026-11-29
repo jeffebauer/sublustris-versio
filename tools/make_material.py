@@ -21,16 +21,21 @@ Material (skank and vibes are built by render_review_pages.sh itself):
   fullmix a dense dub techno track (kick, rim, hats, bass, pad, stabs), 120 bpm, C minor; the
           reverb gets only fullmix_send.wav (stabs and rims, at their level in the mix), the
           page's dry is the whole mix: masking changes how loud a reverb seems (item 7)
-  piano   a dry, close piano (synthesized: stretched partials, hammer knock, two-stage
-          string decay), single notes, repeats and chords: a ring shows on it first
+  piano   a dry, close grand piano (VCSL's Steinway B, sustain samples, close mic, CC0), single
+          notes, repeats and chords: a ring shows on it first (the synthesized piano before
+          29 Nov 2026 sounded fake; owner: "can we find a real piano")
 
 Samples come from Resilio Versio's test_audio/demo_sources/cc0 (never in either
 repo): Virtuosity Drums and Rusty Drums (Karoryfer, CC0), Karoryfer Baby Blue bass
 (CC0), VCSL bongos (CC0), TR-808 cowbell (CC0), Wurlitzer 200A (CC BY 3.0, see its
 LICENSE; fine for private listening, credit it before publishing anything).
+The piano is VCSL's Steinway B (https://github.com/sgossner/VCSL, CC0), the same
+files the site demos use, in test_audio/demo_sources/vcsl_steinway of the main
+checkout ($IV_PIANO_DIR overrides; see docs/minisite/tools/demos/build_sources.py).
 The sampler helpers (Bank, Kit, Mix, load, repitch) follow Resilio's
 docs/minisite/tools/demos/v2/build_sources.py.
 """
+import os
 import random
 import re
 import subprocess
@@ -45,7 +50,7 @@ SR = 48000
 TAIL = 12.0
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "renders" / "_material"
-CC0 = ROOT.parent / "resilio-versio" / "test_audio" / "demo_sources" / "cc0"
+CC0 = Path.home() / "Documents" / "Sites" / "resilio-versio" / "test_audio" / "demo_sources" / "cc0"  # also from a worktree
 rng = random.Random(7)   # fixed: the same material every run
 nrng = np.random.default_rng(7)
 
@@ -479,37 +484,46 @@ def fullmix():
     send.write("fullmix_send", gain=gain * 10.0 ** (12.0 / 20.0))
 
 
-def piano_note(m: int, vel: float, hold: float) -> np.ndarray:
-    """One dry piano note: inharmonic partials (B rises toward the top, as short stiff
-    strings do), struck at 1/7 of the string, each partial a pair 0.4 cents apart (two
-    strings beating: the fast-then-slow decay), a short hammer knock, a damper at release."""
-    f0 = hz(m)
-    b = 0.0002 * 2 ** ((m - 48) / 18)
-    t60 = 14.0 * 2 ** (-(m - 36) / 20)          # low strings ring longer
-    n = int((hold + 0.12) * SR)
-    t = np.arange(n) / SR
-    x = np.zeros(n)
-    bright = 0.6 + 0.6 * vel
-    for k in range(1, 40):
-        fk = k * f0 * np.sqrt(1 + b * k * k)
-        if fk > 14000:
-            break
-        a = abs(np.sin(np.pi * k / 7)) / k ** (1.6 - 0.5 * bright)
-        tk = t60 / (1 + 0.25 * k * (fk / 1000) ** 0.5)
-        for det, share, slow in ((1.0, 0.6, 1.0), (2 ** (0.4 / 1200), 0.4, 3.0)):
-            x += a * share * np.exp(-6.91 * t / (tk * slow)) * np.sin(2 * np.pi * fk * det * t + nrng.uniform(0, 6.28))
-    knock = nrng.standard_normal(int(0.006 * SR)) * np.exp(-np.arange(int(0.006 * SR)) / (0.0012 * SR))
-    x[: len(knock)] += 0.15 * vel * np.cumsum(knock) / 40
-    x[: int(0.002 * SR)] *= np.linspace(0, 1, int(0.002 * SR))
-    rel = int(0.12 * SR)
-    x[-rel:] *= np.exp(-np.linspace(0, 6.91, rel))  # the damper: ~0.12 s
-    return x * vel
+PIANO_DIR = Path(os.environ.get("IV_PIANO_DIR", Path.home() / "Documents" / "Sites" / "sublustris-versio"
+                                 / "test_audio" / "demo_sources" / "vcsl_steinway"))
+
+
+class Piano:
+    """VCSL's Steinway B (sustain-pedal samples, close mic, sampled every whole tone), as the site
+    demos' build_sources.py plays it: the nearest sampled note repitched (and 44.1 -> 48 kHz) in
+    one step, stereo, the library's own layer gains, a damper fade at the release."""
+
+    def __init__(self, folder: Path = PIANO_DIR):
+        self.by: dict[tuple[int, int], Path] = {}
+        for p in folder.glob("JHPiano_Sus_Close_*_rr1.wav"):
+            g = re.match(r"JHPiano_Sus_Close_([A-G])(#?)(-?\d)_vl(\d)_", p.name)
+            if g:
+                self.by[(midi(g.group(1) + g.group(2) + g.group(3)), int(g.group(4)))] = p
+        if not self.by:
+            raise SystemExit(f"no piano samples in {folder} (fetch VCSL's Steinway B, see build_sources.py)")
+
+    def note(self, m: int, layer: int, hold: float, damper: float = 0.35) -> np.ndarray:
+        have = [k for k, l in self.by if l == layer]
+        m0 = min(have, key=lambda k: (abs(k - m), k < m))
+        x, sr = sf.read(str(self.by[(m0, layer)]), always_2d=True)
+        a = np.abs(x).max(axis=1)
+        x = x[max(0, int(np.argmax(a > 0.02 * a.max())) - int(0.002 * sr)):]
+        r = 2 ** ((m - m0) / 12) * sr / SR  # source samples per output sample
+        n = min(int((len(x) - 1) / r), int((hold + damper) * SR))
+        pos = np.arange(n) * r
+        y = np.stack([np.interp(pos, np.arange(len(x)), x[:, c]) for c in range(2)], axis=1)
+        h = int(hold * SR)
+        if h < n:  # the damper: a quick, smooth fall rather than a cut
+            y[h:] *= np.exp(-np.linspace(0, 6.91, n - h))[:, None]
+        return y
 
 
 def piano():
-    """A dry, close piano (no room): single notes high and low, a repeated note, a few
+    """A dry, close grand piano (no room): single notes high and low, a repeated note, a few
     chords, staccato against held. Pitched partials with sharp attacks are what make a
-    metallic or ringing tank obvious."""
+    metallic or ringing tank obvious. VCSL's two layers: vl3 from velocity 0.75, vl2 under it,
+    scaled by the velocity within the layer."""
+    pn = Piano()
     spb = 60 / 76
     events = [  # beat, beats held, notes, velocity
         (0, 1, ("C5",), 0.8), (1, 1, ("G4",), 0.6), (2, 2, ("E5",), 0.7),
@@ -521,8 +535,9 @@ def piano():
     m = Mix(0.1 + 20 * spb + 0.5)
     for beat, l, notes, v in events:
         for k, nm in enumerate(notes):
-            m.add(piano_note(midi(nm), vary(v, 0.05), l * spb), 0.1 + beat * spb + k * 0.006 + hum(1.5), 1.0,
-                  0.5 * (midi(nm) - 60) / 30)
+            vv = vary(v, 0.05)
+            m.add(pn.note(midi(nm), 3 if vv >= 0.75 else 2, l * spb), 0.1 + beat * spb + k * 0.006 + hum(1.5),
+                  vv / (0.95 if vv >= 0.75 else 0.75))
     m.write("piano")
 
 
