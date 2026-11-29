@@ -7,6 +7,7 @@
 
 ### At the rack
 - [ ] **CPU lap, v1.0.84** (rack power, never with USB): flash `dist/lap-v1.0.84-6f3376e/sublustris_versio_profile.bin` (127,304 B; HALL up front and bass C2, not merged into the beta yet) and let it run two laps. Its `sublustris_versio.bin` is the release build for listening.
+  - Then the 47-line lap (FREEZE just after a SPACE flip, v1.0.82's tightest case): `dist/lap47-v1.0.84-7272a9b/sublustris_versio_profile-47lines.bin` (127,932 B; the same v1.0.84 sound, lines tagged `[V1084]`, about 11 minutes a lap). Its first banner may still show the previous build's; that's normal.
 - [ ] **Listen on the final build** (rack power; the release `.bin` of whichever build goes into the beta):
   - **CANYON's long tails** (bass C2): warm, without the sub-bass piling up.
   - **Playing hot** (v1.0.83's limiter and leveler): any crackle or squash left? Red output LEDs now mean the leveler or limiter is working.
