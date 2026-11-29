@@ -50,6 +50,9 @@ constexpr float kSatKnee    = 0.7f; // a held tail's peaks (crest ~4-5) stay und
 // high-end T60); gentle asymmetric, even harmonics.
 constexpr float kNeveHighRatio = 0.7f;   // × the high end's T60 (the Neve's darkening, Era.h)
 constexpr float kNeveEven = 0.12f;  // x² share into the soft clip (DC removed in the loop)
+// ... x (kNeveEvenTRefSeconds / T60)^2 once the tail rings longer than this (v1.0.84, ADR 0062; renders/bass_fix's C2,
+// "matched"): the x²'s difference tones build up in the bass with the tail's length, so a long tail keeps a 2.3 s one's warmth.
+constexpr float kNeveEvenTRefSeconds = 2.3f;
 
 // The tape's slow 2:1 compression above −18 dBFS (as extra loop loss) and its hiss into the tank's
 // input, up to −66 dBFS, following the input level (ADR 0005), each × ERA's wear.

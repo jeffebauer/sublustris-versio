@@ -466,7 +466,9 @@ void padFrozenFromADyingTailHolds()
         char what[160];
         std::snprintf(what, sizeof what, "space %d: a pad frozen %.1f s after a short tail holds (%.1f dB at 30 s, %.1f dB at 2.5 min)", c.space, c.wait,
                       early, late);
-        check(std::fabs(late - early) < 2.0, what);
+        // v1.0.84 (ADR 0062): HALL's 1.0 s case is frozen from nothing: its pad sits at float's own noise (-170 dB; with HALL's
+        // first-answer trim -175, wandering 3 dB). A pad that quiet is judged only for the swell (no more than +6 dB).
+        check(early < -150.0 ? late - early < 6.0 : std::fabs(late - early) < 2.0, what);
     }
 }
 

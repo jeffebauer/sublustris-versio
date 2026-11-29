@@ -187,43 +187,11 @@ bool buildEngine(iv::Engine& engine, float sampleRate, int block, const std::str
     if (std::getenv("IV_DECAY_RISE")) // renders/decay_swell: B is built in since v1.0.55
         std::fprintf(stderr, "iv_render: IV_DECAY_RISE ignored: DECAY's make-up rise is capped (B) since v1.0.55\n");
     if (const char* et = std::getenv("IV_FIT_EARLY_TAPS")) engine.setEarlyTapPrototype(std::atoi(et)); // fit_cpu's D (re-prepares)
-    if (const char* hf = std::getenv("IV_HALL_FRONT"); hf && std::string(hf) == "pick") { // renders/hall_front_ease: the firmware's maths
-        engine.setHallFrontPick(true);
-        std::fprintf(stderr, "iv_render: IV_HALL_FRONT=pick (E eased to F on long tails, trimmed: IV_HALL_FRONT_FIX's maths)\n");
-    } else if (const char* hf = std::getenv("IV_HALL_FRONT")) { // renders/hall_front: "low,frac,direct,lowsHz[,spreadLms,spreadRms]" (as built: -1,1,0,0; ":" works as ",")
-        float v[6] = {-1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f};
-        std::string hs(hf); // ":" also separates (tools/pages/energy_check.py's --hook splits on commas)
-        for (char& ch : hs) if (ch == ':') ch = ',';
-        std::sscanf(hs.c_str(), "%f,%f,%f,%f,%f,%f", &v[0], &v[1], &v[2], &v[3], &v[4], &v[5]);
-        engine.setHallFrontPrototype(v[0], v[1], v[2], v[3], 0.001f * v[4], 0.001f * v[5]);
-        std::fprintf(stderr, "iv_render: IV_HALL_FRONT=%s (HALL's early taps: low %g, places x%g; direct %g, spread %g / %g ms; "
-                     "lows narrowed below %g Hz)\n", hf, double(v[0]), double(v[1]), double(v[2]), double(v[4]), double(v[5]), double(v[3]));
-    }
     if (const char* ss = std::getenv("IV_SWELL_SEED")) engine.setSwellSeedPrototype(uint32_t(std::strtoul(ss, nullptr, 0))); // swell_seed
     if (const char* sh = std::getenv("IV_SIZE_HYST")) engine.setSizeHysteresis(float(std::atof(sh))); // overnight review, arch F1
     if (const char* hp = std::getenv("IV_HALFRATE_PRIME")) engine.setHalfRatePrime(std::atoi(hp) != 0); // overnight review, arch F2
     if (const char* rr = std::getenv("IV_RADIO_RETURN")) engine.setRadioReturnPrototype(std::atoi(rr)); // renders/radio_return
     if (const char* ts = std::getenv("IV_TWIN_STOP_FAST")) engine.setTwinStopFast(std::atoi(ts) != 0); // overnight review, lit-plate 6
-    if (const char* bd = std::getenv("IV_BASS_DIAG")) { // docs/research/bass-buildup-2026-11-29.md: parts off, a bit each
-        engine.setBassDiagPrototype(unsigned(std::strtoul(bd, nullptr, 0)));
-        std::fprintf(stderr, "iv_render: IV_BASS_DIAG: 0x%x off (1 x², 2 clip, 4 bell, 8 tilt, 16 leveler+limiter, 32 20 Hz HP, 64 lift, 128 flat loss)\n",
-                     unsigned(std::strtoul(bd, nullptr, 0)));
-    }
-    if (const char* bf = std::getenv("IV_BASS_FIX")) { // renders/bass_fix: "bits[,hz[,tRef[,power]]]"
-        int bits = 0;
-        float hz = 150.0f, tRef = 3.0f, pw = 1.0f;
-        std::string spec(bf); // ':' as well as ',' between the fields (energy_check.py splits its hooks on commas)
-        for (char& c : spec) if (c == ':') c = ',';
-        std::sscanf(spec.c_str(), "%d,%f,%f,%f", &bits, &hz, &tRef, &pw);
-        engine.setBassFixPrototype(bits, hz, tRef, pw);
-        std::fprintf(stderr, "iv_render: IV_BASS_FIX=%s : %s%s%s (corner %.0f Hz; C from %.2f s of T60, power %.2f)\n", bf,
-                     bits & 1 ? "B1 the mean's corner " : "", bits & 2 ? "B2 the x² high-passed " : "",
-                     bits & 4 ? "C the x² scaled by T60 " : "", double(hz), double(tRef), double(pw));
-    }
-    if (const char* sc = std::getenv("IV_BASS_SATC")) { // the same note: the loop clip's ceiling (v1.0.82's was 1.2)
-        iv::dsp::gSatCeilingDiag = float(std::atof(sc));
-        std::fprintf(stderr, "iv_render: IV_BASS_SATC: the loop's soft-clip ceiling %.3f\n", double(iv::dsp::gSatCeilingDiag));
-    }
     // The overnight review's CPU options (26 Oct 2026), each re-preparing the Engine so the layout is
     // made for it; stderr confirms what was built (a count set after prepare() once mislabelled a page).
     if (const char* ld = std::getenv("IV_LOW_DECIMATE")) {

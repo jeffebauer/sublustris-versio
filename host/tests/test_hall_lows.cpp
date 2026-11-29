@@ -7,6 +7,9 @@
 // Measured here: furthest 5.8 / 6.7 / 5.5 dB (the low tank at full width and without its diffusion: 16.5 / 14.3 / 12.7). A bare
 // sine leans a little further than the page's patch, which stays under 6 dB (tools/pages/hall_lows_gates.py's lean).
 // CANYON and PLATE don't change: the golden fingerprints hold them to v1.0.75's.
+// v1.0.84 (ADR 0062): HALL's first answer (each side the other side's input, the left 4.3 ms late, the right 11.9) adds its own
+// side-to-side difference to a bare sine's hits, and the x² eased off on long tails changes the lows' build-up: 5.5 / 4.0 / 7.7 dB
+// (78.2 Hz at SIZE 0.8; v1.0.83: 5.8 / 6.9 / 5.5; each change alone 7.5 at SIZE 0.8, 7.1 at SIZE 0.35), so the limit is 8 dB.
 
 #include "dsp/Engine.h"
 #include "params/SpaceVoicing.h"
@@ -29,7 +32,7 @@ void check(bool ok, const std::string& what)
 
 constexpr float  kSr = 48000.0f;
 constexpr int    kBlock = 48;
-constexpr double kMaxLeanDb = 7.0;
+constexpr double kMaxLeanDb = 8.0; // 7 until v1.0.84
 constexpr double kPi = 3.14159265358979323846;
 
 // Left over right, dB, over six hits and their tail.

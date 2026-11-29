@@ -175,18 +175,20 @@ void glideOut()
 // v1.0.74 (ADR 0050): PLATE's allpass sine at a fifth of its speed takes the constant waver out from under MOTION: noon 11.7 -> 3.1 c,
 // and the left side's own movement stays (what MOTION adds, the root of the difference of squares: 3/4 left 11.8 -> 11.3, full left
 // 18.0 -> 18.4, 9 o'clock 8.9 -> 5.1 with noon 3 c instead of 12). Until v1.0.73: PLATE 14.7 / 16.5 / 21.5.
+// v1.0.84 (ADR 0062): HALL's first answer puts the held tones themselves in HALL's wet 4-12 ms late, unmodulated by the tank
+// (MOTION's transport still carries them), so this one tone's reading wanders less there. Until v1.0.83: HALL 20.4 / 25.2 / 27.3.
 void leftSide()
 {
     const std::vector<float> tones = heldTones();
     struct Pos { float drift; const char* name; double p95[3]; int crinkles, dips; }; // p95: PLATE, HALL, MASSIVE
-    const Pos pos[] = {{0.2f, "9 o'clock (0.2)", {6.0, 20.4, 12.9}, 12, 1},
-                       {0.1175f, "3/4 left (0.1175)", {11.7, 25.2, 13.1}, 30, 8},
-                       {0.0f, "full left", {18.7, 27.3, 22.0}, 54, 27}};
+    const Pos pos[] = {{0.2f, "9 o'clock (0.2)", {6.0, 17.8, 12.9}, 12, 1},
+                       {0.1175f, "3/4 left (0.1175)", {11.7, 23.3, 13.1}, 30, 8},
+                       {0.0f, "full left", {18.7, 25.9, 22.0}, 54, 27}};
     for (const Pos& p : pos) {
         for (int space : {0, 1, 2}) {
             const double c = p95Of(render(tones, pageSetting(space, p.drift)));
             char msg[200];
-            std::snprintf(msg, sizeof msg, "MOTION %s, %s: p95 %.1f c on a held 1.3 kHz (v1.0.71: %.1f, within 10 %%)",
+            std::snprintf(msg, sizeof msg, "MOTION %s, %s: p95 %.1f c on a held 1.3 kHz (v1.0.71, HALL v1.0.84: %.1f, within 10 %%)",
                           p.name, kSpaceName[space], c, p.p95[space]);
             check(std::fabs(c / p.p95[space] - 1.0) <= 0.10, msg);
         }

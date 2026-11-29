@@ -164,7 +164,7 @@ inline float layer(float v, float from, float to)
     return t * t * (3.0f - 2.0f * t);
 }
 
-// HALL's wet with its first answer (voicing::kHallFront*) held at today's loudness (renders/hall_front_ease): the shorter the
+// HALL's wet with its first answer (voicing::kHallFront*) held at v1.0.83's loudness (renders/hall_front_ease): the shorter the
 // tail, the more of its loudness the direct carries, so the wet comes down at short DECAYs, a little more at big SIZEs, and
 // not at all from voicing::kHallFrontTrimTo up (where the direct adds a few tenths of a dB). A smoothstep, no libm.
 inline float hallFrontTrim(float size, float decay)

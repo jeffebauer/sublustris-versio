@@ -81,24 +81,6 @@ void Engine::setEarlyTapPrototype(int earlyTaps)
     prepare(sampleRate_, maxBlockSize_);
 }
 
-void Engine::setHallFrontPrototype(float tapLow, float fracScale, float direct, float lowsHz, float spreadL, float spreadR)
-{
-    fdn_.setFrontPrototype(tapLow, fracScale, direct, spreadL, spreadR);
-    lowFdn_.setFrontPrototype(tapLow, fracScale, direct, spreadL, spreadR);
-    prepare(sampleRate_, maxBlockSize_);
-    hfLowsA_ = lowsHz > 0.0f ? 1.0f - std::exp(-6.2831853f * lowsHz * float(lowDecimate_) / sampleRate_) : 0.0f;
-    hfLowsS_ = 0.0f;
-}
-
-void Engine::setHallFrontPick(bool on)
-{
-    const float sp0 = on ? voicing::kHallFrontSpreadSeconds[0] : 0.0f, sp1 = on ? voicing::kHallFrontSpreadSeconds[1] : 0.0f;
-    fdn_.setFrontPrototype(on ? 1.0f : -1.0f, on ? 0.5f : 1.0f, 0.0f, sp0, sp1);
-    lowFdn_.setFrontPrototype(on ? 1.0f : -1.0f, on ? 0.5f : 1.0f, 0.0f, sp0, sp1);
-    hfPick_ = on;
-    prepare(sampleRate_, maxBlockSize_);
-}
-
 void Engine::setSwellSeedPrototype(uint32_t seed)
 {
     fitSwellSeed_ = seed;
@@ -223,10 +205,8 @@ IV_SIZE_OPT void Engine::prepare(float sampleRate, int maxBlockSize)
     earlyLayouts_.count[0] = earlyLayouts_.count[1] = 0;
     fdn_.setEarlyLayouts(&earlyLayouts_);
     lowFdn_.setEarlyLayouts(&earlyLayouts_);
-#ifdef IV_FDN_FRONT
-    fdn_.setFrontRing(frontRings_[0]);
+    fdn_.setFrontRing(frontRings_[0]); // HALL's first answer (v1.0.84, ADR 0062)
     lowFdn_.setFrontRing(frontRings_[1]);
-#endif
     ready_ &= fdn_.prepare(large_, 0.5f * sampleRate, 0x1D5A7u, voicing::kFdnMaxLineSeconds, &axi_);
     plate_.setCrossfadeState(&plateXf_); // PLATE's SIZE by crossfade (v1.0.68, ADR 0043); its twin glides
     ready_ &= plate_.prepare(large_, sampleRate, voicing::kPlateMaxScale, true, 0x9A7Eu);
@@ -610,7 +590,8 @@ IV_SIZE_OPT void Engine::applySpace(bool snap, int n, bool snapInput) // once pe
     // step its level, and a hot or a quiet input settles where the longest finite tail would; once the input has gone
     // quiet (kEndlessQuiet*) the loss glides out (holdMix_) and the tail holds. decayFin: the DECAY its loss and level follow.
     const float decayFin = std::fmin(decay, map::kDecayFiniteTop);
-    float rate = decayRate(decayFin, size) / sizeT60 * (1.0f - freezeMix_);
+    const float rateFin = decayRate(decayFin, size) / sizeT60; // the finite tail's loss (also the Neve's x² share, below)
+    float rate = rateFin * (1.0f - freezeMix_);
     const float gw = map::governorWeight(decay); // DECAY's crossover (one call: flash)
     const float endlessHold = gw * holdMix_; // how far the hold is in
     rate *= 1.0f - endlessHold;
@@ -627,11 +608,7 @@ IV_SIZE_OPT void Engine::applySpace(bool snap, int n, bool snapInput) // once pe
                                               * (target > wearKey_ ? 1.0f / voicing::kCanyonWearAttackSeconds : 1.0f / voicing::kCanyonWearReleaseSeconds));
     }
     const float spaceRatio = massive ? map::massiveHighRatio(toneRatio, decayFin) : toneRatio;
-#ifndef IV_FIXED_VOICINGS
-    const float highRatio = (bassDiag_ & kBassDiagFlatLoss) ? 1.0f : spaceRatio + freezeMix_ * (1.0f - spaceRatio); // setBassDiagPrototype
-#else
     const float highRatio = spaceRatio + freezeMix_ * (1.0f - spaceRatio);
-#endif
     // Frozen: full weight (only the pad's own hold acts, there's no floor). Not frozen: DECAY's own
     // weight at once, not glided with freezeMix_: gliding it pulled a fed pad (above the floor) down
     // hard on unfreeze, "a pronounced immediate drop" and a too-steep decay (owner, freeze options).
@@ -779,24 +756,16 @@ IV_SIZE_OPT void Engine::applySpace(bool snap, int n, bool snapInput) // once pe
         // HALL's allpasses scale with its mean line, so a small
         // room stays small (MASSIVE's lengths at a 0.2 s mean and up).
         fdn_.setInLoopScale(massive ? 1.0f : std::fmin(1.0f, map::hallMeanSeconds(hallSize_) / 0.2f));
-#ifdef IV_FDN_FRONT
-        // HALL's first answer (voicing::kHallFront*, renders/hall_front): E's gain, easing to F's on long tails and back to E
+        // HALL's first answer (v1.0.84, ADR 0062; voicing::kHallFront*): E's gain, easing to F's on long tails and back to E
         // across the crossover to endless; set in CANYON too, where the tanks' layout leaves it out (and a morph fades it).
-        // frontTrim: HALL's wet against today's loudness with it (hallFrontTrim).
-        float frontTrim = 1.0f;
-#ifndef IV_FIXED_VOICINGS
-        if (hfPick_)
-#endif
+        // frontTrim: HALL's wet against v1.0.83's loudness with it (hallFrontTrim).
         {
             const float g = voicing::kHallFrontGainLong + (voicing::kHallFrontGain - voicing::kHallFrontGainLong)
                                                             * std::fmax(1.0f - map::layer(decay, voicing::kHallFrontEaseFrom, voicing::kHallFrontEaseTo), gw);
             fdn_.setFront(g);
             lowFdn_.setFront(g);
-            frontTrim = map::hallFrontTrim(hallSize_, decay);
         }
-#else
-        constexpr float frontTrim = 1.0f;
-#endif
+        const float frontTrim = map::hallFrontTrim(hallSize_, decay);
         fdn_.setOutputTrim(massive ? voicing::kMassiveOutputTrim * map::massiveDecayLevelTrim(decayFin, size)
                                    : voicing::kHallOutputTrim * map::hallSizeLevelTrim(hallSize_, decayFin) * frontTrim);
         fdn_.setEarlyTaps(1.0f); // HALL too (v1.0.25: no gap after the note, its "slap-back")
@@ -877,25 +846,12 @@ IV_SIZE_OPT void Engine::applySpace(bool snap, int n, bool snapInput) // once pe
     dsp::EraMix loopEra;
     loopEra.even = voicing::kNeveEven;
     loopEra.even *= keep * (1.0f - gw);
-#ifndef IV_FIXED_VOICINGS
-    if (bassDiag_ & kBassDiagEven) loopEra.even = 0.0f; // setBassDiagPrototype
-    if (bassFixC_) { // setBassFixPrototype's C: past tRef of T60 the x² share falls as (tRef / T60)^power
-        const float r = decayRate(decayFin, size) / sizeT60, k = bassFixTRef_ * r;
-        if (k < 1.0f) loopEra.even *= std::pow(k, bassFixPow_);
-    }
-#elif defined(IV_BASS_FIX) && (IV_BASS_FIX & 4) // firmware sizing only: C (IV_BASS_FIX_TREF seconds, IV_BASS_FIX_POW 1 or 2)
+    // Past a 2.3 s tail the x² share falls as (2.3 s / T60)^2 (v1.0.84, ADR 0062; renders/bass_fix's C2): its difference
+    // tones pile up in the bass in proportion to how long the loop holds them, so a long tail keeps a short one's warmth.
     {
-#ifndef IV_BASS_FIX_TREF
-#define IV_BASS_FIX_TREF 2.3f
-#endif
-        const float k = IV_BASS_FIX_TREF * (decayRate(decayFin, size) / sizeT60);
-#if defined(IV_BASS_FIX_POW) && IV_BASS_FIX_POW == 2
-        if (k < 1.0f) loopEra.even *= k * k;
-#else
-        if (k < 1.0f) loopEra.even *= k;
-#endif
+        const float k = std::fmin(voicing::kNeveEvenTRefSeconds * rateFin, 1.0f); // rateFin: 1 / T60 (s); (x 1 x 1: the same bits)
+        loopEra.even *= k * k;
     }
-#endif
     const dsp::DriftAmounts drift = map::driftAmounts(smoothed(ParamId::Drift));
     // MOTION's left side: the tape transport on the wet (v1.0.46); off it, the transport glides out and rests.
     transportOn_ = smoothed(ParamId::Drift) < voicing::kDriftDeadLo;
@@ -1532,22 +1488,14 @@ IV_LEAN_PROCESS void Engine::process(const float* inL, const float* inR, float* 
 #else
             float wl = wetL_[i], wr = wetR_[i];
 #endif
-#ifndef IV_FIXED_VOICINGS // setBassDiagPrototype: each part out on its bit (0: as built)
-            if (bassDiag_ & kBassDiagLift) { wl = wetL_[i]; wr = wetR_[i]; }
-            if (!(bassDiag_ & kBassDiagHp)) {
-                wl = subHp_[0].hp(wl);
-                wr = subHp_[1].hp(wr);
-            }
-            if (!(bassDiag_ & kBassDiagTilt)) tilt_.process(wl, wr);
-            if (!toneBellOff_) toneBell_.process(wl, wr);
-            if (!(bassDiag_ & kBassDiagLimit)) limiter_.process(wl, wr);
-#else
             wl = subHp_[0].hp(wl); // the sub-rumble's 20 Hz high-pass (v1.0.83, ADR 0061)
             wr = subHp_[1].hp(wr);
             tilt_.process(wl, wr);
-            toneBell_.process(wl, wr); // TONE's resonant tilt (v1.0.44)
-            limiter_.process(wl, wr); // the slow leveler, then the look-ahead limiter (v1.0.83, ADR 0061)
+#ifndef IV_FIXED_VOICINGS
+            if (!toneBellOff_)
 #endif
+                toneBell_.process(wl, wr); // TONE's resonant tilt (v1.0.44)
+            limiter_.process(wl, wr); // the slow leveler, then the look-ahead limiter (v1.0.83, ADR 0061)
             dryNow_ += dryStep_;
             wetNow_ += wetStep_;
             outL[start + i] = dryNow_ * inL[start + i] + wetNow_ * wl;
@@ -1623,17 +1571,6 @@ void Engine::processTwoTanks(int n)
             prev[0] = cur[0]; prev[1] = cur[1];
             cur[0] = own * lowOutL_[j] + other * lowOutR_[j];
             cur[1] = own * lowOutR_[j] + other * lowOutL_[j];
-#ifndef IV_FIXED_VOICINGS
-            if (hfLowsA_ > 0.0f) { // setHallFrontPrototype: the narrowing only below lowsHz (the side above it kept whole)
-                const float sd = 0.5f * (lowOutL_[j] - lowOutR_[j]);
-                hfLowsS_ += hfLowsA_ * (sd - hfLowsS_);
-                const float hallOwn = 0.5f * (1.0f + voicing::kHallLowsWidth), canyonOwn = 0.5f * (1.0f + voicing::kCanyonLowsWidth);
-                const float w = clamp01((canyonOwn - own) / (canyonOwn - hallOwn)); // 1 HALL, 0 CANYON
-                const float add = w * (1.0f - (own - other)) * (sd - hfLowsS_);
-                cur[0] += add;
-                cur[1] -= add;
-            }
-#endif
             ++j;
         }
         const float t = float(ph) / float(lowDecimate_);
