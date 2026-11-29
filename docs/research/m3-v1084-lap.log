@@ -1,0 +1,149 @@
+# v1.0.84 (claude/port-hall-bass 6f3376e) profile lap, dist/lap-v1.0.84-6f3376e, rack 30 Nov 2026: two laps of the 19-line set, itcm 63680 B. Lap 1's first five lines were printed before this slice (the flash landed mid-lap); lap 2 is whole. Sliced from screenlog.0 (copied, not moved).
+SPACE PLATE->HALL heavy W0.1 avg  75.4% max  81.5% | late blocks 0 of 3600 | max at 2861 ms | fired 1 | after 0.5 s  81.5%
+SPACE CANYON->PLATE SHIMMER W1.0 avg  78.1% max  90.3% | late blocks 0 of 3600 | max at 139 ms | fired 1 | after 0.5 s  82.6%
+SPACE CANYON->HALL SHIMMER W1.0 avg  73.4% max  79.9% | late blocks 0 of 2100 | max at 400 ms | fired 1 | after 0.5 s  79.7%
+SPACE HALL->CANYON->HALL REFLIP W0.5 avg  78.4% max  93.9% | late blocks 0 of 3700 | max at 248 ms | fired 2 | after 0.5 s  92.5%
+SPACE CANYON->HALL->CANYON REFLIP W0.5 avg  80.9% max  89.9% | late blocks 0 of 3700 | max at 1957 ms | fired 2 | after 0.5 s  89.9%
+SPACE PLATE->CANYON->PLATE REFLIP W0.5 avg  83.8% max  96.6% | late blocks 0 of 6700 | max at 50 ms | fired 2 | after 0.5 s  95.9%
+SPACE CANYON->PLATE->HALL REFLIP W0.5 avg  78.5% max  91.5% | late blocks 0 of 6700 | max at 100 ms | fired 2 | after 0.5 s  83.9%
+SPACE CANYON->PLATE->CANYON REFLIP W0.5 avg  85.7% max  95.9% | late blocks 0 of 6700 | max at 3157 ms | fired 2 | after 0.5 s  95.9%
+SPACE CANYON->HALL UNFREEZE W0.5 avg  80.5% max  89.8% | late blocks 0 of 2800 | max at -146 ms | fired 3 | after 0.5 s  89.2%
+SPACE CANYON->PLATE UNFREEZE W0.5 avg  83.2% max  91.2% | late blocks 0 of 4200 | max at 900 ms | fired 3 | after 0.5 s  91.2%
+SPACE LAP 1 DONE: 19 lines, worst max  96.8%, late blocks in all 0
+CORNER PLATE S0 wear10              avg  52.0% max  84.5% min  43.5% | mem 19710588 B | block 48 | fs 48000 Hz | ~5196 cyc/sample | max at block 22
+  SPLIT ctl  3.9 in  6.4 shim  1.0 swell 10.9 twin  0.7 tank 17.7 tkctl  1.7 tkloop  0.2 tkout  0.2 tkmix  0.0 wear  4.4 out  4.3 flip  0.0 tkabs  0.0  (% of budget)
+  PEAK  ctl  6.3 in  8.1 shim 13.9 swell 15.7 twin  1.9 tank 42.1 tkctl  7.8 tkloop 12.9 tkout 11.5 tkmix  1.5 wear  5.7 out  5.9 flip  0.0 tkabs  0.0
+BENCH clock 480 MHz icache on dcache on | FZ on (irq on) | sdram TRP 3 TRCD 3 (tight) sdclk 100 MHz | itcm 63680 B | engine 0x20009000 axi 0x240023c0
+SDRAMCHK libdaisy 0 tight 0 laps 0 in 0 (wrong words, of 4194304 a check)
+MICRO (cycles per op) sdr1 0.0 sdr32 0.0 sdw32 0.0 sdline8 0.0 axi32 0.0 dtcm32 0.0 exp 0.0 sin 0.0 pow 0.0 log10 0.0 div 0.0 fdnAXI 0.0 fdnSDRAM 0.0 wear/smp 0.0 wearSet/blk 0.0 loopNeve/smp 0.0 sub 0.0 norm 0.0 subX 0.0 pld32 0.0 fdnMassive24k 0.0 fdnMassiveApAxi 0.0 sdr1t 0.0 sdr32t 0.0 sdw32t 0.0 sdline8t 0.0 pld32t 0.0 fdnSDRAMt 0.0 fdnMassive24kt 0.0 fdnMassiveApAxit 0.0
+CORNER PLATE S0 wear30              avg  48.5% max  50.5% min  46.7% | mem 19710588 B | block 48 | fs 48000 Hz | ~4849 cyc/sample | max at block 1877
+  SPLIT ctl  3.7 in  6.4 shim  0.8 swell 12.4 twin  0.7 tank 13.8 tkctl  1.4 tkloop  0.0 tkout  0.0 tkmix  0.0 wear  4.5 out  4.3 flip  0.0 tkabs  0.0  (% of budget)
+  PEAK  ctl  5.4 in  8.1 shim  2.1 swell 14.4 twin  1.9 tank 16.0 tkctl  2.6 tkloop  0.0 tkout  0.0 tkmix  0.0 wear  5.7 out  5.5 flip  0.0 tkabs  0.0
+CORNER PLATE S0 wear50              avg  48.8% max  51.3% min  47.3% | mem 19710588 B | block 48 | fs 48000 Hz | ~4884 cyc/sample | max at block 383
+  SPLIT ctl  3.7 in  6.4 shim  0.8 swell 12.9 twin  0.7 tank 13.7 tkctl  1.4 tkloop  0.0 tkout  0.0 tkmix  0.0 wear  4.5 out  4.3 flip  0.0 tkabs  0.0  (% of budget)
+  PEAK  ctl  5.4 in  8.1 shim  2.1 swell 14.3 twin  1.9 tank 15.3 tkctl  2.7 tkloop  0.0 tkout  0.0 tkmix  0.0 wear  5.7 out  5.5 flip  0.0 tkabs  0.0
+CORNER PLATE S0 wear70              avg  47.9% max  51.3% min  44.0% | mem 19710588 B | block 48 | fs 48000 Hz | ~4789 cyc/sample | max at block 381
+  SPLIT ctl  3.8 in  6.4 shim  0.8 swell 11.5 twin  0.7 tank 13.8 tkctl  1.4 tkloop  0.0 tkout  0.0 tkmix  0.0 wear  4.7 out  4.3 flip  0.0 tkabs  0.0  (% of budget)
+  PEAK  ctl  5.5 in  8.1 shim  2.1 swell 14.3 twin  1.9 tank 15.5 tkctl  2.6 tkloop  0.0 tkout  0.0 tkmix  0.0 wear  5.9 out  5.5 flip  0.0 tkabs  0.0
+CORNER PLATE S0 wear90              avg  45.3% max  47.2% min  43.8% | mem 19710588 B | block 48 | fs 48000 Hz | ~4534 cyc/sample | max at block 357
+  SPLIT ctl  3.8 in  6.4 shim  0.8 swell  9.0 twin  0.7 tank 13.7 tkctl  1.4 tkloop  0.0 tkout  0.0 tkmix  0.0 wear  4.7 out  4.3 flip  0.0 tkabs  0.0  (% of budget)
+  PEAK  ctl  5.5 in  8.1 shim  2.1 swell 10.5 twin  1.9 tank 15.4 tkctl  2.7 tkloop  0.0 tkout  0.0 tkmix  0.0 wear  5.9 out  5.5 flip  0.0 tkabs  0.0
+CORNER PLATE S1 wear10              avg  48.9% max  74.0% min  43.3% | mem 19710588 B | block 48 | fs 48000 Hz | ~4885 cyc/sample | max at block 312
+  SPLIT ctl  3.8 in  6.4 shim  0.8 swell  9.0 twin  0.7 tank 17.4 tkctl  1.5 tkloop  0.0 tkout  0.0 tkmix  0.0 wear  4.5 out  4.3 flip  0.0 tkabs  0.0  (% of budget)
+  PEAK  ctl  5.5 in  8.1 shim  2.1 swell 10.5 twin  1.9 tank 41.8 tkctl  3.2 tkloop  0.0 tkout  0.0 tkmix  0.0 wear  5.8 out  5.5 flip  0.0 tkabs  0.0
+CORNER PLATE S1 wear30              avg  44.8% max  46.8% min  43.5% | mem 19710588 B | block 48 | fs 48000 Hz | ~4482 cyc/sample | max at block 350
+  SPLIT ctl  3.7 in  6.4 shim  0.8 swell  9.0 twin  0.7 tank 13.5 tkctl  1.4 tkloop  0.0 tkout  0.0 tkmix  0.0 wear  4.4 out  4.3 flip  0.0 tkabs  0.0  (% of budget)
+  PEAK  ctl  5.4 in  8.1 shim  2.1 swell 10.5 twin  1.9 tank 15.2 tkctl  2.7 tkloop  0.0 tkout  0.0 tkmix  0.0 wear  5.7 out  5.5 flip  0.0 tkabs  0.0
+CORNER PLATE S1 wear50              avg  44.8% max  47.0% min  43.5% | mem 19710588 B | block 48 | fs 48000 Hz | ~4482 cyc/sample | max at block 327
+  SPLIT ctl  3.7 in  6.4 shim  0.8 swell  9.0 twin  0.7 tank 13.5 tkctl  1.4 tkloop  0.0 tkout  0.0 tkmix  0.0 wear  4.5 out  4.3 flip  0.0 tkabs  0.0  (% of budget)
+  PEAK  ctl  5.4 in  8.1 shim  2.1 swell 10.5 twin  1.9 tank 15.4 tkctl  2.7 tkloop  0.0 tkout  0.0 tkmix  0.0 wear  5.7 out  5.5 flip  0.0 tkabs  0.0
+CORNER PLATE S1 wear70              avg  45.2% max  47.3% min  43.8% | mem 19710588 B | block 48 | fs 48000 Hz | ~4517 cyc/sample | max at block 316
+  SPLIT ctl  3.8 in  6.4 shim  0.8 swell  9.0 twin  0.7 tank 13.6 tkctl  1.4 tkloop  0.0 tkout  0.0 tkmix  0.0 wear  4.7 out  4.3 flip  0.0 tkabs  0.0  (% of budget)
+  PEAK  ctl  5.5 in  8.1 shim  2.1 swell 10.5 twin  1.9 tank 15.2 tkctl  2.7 tkloop  0.0 tkout  0.0 tkmix  0.0 wear  5.9 out  5.5 flip  0.0 tkabs  0.0
+CORNER PLATE S1 wear90              avg  45.1% max  47.3% min  43.6% | mem 19710588 B | block 48 | fs 48000 Hz | ~4508 cyc/sample | max at block 448
+  SPLIT ctl  3.8 in  6.4 shim  0.8 swell  9.0 twin  0.7 tank 13.5 tkctl  1.4 tkloop  0.0 tkout  0.0 tkmix  0.0 wear  4.7 out  4.3 flip  0.0 tkabs  0.0  (% of budget)
+  PEAK  ctl  5.5 in  8.1 shim  2.1 swell 10.6 twin  1.9 tank 15.5 tkctl  2.7 tkloop  0.0 tkout  0.0 tkmix  0.0 wear  5.9 out  5.5 flip  0.0 tkabs  0.0
+CORNER HALL S0 wear10               avg  74.8% max  81.2% min  44.4% | mem 19710588 B | block 48 | fs 48000 Hz | ~7480 cyc/sample | max at block 50
+  SPLIT ctl  4.6 in  6.1 shim  0.8 swell 10.1 twin  0.7 tank 17.2 tkctl  5.9 tkloop 11.8 tkout  6.3 tkmix  1.4 wear  4.5 out  4.3 flip  0.0 tkabs  0.4  (% of budget)
+  PEAK  ctl  6.4 in  8.1 shim  2.1 swell 12.6 twin  1.9 tank 19.0 tkctl  7.3 tkloop 19.0 tkout  7.7 tkmix  2.8 wear  5.9 out  5.6 flip  4.2 tkabs  3.4
+CORNER HALL S0 wear30               avg  60.4% max  76.6% min  58.4% | mem 19710588 B | block 48 | fs 48000 Hz | ~6043 cyc/sample | max at block 38
+  SPLIT ctl  4.5 in  5.9 shim  0.8 swell 12.3 twin  0.7 tank  2.9 tkctl  4.4 tkloop 11.9 tkout  6.2 tkmix  1.4 wear  4.5 out  4.3 flip  0.0 tkabs  0.0  (% of budget)
+  PEAK  ctl  6.3 in  7.5 shim  2.1 swell 14.1 twin  1.9 tank 18.3 tkctl  7.0 tkloop 13.3 tkout  7.6 tkmix  2.7 wear  5.7 out  5.6 flip  0.0 tkabs  0.0
+CORNER HALL S0 wear50               avg  59.9% max  61.8% min  58.4% | mem 19710588 B | block 48 | fs 48000 Hz | ~5993 cyc/sample | max at block 320
+  SPLIT ctl  4.4 in  5.9 shim  0.8 swell 12.8 twin  0.7 tank  2.7 tkctl  4.4 tkloop 11.8 tkout  5.7 tkmix  1.4 wear  4.4 out  4.3 flip  0.0 tkabs  0.0  (% of budget)
+  PEAK  ctl  6.1 in  7.6 shim  2.1 swell 14.2 twin  1.9 tank  3.9 tkctl  5.6 tkloop 13.1 tkout  7.2 tkmix  2.7 wear  5.7 out  5.6 flip  0.0 tkabs  0.0
+CORNER HALL S0 wear70               avg  58.9% max  62.1% min  55.0% | mem 19710588 B | block 48 | fs 48000 Hz | ~5892 cyc/sample | max at block 370
+  SPLIT ctl  4.5 in  5.9 shim  0.8 swell 11.5 twin  0.7 tank  2.7 tkctl  4.4 tkloop 11.8 tkout  5.7 tkmix  1.4 wear  4.7 out  4.3 flip  0.0 tkabs  0.0  (% of budget)
+  PEAK  ctl  6.3 in  7.6 shim  2.1 swell 14.2 twin  1.9 tank  3.9 tkctl  5.6 tkloop 13.1 tkout  7.1 tkmix  2.7 wear  5.9 out  5.6 flip  0.0 tkabs  0.0
+CORNER HALL S0 wear90               avg  56.4% max  58.3% min  54.9% | mem 19710588 B | block 48 | fs 48000 Hz | ~5640 cyc/sample | max at block 304
+  SPLIT ctl  4.5 in  5.9 shim  0.8 swell  9.0 twin  0.7 tank  2.7 tkctl  4.4 tkloop 11.8 tkout  5.7 tkmix  1.4 wear  4.7 out  4.3 flip  0.0 tkabs  0.0  (% of budget)
+  PEAK  ctl  6.3 in  7.6 shim  2.1 swell 10.5 twin  1.9 tank  3.9 tkctl  5.6 tkloop 13.1 tkout  7.2 tkmix  2.7 wear  5.9 out  5.6 flip  0.0 tkabs  0.0
+CORNER HALL S1 wear10               avg  59.8% max  80.6% min  53.6% | mem 19710588 B | block 48 | fs 48000 Hz | ~5984 cyc/sample | max at block 328
+  SPLIT ctl  4.5 in  5.9 shim  0.8 swell  8.9 twin  0.7 tank  2.7 tkctl  5.4 tkloop 12.8 tkout  6.7 tkmix  1.3 wear  4.4 out  4.3 flip  0.0 tkabs  0.6  (% of budget)
+  PEAK  ctl  6.2 in  7.5 shim  2.1 swell 10.4 twin  1.9 tank  3.9 tkctl  9.5 tkloop 24.9 tkout 12.1 tkmix  2.7 wear  5.8 out  5.6 flip  0.0 tkabs  3.4
+CORNER HALL S1 wear30               avg  54.7% max  57.0% min  53.0% | mem 19710588 B | block 48 | fs 48000 Hz | ~5470 cyc/sample | max at block 336
+  SPLIT ctl  4.5 in  5.9 shim  0.8 swell  8.9 twin  0.7 tank  2.7 tkctl  4.4 tkloop 10.1 tkout  6.0 tkmix  1.3 wear  4.5 out  4.3 flip  0.0 tkabs  0.0  (% of budget)
+  PEAK  ctl  6.2 in  7.6 shim  2.1 swell 10.3 twin  1.9 tank  3.9 tkctl  5.9 tkloop 11.4 tkout  7.4 tkmix  2.7 wear  5.7 out  5.6 flip  0.0 tkabs  0.0
+CORNER HALL S1 wear50               avg  54.6% max  56.4% min  53.0% | mem 19710588 B | block 48 | fs 48000 Hz | ~5458 cyc/sample | max at block 346
+  SPLIT ctl  4.4 in  5.9 shim  0.8 swell  8.9 twin  0.7 tank  2.7 tkctl  4.2 tkloop 10.1 tkout  6.0 tkmix  1.3 wear  4.5 out  4.3 flip  0.0 tkabs  0.0  (% of budget)
+  PEAK  ctl  6.1 in  7.6 shim  2.1 swell 10.4 twin  1.9 tank  3.9 tkctl  5.5 tkloop 11.5 tkout  7.5 tkmix  2.7 wear  5.7 out  5.6 flip  0.0 tkabs  0.0
+CORNER HALL S1 wear70               avg  54.9% max  57.0% min  53.3% | mem 19710588 B | block 48 | fs 48000 Hz | ~5487 cyc/sample | max at block 388
+  SPLIT ctl  4.5 in  5.9 shim  0.8 swell  8.9 twin  0.7 tank  2.7 tkctl  4.2 tkloop 10.1 tkout  6.0 tkmix  1.3 wear  4.7 out  4.3 flip  0.0 tkabs  0.0  (% of budget)
+  PEAK  ctl  6.3 in  7.6 shim  2.1 swell 10.3 twin  1.9 tank  3.9 tkctl  5.4 tkloop 11.5 tkout  7.5 tkmix  2.7 wear  5.9 out  5.6 flip  0.0 tkabs  0.0
+CORNER HALL S1 wear90               avg  54.9% max  56.9% min  53.4% | mem 19710588 B | block 48 | fs 48000 Hz | ~5487 cyc/sample | max at block 325
+  SPLIT ctl  4.5 in  5.9 shim  0.8 swell  8.9 twin  0.7 tank  2.7 tkctl  4.2 tkloop 10.1 tkout  6.0 tkmix  1.3 wear  4.7 out  4.3 flip  0.0 tkabs  0.0  (% of budget)
+  PEAK  ctl  6.2 in  7.6 shim  2.1 swell 10.3 twin  1.9 tank  3.9 tkctl  5.4 tkloop 11.5 tkout  7.5 tkmix  2.7 wear  5.9 out  5.6 flip  0.0 tkabs  0.0
+CORNER MASSIVE S0 wear10            avg  69.3% max  80.7% min  54.1% | mem 19710588 B | block 48 | fs 48000 Hz | ~6929 cyc/sample | max at block 379
+  SPLIT ctl  4.9 in  5.9 shim  0.8 swell 10.0 twin  0.7 tank  2.7 tkctl  6.8 tkloop 12.8 tkout 12.6 tkmix  1.3 wear  4.5 out  4.3 flip  0.0 tkabs  1.3  (% of budget)
+  PEAK  ctl  6.8 in  7.6 shim  2.1 swell 12.5 twin  1.9 tank  3.9 tkctl 13.0 tkloop 16.2 tkout 17.8 tkmix  2.9 wear  5.9 out  5.6 flip  3.2 tkabs  3.4
+CORNER MASSIVE S0 wear30            avg  64.8% max  67.2% min  62.6% | mem 19710588 B | block 48 | fs 48000 Hz | ~6476 cyc/sample | max at block 1834
+  SPLIT ctl  4.7 in  5.9 shim  0.8 swell 12.3 twin  0.7 tank  2.7 tkctl  4.7 tkloop 11.8 tkout 10.1 tkmix  1.3 wear  4.4 out  4.4 flip  0.0 tkabs  0.3  (% of budget)
+  PEAK  ctl  6.4 in  7.6 shim  2.1 swell 14.1 twin  1.9 tank  3.9 tkctl  6.2 tkloop 13.1 tkout 11.7 tkmix  2.7 wear  5.7 out  5.6 flip  0.0 tkabs  2.3
+CORNER MASSIVE S0 wear50            avg  65.0% max  67.8% min  63.0% | mem 19710588 B | block 48 | fs 48000 Hz | ~6504 cyc/sample | max at block 380
+  SPLIT ctl  4.7 in  5.9 shim  0.8 swell 12.8 twin  0.7 tank  2.7 tkctl  4.5 tkloop 11.7 tkout 10.1 tkmix  1.3 wear  4.5 out  4.3 flip  0.0 tkabs  0.3  (% of budget)
+  PEAK  ctl  6.4 in  7.6 shim  2.1 swell 14.1 twin  1.9 tank  3.9 tkctl  5.8 tkloop 13.1 tkout 11.7 tkmix  2.8 wear  5.7 out  5.6 flip  0.0 tkabs  2.3
+CORNER MASSIVE S0 wear70            avg  64.1% max  68.2% min  59.5% | mem 19710588 B | block 48 | fs 48000 Hz | ~6406 cyc/sample | max at block 308
+  SPLIT ctl  4.7 in  5.9 shim  0.8 swell 11.5 twin  0.7 tank  2.7 tkctl  4.5 tkloop 11.8 tkout 10.1 tkmix  1.3 wear  4.7 out  4.3 flip  0.0 tkabs  0.3  (% of budget)
+  PEAK  ctl  6.5 in  7.6 shim  2.1 swell 14.1 twin  1.9 tank  3.9 tkctl  5.8 tkloop 13.1 tkout 11.7 tkmix  2.7 wear  5.9 out  5.6 flip  0.0 tkabs  2.3
+CORNER MASSIVE S0 wear90            avg  61.5% max  64.3% min  59.4% | mem 19710588 B | block 48 | fs 48000 Hz | ~6153 cyc/sample | max at block 346
+  SPLIT ctl  4.8 in  5.9 shim  0.8 swell  9.0 twin  0.7 tank  2.7 tkctl  4.5 tkloop 11.7 tkout 10.1 tkmix  1.3 wear  4.7 out  4.3 flip  0.0 tkabs  0.3  (% of budget)
+  PEAK  ctl  6.5 in  7.6 shim  2.1 swell 10.5 twin  1.9 tank  3.9 tkctl  5.8 tkloop 13.1 tkout 11.6 tkmix  2.7 wear  5.9 out  5.6 flip  0.0 tkabs  2.3
+CORNER MASSIVE S1 wear10            avg  67.9% max  79.9% min  60.1% | mem 19710588 B | block 48 | fs 48000 Hz | ~6794 cyc/sample | max at block 346
+  SPLIT ctl  4.7 in  7.2 shim  0.8 swell  9.6 twin  0.7 tank  2.7 tkctl  6.8 tkloop 12.7 tkout 11.7 tkmix  1.4 wear  4.4 out  4.3 flip  0.0 tkabs  0.3  (% of budget)
+  PEAK  ctl  6.4 in  9.5 shim  2.1 swell 14.6 twin  1.9 tank  3.9 tkctl  9.6 tkloop 15.6 tkout 15.2 tkmix  2.7 wear  5.9 out  5.6 flip  0.0 tkabs  2.3
+CORNER MASSIVE S1 wear30            avg  63.2% max  66.7% min  60.7% | mem 19710588 B | block 48 | fs 48000 Hz | ~6323 cyc/sample | max at block 330
+  SPLIT ctl  4.7 in  7.1 shim  0.8 swell  9.2 twin  0.7 tank  2.7 tkctl  4.9 tkloop 11.7 tkout 10.3 tkmix  1.4 wear  4.5 out  4.3 flip  0.0 tkabs  0.3  (% of budget)
+  PEAK  ctl  6.4 in  8.8 shim  2.1 swell 10.5 twin  1.9 tank  3.9 tkctl  6.9 tkloop 13.0 tkout 11.8 tkmix  2.8 wear  5.7 out  5.6 flip  0.0 tkabs  2.3
+CORNER MASSIVE S1 wear50            avg  62.9% max  65.4% min  60.8% | mem 19710588 B | block 48 | fs 48000 Hz | ~6286 cyc/sample | max at block 344
+  SPLIT ctl  4.7 in  7.1 shim  0.8 swell  9.2 twin  0.7 tank  2.7 tkctl  4.5 tkloop 11.7 tkout 10.3 tkmix  1.3 wear  4.5 out  4.3 flip  0.0 tkabs  0.3  (% of budget)
+  PEAK  ctl  6.4 in  8.8 shim  2.1 swell 10.6 twin  1.9 tank  3.9 tkctl  5.8 tkloop 13.1 tkout 11.9 tkmix  2.7 wear  5.7 out  5.6 flip  0.0 tkabs  2.3
+CORNER MASSIVE S1 wear70            avg  63.2% max  65.9% min  61.0% | mem 19710588 B | block 48 | fs 48000 Hz | ~6316 cyc/sample | max at block 384
+  SPLIT ctl  4.8 in  7.1 shim  0.8 swell  9.2 twin  0.7 tank  2.7 tkctl  4.5 tkloop 11.7 tkout 10.3 tkmix  1.4 wear  4.7 out  4.3 flip  0.0 tkabs  0.3  (% of budget)
+  PEAK  ctl  6.5 in  8.9 shim  2.1 swell 10.6 twin  1.9 tank  3.9 tkctl  5.8 tkloop 13.0 tkout 12.0 tkmix  2.7 wear  5.9 out  5.6 flip  0.0 tkabs  2.3
+CORNER MASSIVE S1 wear90            avg  63.2% max  65.9% min  61.1% | mem 19710588 B | block 48 | fs 48000 Hz | ~6318 cyc/sample | max at block 342
+  SPLIT ctl  4.8 in  7.1 shim  0.8 swell  9.2 twin  0.7 tank  2.7 tkctl  4.5 tkloop 11.7 tkout 10.3 tkmix  1.4 wear  4.7 out  4.3 flip  0.0 tkabs  0.3  (% of budget)
+  PEAK  ctl  6.5 in  8.8 shim  2.1 swell 10.6 twin  1.9 tank  3.9 tkctl  5.8 tkloop 13.0 tkout 11.8 tkmix  2.7 wear  5.9 out  5.6 flip  0.0 tkabs  2.3
+CORNER MASSIVE S1 wear10 SHIMMER    avg  75.6% max  79.1% min  69.1% | mem 19710588 B | block 48 | fs 48000 Hz | ~7560 cyc/sample | max at block 382
+  SPLIT ctl  4.7 in  7.1 shim 12.5 swell 10.1 twin  0.7 tank  2.7 tkctl  4.5 tkloop 11.7 tkout 10.3 tkmix  1.3 wear  4.5 out  4.3 flip  0.0 tkabs  0.4  (% of budget)
+  PEAK  ctl  6.3 in  9.0 shim 13.9 swell 11.6 twin  1.9 tank  3.9 tkctl  5.9 tkloop 13.0 tkout 11.7 tkmix  2.7 wear  5.9 out  5.6 flip  0.0 tkabs  3.4
+CORNER MASSIVE wear10 SIZE .3<>.8   avg  73.4% max  81.3% min  62.9% | mem 19710588 B | block 48 | fs 48000 Hz | ~7335 cyc/sample | max at block 3332
+  SPLIT ctl  4.6 in  7.6 shim  0.9 swell 11.9 twin  0.7 tank  2.7 tkctl  7.0 tkloop 13.8 tkout 12.9 tkmix  1.4 wear  4.5 out  4.3 flip  0.0 tkabs  0.6  (% of budget)
+  PEAK  ctl  6.4 in 11.2 shim 13.9 swell 17.3 twin  1.9 tank  3.9 tkctl  9.1 tkloop 15.8 tkout 15.2 tkmix  2.7 wear  5.7 out  5.6 flip  0.0 tkabs  3.4
+CORNER MASSIVE S1 wear10 FROZEN+twin avg  77.1% max  83.2% min  71.8% | mem 19710588 B | block 48 | fs 48000 Hz | ~7709 cyc/sample | max at block 108 | twin on 299 ms after
+  SPLIT ctl  6.3 in  7.3 shim  0.8 swell 12.4 twin 10.2 tank  2.7 tkctl  5.0 tkloop 11.2 tkout 10.3 tkmix  1.4 wear  4.5 out  4.3 flip  0.0 tkabs  0.0  (% of budget)
+  PEAK  ctl  7.5 in  9.1 shim  2.1 swell 14.6 twin 11.8 tank  3.9 tkctl  8.5 tkloop 13.0 tkout 11.8 tkmix  2.7 wear  5.7 out  5.6 flip  0.0 tkabs  3.4
+REALTIME MASSIVE knobs high neve            still  avg  63.4% max  73.8% | late blocks 0 of 3000
+REALTIME MASSIVE knobs high neve            jitter avg  66.4% max  68.7% | late blocks 0 of 3000
+REALTIME MASSIVE knobs high cassette        still  avg  61.4% max  63.4% | late blocks 0 of 3000
+REALTIME MASSIVE knobs high cassette        jitter avg  66.4% max  68.6% | late blocks 0 of 3000
+REALTIME MASSIVE knobs high neve FROZEN     still  avg  71.8% max  75.2% | late blocks 0 of 6000
+REALTIME MASSIVE knobs high neve FROZEN     jitter avg  74.9% max  78.9% | late blocks 0 of 6000
+REALTIME MASSIVE knobs high cassette FROZEN still  avg  72.1% max  75.3% | late blocks 0 of 6000
+REALTIME MASSIVE knobs high cassette FROZEN jitter avg  75.4% max  78.7% | late blocks 0 of 6000
+SPACE START (S, 19 lines, ~3 min)
+SPACE PLATE->HALL heavy W0.1 avg  75.9% max  81.9% | late blocks 0 of 3600 | max at 2161 ms | fired 1 | after 0.5 s  81.9%
+SPACE PLATE->CANYON heavy W0.1 avg  81.8% max  89.7% | late blocks 0 of 3600 | max at 3048 ms | fired 1 | after 0.5 s  89.7%
+SPACE HALL->PLATE heavy W0.1 avg  74.7% max  84.9% | late blocks 0 of 3600 | max at 243 ms | fired 1 | after 0.5 s  80.3%
+SPACE HALL->CANYON heavy W0.1 avg  76.8% max  85.3% | late blocks 0 of 2100 | max at 1274 ms | fired 1 | after 0.5 s  85.3%
+SPACE CANYON->PLATE heavy W0.1 avg  80.5% max  91.3% | late blocks 0 of 3600 | max at 245 ms | fired 1 | after 0.5 s  86.8%
+SPACE CANYON->HALL heavy W0.1 avg  73.9% max  81.6% | late blocks 0 of 2100 | max at 662 ms | fired 1 | after 0.5 s  81.6%
+SPACE PLATE->HALL SHIMMER W1.0 avg  73.4% max  79.6% | late blocks 0 of 3600 | max at 50 ms | fired 1 | after 0.5 s  78.3%
+SPACE PLATE->CANYON SHIMMER W1.0 avg  87.4% max  96.2% | late blocks 0 of 3600 | max at 50 ms | fired 1 | after 0.5 s  94.5%
+SPACE HALL->PLATE SHIMMER W1.0 avg  71.6% max  84.2% | late blocks 0 of 3600 | max at 145 ms | fired 1 | after 0.5 s  76.4%
+SPACE HALL->CANYON SHIMMER W1.0 avg  83.1% max  94.1% | late blocks 0 of 2100 | max at 269 ms | fired 1 | after 0.5 s  91.5%
+SPACE CANYON->PLATE SHIMMER W1.0 avg  79.1% max  92.3% | late blocks 0 of 3600 | max at 138 ms | fired 1 | after 0.5 s  83.7%
+SPACE CANYON->HALL SHIMMER W1.0 avg  73.4% max  79.8% | late blocks 0 of 2100 | max at 400 ms | fired 1 | after 0.5 s  79.7%
+SPACE HALL->CANYON->HALL REFLIP W0.5 avg  78.3% max  94.0% | late blocks 0 of 3700 | max at 269 ms | fired 2 | after 0.5 s  91.7%
+SPACE CANYON->HALL->CANYON REFLIP W0.5 avg  80.6% max  90.3% | late blocks 0 of 3700 | max at 2748 ms | fired 2 | after 0.5 s  90.3%
+SPACE PLATE->CANYON->PLATE REFLIP W0.5 avg  83.4% max  96.4% | late blocks 0 of 6700 | max at 50 ms | fired 2 | after 0.5 s  94.8%
+SPACE CANYON->PLATE->HALL REFLIP W0.5 avg  78.0% max  90.5% | late blocks 0 of 6700 | max at 180 ms | fired 2 | after 0.5 s  82.6%
+SPACE CANYON->PLATE->CANYON REFLIP W0.5 avg  86.2% max  96.7% | late blocks 0 of 6700 | max at 3154 ms | fired 2 | after 0.5 s  96.7%
+SPACE CANYON->HALL UNFREEZE W0.5 avg  80.6% max  89.8% | late blocks 0 of 2800 | max at 602 ms | fired 3 | after 0.5 s  89.8%
+SPACE CANYON->PLATE UNFREEZE W0.5 avg  83.1% max  91.3% | late blocks 0 of 4200 | max at 850 ms | fired 3 | after 0.5 s  91.3%
+SPACE LAP 2 DONE: 19 lines, worst max  96.7%, late blocks in all 0
+CORNER PLATE S0 wear10              avg  51.9% max  83.8% min  43.9% | mem 19710588 B | block 48 | fs 48000 Hz | ~5187 cyc/sample | max at block 34
+  SPLIT ctl  3.9 in  6.4 shim  1.0 swell 10.9 twin  0.7 tank 17.6 tkctl  1.6 tkloop  0.2 tkout  0.2 tkmix  0.0 wear  4.4 out  4.3 flip  0.0 tkabs  0.0  (% of budget)
+  PEAK  ctl  6.4 in  8.1 shim 13.9 swell 15.7 twin  1.9 tank 42.0 tkctl  7.8 tkloop 12.9 tkout 11.7 tkmix  2.6 wear  5.7 out  6.0 flip  0.0 tkabs  0.0
+BENCH clock 480 MHz icache on dcache on | FZ on (irq on) | sdram TRP 3 TRCD 3 (tight) sdclk 100 MHz | itcm 63680 B | engine 0x20009000 axi 0x240023c0
+SDRAMCHK libdaisy 0 tight 0 laps 0 in 1 (wrong words, of 4194304 a check)
+MICRO (cycles per op) sdr1 0.0 sdr32 0.0 sdw32 0.0 sdline8 0.0 axi32 0.0 dtcm32 0.0 exp 0.0 sin 0.0 pow 0.0 log10 0.0 div 0.0 fdnAXI 0.0 fdnSDRAM 0.0 wear/smp 0.0 wearSet/blk 0.0 loopNeve/smp 0.0 sub 0.0 norm 0.0 subX 0.0 pld32 0.0 fdnMassive24k 0.0 fdnMassiveApAxi 0.0 sdr1t 0.0 sdr32t 0.0 sdw32t 0.0 sdline8t 0.0 pld32t 0.0 fdnSDRAMt 0.0 fdnMassive24kt 0.0 fdnMassiveApAxit 0.0
