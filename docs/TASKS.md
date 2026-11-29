@@ -6,6 +6,7 @@
 ## To do
 
 ### At the rack
+- [ ] **CPU laps, v1.0.83 then v1.0.84** (rack power, never with USB): flash each profile build and run the lap. v1.0.83: `dist/lap-v1.0.83-1e0a143/sublustris_versio_profile.bin` (127,032 B). v1.0.84: `dist/lap-v1.0.84-6f3376e/sublustris_versio_profile.bin` (127,304 B; HALL up front and bass C2, not merged into the beta yet). Each folder's `sublustris_versio.bin` is the release build for listening.
 - [ ] **Play beta 3 (v1.0.82) on the rack** (rack power): `dist/release/v1.0.82-2db5ac6-beta.1/sublustris_versio_firmware_v1.0.82-2db5ac6-beta.1.bin`, the published firmware (beta 2's checks below still apply). It has everything since v1.0.68 (v1.0.76's checks below still apply) and the SIZE waits.
   - **The SIZE waits:** SIZE right after letting go of FREEZE (HALL, CANYON), SIZE right after a PLATE <-> HALL / CANYON flip, SPACE right after a SIZE move: any crackle left, and does the short wait feel natural or like a dead knob?
   - **The known one:** FREEZE within about 0.2 s of flipping CANYON -> PLATE (101.5 % on the lap): can you hear it?
