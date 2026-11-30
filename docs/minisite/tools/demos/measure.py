@@ -221,12 +221,12 @@ def m08(src, work):
     print(f"  wet level vs MOTION noon: {lvl(w, 1, 25) - lvl(noon, 1, 25):+.1f} dB; highs over 5 kHz {band(w, 5000, 12000, 1, 25) - band(noon, 5000, 12000, 1, 25):+.1f} dB")
 
 
-def m10(src, work):
-    """WEAR's whole range on the drone: per 2 s, the wet's spectral centroid, its bands against a
+def m09(src, work):
+    """WEAR's whole range (09's picked guitar since 30 Nov 2026; the drone before): per 2 s, the wet's spectral centroid, its bands against a
     steady WEAR 0 render, and the 6 dB bandwidth around the spectrum's peak (the radio's band
     narrows it)."""
-    w = rd(work / "10_wet.wav")
-    k = control("10", src, work, "wear0", {"era": 0.0}, {"breakpoints": []})
+    w = rd(work / "09_wet.wav")
+    k = control("09", src, work, "wear0", {"era": 0.0}, {"breakpoints": []})
 
     def spec(x, a, b):
         s = x[int(a * SR):int(b * SR)].mean(axis=1)
@@ -252,13 +252,44 @@ def m10(src, work):
               f"600-3k {mid:+.1f}, >3k {hi:+.1f} dB; level {lvl(w, a, b) - lvl(k, a, b):+.1f}")
 
 
+def m10(src, work):
+    """MOTION's radio side on the drone (since 30 Nov 2026): per 2 s against MOTION held at noon, the
+    level, the lows (60-200 Hz) and highs (6-16 kHz) against the mids (600 Hz-3 kHz), and the notch
+    (the deepest quarter-tone dip, 400 Hz-3 kHz, against noon); then whether it stays endless
+    (the drone with 20 s of silence after it)."""
+    w = rd(work / "10_wet.wav")
+    n = control("10", src, work, "noon", {"drift": 0.5}, {"breakpoints": []})
+    cs = 400 * 2 ** (np.arange(0, 70) / 24)
+    cs = cs[cs <= 3000]
+
+    def sm(x, a, b):
+        s = x[int(a * SR):int(b * SR)].mean(axis=1)
+        S = np.abs(np.fft.rfft(s * np.hanning(len(s)))) ** 2
+        f = np.fft.rfftfreq(len(s), 1 / SR)
+        return np.array([10 * np.log10(S[(f >= c * 2 ** (-1 / 12)) & (f < c * 2 ** (1 / 12))].mean() + 1e-20) for c in cs])
+
+    rel = lambda x, lo, hi, a, b: band(x, lo, hi, a, b) - band(x, 600, 3000, a, b)
+    for a in range(0, 28, 2):
+        b = a + 2
+        d = sm(w, a, b) - sm(n, a, b)
+        d -= np.median(d)
+        i = int(np.argmin(d))
+        print(f"  {a:2d}-{b:2d} s vs noon: level {lvl(w, a, b) - lvl(n, a, b):+.1f}, lows {rel(w, 60, 200, a, b) - rel(n, 60, 200, a, b):+.1f}, "
+              f"highs {rel(w, 6000, 16000, a, b) - rel(n, 6000, 16000, a, b):+.1f} dB (against the mids); notch {cs[i]:.0f} Hz {d[i]:+.1f} dB")
+    x = rd(src / "10.wav")
+    p = work / "controls" / "10_padded_in.wav"
+    sf.write(str(p), np.concatenate([x, np.zeros((20 * SR, x.shape[1]))]).astype(np.float32), SR, subtype="FLOAT")
+    y = control("10", src, work, "padded", {}, R.CLIPS["10"]["auto"], inp=p)
+    print("  endless? wet per 2 s from 24 s, the drone plus 20 s of silence: " + " ".join(f"{lvl(y, a, a + 2):.1f}" for a in range(24, 46, 2)))
+
+
 def background(cid, work):
     w = rd(work / f"{cid}_wet.wav")
     fw = C.hp_frames(w)
     return C.max_jump_in(fw, 0.5, len(w) / SR - 2)
 
 
-M = {"01": m01, "02": m02, "03": m03, "05": m05, "06": m06, "07": m07, "08": m08, "10": m10}
+M = {"01": m01, "02": m02, "03": m03, "05": m05, "06": m06, "07": m07, "08": m08, "09": m09, "10": m10}
 
 if __name__ == "__main__":
     src, work = Path(sys.argv[1]), Path(sys.argv[2])

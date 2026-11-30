@@ -114,28 +114,44 @@ CLIPS = {
         transcript="A warm analogue-style poly synth, saw waves through a resonant low-pass filter, plays held chords, D minor nine, G minor seven, C nine and F major seven, with a few single notes between, twice through; the last chord rings on. With MOTION fully left the whole tail wavers in pitch together, like a worn tape, with quick crinkles, and every few seconds a short dropout dips it and dulls it for a moment.",
         notes="Synth synthesised in code."),
     "09": dict(
-        # Checked on v1.0.60's render (1 Nov 2026): from noon to the end the tail's top end falls ~11 dB
-        # and its lows ~7 dB against the mids, and the notch moves between ~700 Hz and 2.9 kHz.
-        slug="radio-side", title="The radio side of MOTION", blend="1", dur=28.0,
+        # Swapped with 10 on 30 Nov 2026 (owner): the picked guitar now shows WEAR's whole range, the drone
+        # MOTION's radio side. MOTION held at noon. Two turns for the owner to pick by ear: (a) up only,
+        # (b) up and back as the drone's was. IV_DEMO_VARIANTS="09=b" renders (b).
+        slug="guitar-wear", title="Picked guitar, WEAR's whole range", blend="1", dur=28.0,
         set=dict(space="HALL", attack="NATURAL", decay="2:30", tone="12", era="7", size="1", drift="12", time="9"),
+        pick="a",
+        variants={
+            "a": dict(
+                auto={"breakpoints": ramp("era", (0.0, 0.0), (2.0, 0.0), (20.0, 1.0))},
+                sweep=("era", 2.0, 20.0, "5"),
+                sweep_text="fully left → fully right, turned steadily from 2 to 20 s, then held",
+                caption="Picked guitar chords while WEAR is turned from fully left all the way to fully right: the hall ages from clean to grainy.",
+                transcript="A clean electric guitar picks seven chords in D major, one every few seconds, each left to ring into a long hall. MOTION sits at noon. WEAR starts fully left, and the tail is clean. Over eighteen seconds it is turned all the way up, and the tail ages as it goes: a soft hiss and grain rise into its top, strongest as WEAR nears fully right, and the last chord rings out worn. Its level and its lows hold throughout."),
+            "b": dict(
+                auto={"breakpoints": ramp("era", (0.0, 0.0), (2.0, 0.0), (14.0, 1.0), (18.0, 1.0), (25.0, 0.0))},
+                sweep=("era", 2.0, 25.0, "7"),
+                sweep_text="fully left → fully right (2-14 s), held to 18 s, then back to fully left by 25 s",
+                caption="Picked guitar chords while WEAR is turned all the way up and back down: the hall ages, then comes clean.",
+                transcript="A clean electric guitar picks seven chords in D major, one every few seconds, each left to ring into a long hall. MOTION sits at noon. WEAR starts fully left, and the tail is clean. Over twelve seconds it is turned all the way up, and the tail ages as it goes: a soft hiss and grain rise into its top, strongest near fully right. It holds there for a few seconds, then WEAR is turned back down and the last chord's tail comes clean again. Its level and its lows hold throughout."),
+        },
+        notes="Guitar: Emilyguitar by Karoryfer (CC0). Played in code."),
+    "10": dict(
+        # The radio side on the drone (owner, 30 Nov 2026; was WEAR's whole range): MOTION turned as 09's was,
+        # noon to fully right from 2 to 16 s, then held; WEAR fully left, so the radio is clean.
+        slug="radio-drone", title="Dark drone, the radio side of MOTION", blend="4", dur=28.0,
+        set=dict(space="CANYON", attack="NATURAL", decay="4:30", tone="10", era="7", size="12", drift="12", time="11"),
         auto={"breakpoints": ramp("drift", (0.0, 0.5), (2.0, 0.5), (16.0, 1.0))},
         sweep=("drift", 2.0, 16.0, "5"),
         sweep_text="noon → fully right, turned steadily from 2 to 16 s, then held",
-        caption="Picked guitar chords while MOTION is turned from noon to fully right: the tail narrows into an old radio and starts to phase.",
-        transcript="A clean electric guitar picks seven chords in D major, one every few seconds, each left to ring into a long hall. MOTION starts at noon, and the tail is full and open. As it turns right, the tail soon narrows, losing its deepest lows and its top, like the reverb is playing through an old AM radio, and a slow notch drifts through its middle so it swirls like a phaser. From about 16 seconds MOTION is fully right and the swirl is deepest.",
-        notes="Guitar: Emilyguitar by Karoryfer (CC0). Played in code."),
-    "10": dict(
-        slug="dark-drone", title="Dark drone, WEAR's whole range", blend="4", dur=28.0,
-        set=dict(space="CANYON", attack="NATURAL", decay="4:30", tone="10", era="7", size="12", drift="10", time="11"),
-        # WEAR acts on the wet straight away (the wear chain sits after the tank), so a steady turn works,
-        # unlike SIZE. The whole range and back: clean, aged to fully right, then clean again.
-        auto={"breakpoints": ramp("era", (0.0, 0.0), (2.0, 0.0), (14.0, 1.0), (18.0, 1.0), (25.0, 0.0))},
-        sweep=("era", 2.0, 25.0, "7"),
-        sweep_text="fully left → fully right (2-14 s), held to 18 s, then back to fully left by 25 s",
-        caption="A low drone into an endless tail while WEAR is turned all the way up and back down: the wash ages, then comes clean.",
-        transcript="A low, dark drone in D minor swells in and holds, then fades out at about 24 seconds; the reverb is endless, so the wash goes on. WEAR starts fully left, and the tail is clean and smooth. Over twelve seconds it is turned all the way up, and the wash ages as it goes: a warm tape thickness and a soft breath first, then grit and grain over the top as it nears fully right. The lows stay where they are. It holds there for a few seconds, then WEAR is turned back down and the wash comes clean again.",
+        caption="A low drone into an endless tail while MOTION is turned from noon to fully right: the wash narrows into an old radio and starts to phase.",
+        transcript="A low, dark drone in D minor swells in and holds, then fades out at about 24 seconds; the reverb is endless, so the wash goes on. MOTION starts at noon, and the wash is full and deep. As it turns right, the wash soon narrows, losing its deepest lows and its top, like the reverb is playing through an old AM radio, and a slow notch drifts through its middle so it swirls like a phaser. From about 16 seconds MOTION is fully right and the swirl is deepest, and the radio's wash goes on after the drone stops.",
         notes="Drone synthesised in code."),
 }
+for _cid, _v in (x.split("=") for x in os.environ.get("IV_DEMO_VARIANTS", "").split(",") if x):
+    CLIPS[_cid]["pick"] = _v
+for _c in CLIPS.values():  # a clip with variants takes its picked one's automation and words
+    if "variants" in _c:
+        _c.update(_c["variants"][_c["pick"]])
 ORDER = ["01", "02", "03", "05", "06", "07", "08", "09", "10"]
 
 

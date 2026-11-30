@@ -188,55 +188,55 @@
     },
     {
       "id": "09",
-      "title": "The radio side of MOTION",
-      "caption": "Picked guitar chords while MOTION is turned from noon to fully right: the tail narrows into an old radio and starts to phase.",
+      "title": "Picked guitar, WEAR's whole range",
+      "caption": "TODO",
       "settings": {
         "SPACE": "HALL",
         "ONSET": "NATURAL",
         "BLEND": "1 o'clock (the fader's start)",
         "DECAY": "2:30 o'clock",
         "TONE": "noon",
-        "WEAR": "fully left",
+        "WEAR": "fully left → fully right, turned steadily from 2 to 20 s, then held",
         "SIZE": "1 o'clock",
-        "MOTION": "noon → fully right, turned steadily from 2 to 16 s, then held",
+        "MOTION": "noon",
         "DEPTH": "9 o'clock"
       },
-      "transcript": "A clean electric guitar picks seven chords in D major, one every few seconds, each left to ring into a long hall. MOTION starts at noon, and the tail is full and open. As it turns right, the tail soon narrows, losing its deepest lows and its top, like the reverb is playing through an old AM radio, and a slow notch drifts through its middle so it swirls like a phaser. From about 16 seconds MOTION is fully right and the swirl is deepest.",
+      "transcript": "TODO",
       "duration_s": 28.0,
       "blend": 0.6,
       "blend_clock": "1",
-      "dry": "09-radio-side-dry.mp3",
-      "file": "09-radio-side-wet.mp3",
+      "dry": "09-guitar-wear-dry.mp3",
+      "file": "09-guitar-wear-wet.mp3",
       "lufs": -20.5,
-      "true_peak_db": -7.0,
+      "true_peak_db": -7.8,
       "note": "Guitar: Emilyguitar by Karoryfer (CC0). Played in code.",
-      "gain_db": 0.0
+      "gain_db": 0.3
     },
     {
       "id": "10",
-      "title": "Dark drone, WEAR's whole range",
-      "caption": "A low drone into an endless tail while WEAR is turned all the way up and back down: the wash ages, then comes clean.",
+      "title": "Dark drone, the radio side of MOTION",
+      "caption": "TODO",
       "settings": {
         "SPACE": "CANYON",
         "ONSET": "NATURAL",
         "BLEND": "4 o'clock (the fader's start)",
         "DECAY": "4:30 o'clock",
         "TONE": "10 o'clock",
-        "WEAR": "fully left → fully right (2-14 s), held to 18 s, then back to fully left by 25 s",
+        "WEAR": "fully left",
         "SIZE": "noon",
-        "MOTION": "10 o'clock",
+        "MOTION": "noon → fully right, turned steadily from 2 to 16 s, then held",
         "DEPTH": "11 o'clock"
       },
-      "transcript": "A low, dark drone in D minor swells in and holds, then fades out at about 24 seconds; the reverb is endless, so the wash goes on. WEAR starts fully left, and the tail is clean and smooth. Over twelve seconds it is turned all the way up, and the wash ages as it goes: a warm tape thickness and a soft breath first, then grit and grain over the top as it nears fully right. The lows stay where they are. It holds there for a few seconds, then WEAR is turned back down and the wash comes clean again.",
+      "transcript": "TODO",
       "duration_s": 28.0,
       "blend": 0.9,
       "blend_clock": "4",
-      "dry": "10-dark-drone-dry.mp3",
-      "file": "10-dark-drone-wet.mp3",
+      "dry": "10-radio-drone-dry.mp3",
+      "file": "10-radio-drone-wet.mp3",
       "lufs": -20.5,
-      "true_peak_db": -11.0,
+      "true_peak_db": -8.4,
       "note": "Drone synthesised in code.",
-      "gain_db": -5.8
+      "gain_db": -4.8
     }
   ]
 }
