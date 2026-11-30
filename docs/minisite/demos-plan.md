@@ -13,8 +13,11 @@
 | 6 | Shimmer melody | Slow synth lead | HALL, SHIMMER; BLEND 1, DECAY 3, TONE 12, WEAR 7, SIZE 2, MOTION 1:30, DEPTH 12 | One steady octave above the melody |
 | 7 | Worn guitar | CC0 Emily guitar, slow chords | HALL, NATURAL; BLEND 12, DECAY 1, TONE 10, WEAR 7 → 2 (turned up across the clip), SIZE 11, MOTION 12, DEPTH 9 | WEAR coming in: tape, breath, grain, the radio's band |
 | 8 | Tape side | Electric piano or synth keys | HALL, NATURAL; BLEND 1, DECAY 2, TONE 11, WEAR 9, SIZE 12, MOTION 7:15 (crinkle and dropouts; they start below about 7:15), DEPTH 9 | MOTION left: wow, flutter, crinkle and a dropout or two |
-| 10 | Dark drone, SIZE moving | Low synthesised drone | MASSIVE, NATURAL; BLEND 4, DECAY 4:30, TONE 9, WEAR 11, SIZE 9 → 5 (swept slowly), MOTION 10, DEPTH 11 | A dark-ambient wash growing as the space grows |
+| 9 | Dark drone, the radio side of MOTION | Low synthesised drone | CANYON, NATURAL; BLEND 4, DECAY 4:30, TONE 10, WEAR 7, SIZE 12, MOTION 12 → 5 (turned 2-16 s), DEPTH 11 | MOTION right: the wash narrowing into an old radio and phasing, still endless |
+| 10 | Picked guitar, WEAR's whole range | CC0 Emily guitar, picked chords in D | HALL, NATURAL; BLEND 1, DECAY 2:30, TONE 12, WEAR 7 → 5 (up only, 2-20 s; or up and back, the owner's pick open), SIZE 1, MOTION 12, DEPTH 9 | The hall ageing from clean to grainy |
 
 Order on the page: 1, 2, 3 first (the brief's "within ten seconds": the long tail, the freeze, the endless hold), then the rest.
+
+Since 30 Nov 2026 (owner): the drone shows MOTION's radio side and comes straight after 8 (MOTION's tape side) as 9; the picked guitar, WEAR's whole range, is 10. render.py's `CLIPS` holds the settings that ship; the table above is the plan they grew from (`render.py` wins where they differ).
 
 Each clip's `demos.json` entry: title, caption (one line of what you hear), settings (panel names, clock positions), transcript (a short description of the sound), duration, default BLEND, the dry and wet file names.

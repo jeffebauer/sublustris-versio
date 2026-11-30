@@ -533,7 +533,7 @@ export function metaphor(kind: MetaphorKind): Shape {
       };
     }
 
-    // ---- WEAR (the worn guitar and the dark drone, 1 Nov 2026) --------------------------
+    // ---- WEAR (the worn guitar, 07, and the picked guitar up and back, 10; 1 and 30 Nov 2026) --------------------------
     case 'wear-grain': {
       // Strummed chords (ink), each with its tail (blue); grain specks gather on the tails as
       // WEAR comes up across the clip.
@@ -607,11 +607,11 @@ export function metaphor(kind: MetaphorKind): Shape {
       };
     }
     case 'wear-stages': {
-      // Along the tail, what WEAR adds as it goes: clean, tape's slow wobble, grit, then clean
-      // again on the way back (the radio's band moved to MOTION's right side, 1 Nov 2026).
+      // Demo 10's tile (the picked guitar, since 30 Nov 2026). Along the tail, what WEAR adds as it goes:
+      // clean, tape's slow wobble, grit, then clean again on the way back (the radio's band moved to MOTION's right side, 1 Nov 2026).
       const y = 34;
       return {
-        label: 'WEAR\'s stages along the tail: clean, tape wobble, grit, then clean again.',
+        label: 'WEAR\'s stages along the guitar\'s tail: clean, tape wobble, grit, then clean again.',
         ink: [],
         hot: [
           `M6 ${y}H26`,
@@ -705,7 +705,7 @@ export const CONCEPTS: Concept[] = [
     { kind: 'wear-floor', caption: 'A hiss floor rising under the chords' },
     { kind: 'wear-turn', caption: 'The knob turned, a tail gaining grain' },
   ] },
-  { id: 'wear-drone', name: 'WEAR up and back (Dark drone)', picked: 3, options: [
+  { id: 'wear-drone', name: 'WEAR up and back (Picked guitar)', picked: 3, options: [
     { kind: 'wear-sweep', caption: 'The knob’s path, the tail roughening with it' },
     { kind: 'wear-layers', caption: 'Lows steady, wear thickening and thinning' },
     { kind: 'wear-stages', caption: 'Clean, tape, grit, clean' },

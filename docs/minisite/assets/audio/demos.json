@@ -25,9 +25,9 @@
       "dry": "01-endless-pad-dry.mp3",
       "file": "01-endless-pad-wet.mp3",
       "lufs": -20.5,
-      "true_peak_db": -9.1,
+      "true_peak_db": -8.7,
       "note": "Pad synthesised in code.",
-      "gain_db": -1.7
+      "gain_db": -4.9
     },
     {
       "id": "02",
@@ -52,9 +52,9 @@
       "dry": "02-freeze-paint-dry.mp3",
       "file": "02-freeze-paint-wet.mp3",
       "lufs": -20.5,
-      "true_peak_db": -6.4,
+      "true_peak_db": -8.0,
       "note": "Piano: Steinway B from the Versilian Community Sample Library (CC0). Played in code.",
-      "gain_db": 2.1
+      "gain_db": -0.8
     },
     {
       "id": "03",
@@ -78,9 +78,9 @@
       "dry": "03-dub-stabs-dry.mp3",
       "file": "03-dub-stabs-wet.mp3",
       "lufs": -20.5,
-      "true_peak_db": -5.6,
+      "true_peak_db": -4.9,
       "note": "Drums: Virtuosity Drums by Versilian Studios and Karoryfer (CC0). Stabs synthesised in code.",
-      "gain_db": 2.2
+      "gain_db": 1.6
     },
     {
       "id": "05",
@@ -104,9 +104,9 @@
       "dry": "05-bloom-dry.mp3",
       "file": "05-bloom-wet.mp3",
       "lufs": -20.5,
-      "true_peak_db": -7.1,
+      "true_peak_db": -6.6,
       "note": "Piano: Steinway B from the Versilian Community Sample Library (CC0). Played in code.",
-      "gain_db": 2.2
+      "gain_db": 0.7
     },
     {
       "id": "06",
@@ -130,9 +130,9 @@
       "dry": "06-shimmer-dry.mp3",
       "file": "06-shimmer-wet.mp3",
       "lufs": -20.5,
-      "true_peak_db": -10.4,
+      "true_peak_db": -10.5,
       "note": "Lead synthesised in code.",
-      "gain_db": -10.0
+      "gain_db": -10.5
     },
     {
       "id": "07",
@@ -149,16 +149,16 @@
         "MOTION": "noon",
         "DEPTH": "9 o'clock"
       },
-      "transcript": "A clean electric guitar strums seven slow chords in E minor, one every few seconds, while WEAR is turned up steadily from fully left. At the start the reverb is clean. As WEAR comes up, a soft hiss and grain rise into the top of the tail, and its deepest lows thin a little.",
+      "transcript": "A clean electric guitar strums seven slow chords in E minor, one every few seconds, while WEAR is turned up steadily from fully left. At the start the reverb is clean. As WEAR comes up, a soft hiss and grain rise into the top of the tail, while its lows stay full.",
       "duration_s": 28.0,
       "blend": 0.5,
       "blend_clock": "12",
       "dry": "07-worn-guitar-dry.mp3",
       "file": "07-worn-guitar-wet.mp3",
       "lufs": -20.5,
-      "true_peak_db": -4.6,
+      "true_peak_db": -5.0,
       "note": "Guitar: Emilyguitar by Karoryfer (CC0). Played in code.",
-      "gain_db": 3.7
+      "gain_db": 2.3
     },
     {
       "id": "08",
@@ -184,59 +184,59 @@
       "lufs": -20.5,
       "true_peak_db": -8.9,
       "note": "Synth synthesised in code.",
-      "gain_db": -3.1
+      "gain_db": -3.7
     },
     {
       "id": "09",
-      "title": "The radio side of MOTION",
-      "caption": "Picked guitar chords while MOTION is turned from noon to fully right: the tail narrows into an old radio and starts to phase.",
-      "settings": {
-        "SPACE": "HALL",
-        "ONSET": "NATURAL",
-        "BLEND": "1 o'clock (the fader's start)",
-        "DECAY": "2:30 o'clock",
-        "TONE": "noon",
-        "WEAR": "fully left",
-        "SIZE": "1 o'clock",
-        "MOTION": "noon → fully right, turned steadily from 2 to 16 s, then held",
-        "DEPTH": "9 o'clock"
-      },
-      "transcript": "A clean electric guitar picks seven chords in D major, one every few seconds, each left to ring into a long hall. MOTION starts at noon, and the tail is full and open. As it turns right, the tail narrows, losing its deepest lows and its top, like the reverb is playing through an old AM radio, and a slow notch drifts through its middle so it swirls like a phaser. From about 16 seconds MOTION is fully right and the swirl is deepest.",
-      "duration_s": 28.0,
-      "blend": 0.6,
-      "blend_clock": "1",
-      "dry": "09-radio-side-dry.mp3",
-      "file": "09-radio-side-wet.mp3",
-      "lufs": -20.5,
-      "true_peak_db": -7.4,
-      "note": "Guitar: Emilyguitar by Karoryfer (CC0). Played in code.",
-      "gain_db": 0.7
-    },
-    {
-      "id": "10",
-      "title": "Dark drone, WEAR's whole range",
-      "caption": "A low drone into an endless tail while WEAR is turned all the way up and back down: the wash ages, then comes clean.",
+      "title": "Dark drone, the radio side of MOTION",
+      "caption": "A low drone into an endless tail while MOTION is turned from noon to fully right: the wash narrows into an old radio and starts to phase.",
       "settings": {
         "SPACE": "CANYON",
         "ONSET": "NATURAL",
         "BLEND": "4 o'clock (the fader's start)",
         "DECAY": "4:30 o'clock",
         "TONE": "10 o'clock",
-        "WEAR": "fully left → fully right (2-14 s), held to 18 s, then back to fully left by 25 s",
+        "WEAR": "fully left",
         "SIZE": "noon",
-        "MOTION": "10 o'clock",
+        "MOTION": "noon → fully right, turned steadily from 2 to 16 s, then held",
         "DEPTH": "11 o'clock"
       },
-      "transcript": "A low, dark drone in D minor swells in and holds, then fades out at about 24 seconds; the reverb is endless, so the wash goes on. WEAR starts fully left, and the tail is clean and smooth. Over twelve seconds it is turned all the way up, and the wash ages as it goes: a warm tape thickness and a soft breath first, then grit and grain over the top as it nears fully right. The lows stay where they are. It holds there for a few seconds, then WEAR is turned back down and the wash comes clean again.",
+      "transcript": "A low, dark drone in D minor swells in and holds, then fades out at about 24 seconds; the reverb is endless, so the wash goes on. MOTION starts at noon, and the wash is full and deep. As it turns right, the wash soon narrows, losing its deepest lows and its top, like the reverb is playing through an old AM radio, and a slow notch drifts through its middle so it swirls like a phaser. From about 16 seconds MOTION is fully right and the swirl is deepest, and the radio's wash goes on after the drone stops.",
       "duration_s": 28.0,
       "blend": 0.9,
       "blend_clock": "4",
-      "dry": "10-dark-drone-dry.mp3",
-      "file": "10-dark-drone-wet.mp3",
+      "dry": "09-radio-drone-dry.mp3",
+      "file": "09-radio-drone-wet.mp3",
       "lufs": -20.5,
-      "true_peak_db": -9.6,
+      "true_peak_db": -8.4,
       "note": "Drone synthesised in code.",
-      "gain_db": -2.1
+      "gain_db": -4.8
+    },
+    {
+      "id": "10",
+      "title": "Picked guitar, WEAR's whole range",
+      "caption": "Picked guitar chords while WEAR is turned all the way up and back down: the hall ages, then comes clean.",
+      "settings": {
+        "SPACE": "HALL",
+        "ONSET": "NATURAL",
+        "BLEND": "1 o'clock (the fader's start)",
+        "DECAY": "2:30 o'clock",
+        "TONE": "noon",
+        "WEAR": "fully left → fully right (2-14 s), held to 18 s, then back to fully left by 25 s",
+        "SIZE": "1 o'clock",
+        "MOTION": "noon",
+        "DEPTH": "9 o'clock"
+      },
+      "transcript": "A clean electric guitar picks seven chords in D major, one every few seconds, each left to ring into a long hall. MOTION sits at noon. WEAR starts fully left, and the tail is clean. Over twelve seconds it is turned all the way up, and the tail ages as it goes: a soft hiss and grain rise into its top, strongest near fully right. It holds there for a few seconds, then WEAR is turned back down and the last chord's tail comes clean again. Its level and its lows hold throughout.",
+      "duration_s": 28.0,
+      "blend": 0.6,
+      "blend_clock": "1",
+      "dry": "10-guitar-wear-dry.mp3",
+      "file": "10-guitar-wear-wet.mp3",
+      "lufs": -20.5,
+      "true_peak_db": -7.1,
+      "note": "Guitar: Emilyguitar by Karoryfer (CC0). Played in code.",
+      "gain_db": 0.6
     }
   ]
 }
