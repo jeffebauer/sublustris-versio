@@ -52,9 +52,9 @@
       "dry": "02-freeze-paint-dry.mp3",
       "file": "02-freeze-paint-wet.mp3",
       "lufs": -20.5,
-      "true_peak_db": -7.2,
+      "true_peak_db": -7.4,
       "note": "Piano: Steinway B from the Versilian Community Sample Library (CC0). Played in code.",
-      "gain_db": 0.3
+      "gain_db": 0.2
     },
     {
       "id": "03",
@@ -189,7 +189,7 @@
     {
       "id": "09",
       "title": "Picked guitar, WEAR's whole range",
-      "caption": "TODO",
+      "caption": "Picked guitar chords while WEAR is turned from fully left all the way to fully right: the hall ages from clean to grainy.",
       "settings": {
         "SPACE": "HALL",
         "ONSET": "NATURAL",
@@ -201,7 +201,7 @@
         "MOTION": "noon",
         "DEPTH": "9 o'clock"
       },
-      "transcript": "TODO",
+      "transcript": "A clean electric guitar picks seven chords in D major, one every few seconds, each left to ring into a long hall. MOTION sits at noon. WEAR starts fully left, and the tail is clean. Over eighteen seconds it is turned all the way up, and the tail ages as it goes: a soft hiss and grain rise into its top, strongest as WEAR nears fully right, and the last chord rings out worn. Its level and its lows hold throughout.",
       "duration_s": 28.0,
       "blend": 0.6,
       "blend_clock": "1",
@@ -215,7 +215,7 @@
     {
       "id": "10",
       "title": "Dark drone, the radio side of MOTION",
-      "caption": "TODO",
+      "caption": "A low drone into an endless tail while MOTION is turned from noon to fully right: the wash narrows into an old radio and starts to phase.",
       "settings": {
         "SPACE": "CANYON",
         "ONSET": "NATURAL",
@@ -227,7 +227,7 @@
         "MOTION": "noon → fully right, turned steadily from 2 to 16 s, then held",
         "DEPTH": "11 o'clock"
       },
-      "transcript": "TODO",
+      "transcript": "A low, dark drone in D minor swells in and holds, then fades out at about 24 seconds; the reverb is endless, so the wash goes on. MOTION starts at noon, and the wash is full and deep. As it turns right, the wash soon narrows, losing its deepest lows and its top, like the reverb is playing through an old AM radio, and a slow notch drifts through its middle so it swirls like a phaser. From about 16 seconds MOTION is fully right and the swirl is deepest, and the radio's wash goes on after the drone stops.",
       "duration_s": 28.0,
       "blend": 0.9,
       "blend_clock": "4",
