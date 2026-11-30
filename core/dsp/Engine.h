@@ -141,7 +141,8 @@ public:
     void  setRadioReturnPrototype(int mode) { texture_.setReturnPrototype(mode); }
     // PROTOTYPE (docs/research/paint-wavering-2026-11-30.md): how the tank's movement (what FREEZE glides out) comes back
     // after an unfreeze. 0 = as built (with the loss, linear over kUnfreezeSeconds); 1 = its own eased glide over `seconds`;
-    // 2 = held still until new playing reaches the tank, then 1's glide.
+    // 2 = held still until new playing reaches the tank, then 1's glide. The forms that would ship (on the endless calm,
+    // PLATE and HALL only): 3 = the calm's glide back takes `seconds`, linear (A); 4 = still until you play (B).
     void  setUnfreezeMotionPrototype(int mode, float seconds) { ufMotionMode_ = mode; ufMotionSeconds_ = seconds; }
 #endif
 #ifndef IV_FIXED_VOICINGS

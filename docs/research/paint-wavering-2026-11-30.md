@@ -184,3 +184,43 @@ come from `tools/paint_wavering.sh` with `IV_UNFREEZE_MOTION=1:8` and `2:4`).
 - Eventide's freeze; no academic source found on bringing modulation back after a freeze.
 - Energy checks (sweep level, infinite holds) on the prototypes: they only scale modulation depth down, never
   gain, but a page would want them run first.
+
+## The listening page (30 Nov, later)
+
+`renders/paint_smooth` in the main checkout, built by `tools/pages/paint_smooth.py` (README beside it), checks by
+`tools/pages/paint_smooth_checks.py`. Three versions, in the forms that would ship (the endless calm, PLATE and HALL):
+
+- **T_today**: v1.0.84.
+- **A_eases_back** (`IV_UNFREEZE_MOTION=3:8`): the release sets the endless calm to full and its glide back takes 8 s,
+  eased (smoothstep). Eased rather than linear because the onset is what the owner heard: linear starts the slide at
+  its steepest (2.9 cents in the first half second on demo 02, against 1.6 eased); 8 s rather than 4 s because 4 s
+  leaves a smaller kick in the curve's middle (12 cents about 2 s in). **+24 B** measured (112,652).
+  Its cost: new playing after a held endless PLATE or HALL tail also gets its movement back over 8 s instead of 1 s.
+- **B_still_until_you_play** (`IV_UNFREEZE_MOTION=4:1`): the release sets the calm to full and holds it until new
+  playing reaches the tank (`endlessPlayedAt_` after the release), then it goes as today. **+40 B** measured
+  (112,668). Unlike the +48 B form above, its return after playing is today's 1 s.
+
+Neither acts in CANYON (no endless calm there). The earlier modes 1 and 2 (their own glide, every SPACE) stay in the hook
+for reference. With the hook off the render is sample-identical to v1.0.84, and the firmware is byte-identical (clean
+builds of all three variants compared with `cmp`).
+
+Per card (pitch wobble of the held lines in cents per 0.5 s from the moment, purity at +0.5 / +3.5 s; `_verify.txt`):
+
+| card | today | A | B |
+|---|---|---|---|
+| 1-2 demo 02 (mix, wet) | 8.0, 8.4, 10.8, 12.3; 29 / 19 % | 2.7, 4.0, 3.2, 3.8; 72 / 49 % | 1.2-1.6; 87 / 88 %, +0.45 dB |
+| 3 HALL chord, DECAY 2:30 | 9.6-11.7; 52 / 59 % | about the same | about the same |
+| 4 HALL pad, DECAY 10:30 | 12.7-15.9; 46 / 49 % | about the same | about the same |
+| 5 bright piano chord, HALL | 7.4-8.4; 65 / 76 % | 5.3-7.4; 82 / 71 % | 5.2-8.5; 83 / 84 % |
+| 6 PLATE chord, DECAY 2:30 | 5.0-6.0; 82 / 86 % | 4.3-6.1; 83 / 74 % | 4.3-6.2; 83 / 73 % |
+| 7 CANYON chord | 9.4-13.9 | = today (sha1) | = today (sha1) |
+| 8 endless HALL, new playing | the new notes dominate the measure | differs (8 s eased return) | = today (sha1) |
+
+A frozen played chord (cards 3, 4, 6) carries the movement it had before the freeze, so letting go changes little
+there. The difference shows where something pure entered the pad: paint (cards 1-2) or a clean piano chord (card 5).
+
+Checks (`renders/paint_smooth/_checks.txt`): 5-minute endless holds (pink, PLATE/HALL/CANYON) and 5-minute freezes with
+a paint and a release (the pad playing throughout), at -12 and -6 dBFS RMS: every version within 0.17 dB of today in
+every window, nothing grows more than 0.36 dB (today the same). Freezes let go with nothing playing (DECAY 0.75 and 1):
+within 0.15 dB; the release's worst 1 ms click frame within 1.2 dB of today's. On the page, every release click is
+within 3 dB of today's; every file's hook line matches its label, and every version that should differ does.
