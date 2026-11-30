@@ -11,11 +11,11 @@ Newest first. From the first release on, each version gets its own entry, with t
 
 When a player suggests a change, I credit them in its entry. If you have an idea, [suggest a sound](https://github.com/jeffebauer/sublustris-versio/issues/new?template=sound_idea.yml).
 
-## v1.0.84: fuller, louder, and shaped by your feedback
+## v1.0.85: fuller, louder, and shaped by your feedback
 
-<p class="release-version">v1.0.84, 30 November 2026</p>
+<p class="release-version">v1.0.85, 30 November 2026</p>
 
-Most of this came from players' feedback on Modwiggler and r/modular after the launch, tried out in six betas. Thanks especially to lfad, whose notes led to the changes to WEAR, the louder wet and the fuller HALL and CANYON tails.
+Most of this came from players' feedback on Modwiggler and r/modular after the launch, tried out in seven betas. Thanks especially to lfad, whose notes led to the changes to WEAR, the louder wet and the fuller HALL and CANYON tails.
 
 - **Louder wet:** +3 dB everywhere, and up to +1.5 dB more on shorter tails, so it sits closer to other reverbs. CANYON a little under that, closer to PLATE and HALL.
 - **Smoother when driven hot.** The output limiter eases into peaks instead of crackling, a slow leveler holds back the loudest stretches, and hot endless tails stay smooth, with less build-up in the low mids. Normal levels are unchanged.
@@ -29,6 +29,7 @@ Most of this came from players' feedback on Modwiggler and r/modular after the l
 - **Low notes sit in the centre** in HALL and CANYON, instead of building up on one side.
 - **MOTION's radio side** comes in earlier on the knob, and turning back from it no longer jumps in level.
 - **Changing SPACE keeps the tail:** PLATE to HALL or CANYON morphs over about 3 seconds, and HALL to CANYON reshapes the same reverb over about 1.5.
+- **Letting go of a freeze is smoother:** the pad's gentle movement now eases back in over a few seconds instead of kicking in all at once (PLATE and HALL).
 - **No more crackles on the module** when SIZE, FREEZE and SPACE are used close together. A knob or switch can answer a little late in those moments, up to 3 seconds for SIZE after a SPACE change.
 - **A safety limit on SIZE:** a quick shrink from big to small can no longer boost the level without limit, and the reverb restarts itself if its signal ever goes invalid.
 - **Fixed:** a very occasional one-sample tick from the tape on MOTION's left.
