@@ -1,0 +1,14 @@
+BUILD v1.0.82 1ebefdc profile [V1086]
+SPACE CANYON->HALL ATFLIP S2 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +50 ms UNFRZ +120 ms W0.5 avg  72.2% max  92.7% | late blocks 0 of 5320 | max at 60 ms | fired 5 | after 0.5 s  92.1%
+SPACE CANYON->HALL ATFLIP S2 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +100 ms UNFRZ +120 ms W0.5 avg  67.6% max  86.8% | late blocks 0 of 5320 | max at 400 ms | fired 5 | after 0.5 s  83.8%
+SPACE CANYON->HALL ATFLIP S2 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +220 ms UNFRZ +120 ms W0.5 avg  67.7% max  87.3% | late blocks 0 of 5320 | max at 350 ms | fired 5 | after 0.5 s  83.9%
+SPACE CANYON->HALL ATFLIP S1 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +100 ms UNFRZ +120 ms W0.5 avg  67.2% max  84.4% | late blocks 0 of 5320 | max at 400 ms | fired 5 | after 0.5 s  81.8%
+SPACE CANYON->HALL ATFLIP S1 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +220 ms UNFRZ +120 ms W0.5 avg  67.1% max  84.5% | late blocks 0 of 5320 | max at 290 ms | fired 5 | after 0.5 s  81.6%
+SPACE CANYON->PLATE ATFLIP SIZE S2 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.0->1.0 FRZ +100 ms UNFRZ +500 ms SIZE +50 ms W0.5 avg  77.5% max  93.0% | late blocks 0 of 7200 | max at 2383 ms | fired 6 | after 0.5 s  93.0%
+SPACE CANYON->PLATE ATFLIP SIZE S2 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z1.0->0.0 FRZ +100 ms UNFRZ +500 ms SIZE +50 ms W0.5 avg  80.2% max  93.8% | late blocks 0 of 7200 | max at 2992 ms | fired 6 | after 0.5 s  93.8%
+SPACE PLATE->CANYON ATFLIP SIZE S2 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.0->1.0 FRZ +100 ms UNFRZ +500 ms SIZE +50 ms W0.5 avg  79.9% max  98.2% | late blocks 0 of 7200 | max at 1660 ms | fired 6 | after 0.5 s  98.2%
+SPACE PLATE->CANYON ATFLIP SIZE S2 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z1.0->0.0 FRZ +100 ms UNFRZ +500 ms SIZE +50 ms W0.5 avg  80.5% max  98.0% | late blocks 0 of 7200 | max at 1714 ms | fired 6 | after 0.5 s  98.0%
+SPACE PLATE->CANYON SHIMMER W1.0 avg  88.3% max  97.0% | late blocks 0 of 3600 | max at 106 ms | fired 1 | after 0.5 s  95.6%
+SPACE CANYON->PLATE SHIMMER W1.0 avg  79.5% max  92.5% | late blocks 0 of 3600 | max at 143 ms | fired 1 | after 0.5 s  84.8%
+SPACE CANYON->PLATE ATFLIP S1 NOON D0.67 Z0.5 FRZ +100 ms UNFRZ +120 ms W0.5 avg  76.4% max  92.4% | late blocks 0 of 5320 | max at 1066 ms | fired 5 | after 0.5 s  92.4%
+SPACE LAP 1 DONE [V1086]: 47 lines, worst max  98.2%, late blocks in all 0
