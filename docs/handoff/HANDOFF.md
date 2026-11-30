@@ -1,17 +1,17 @@
 # Handoff
 
-**Written:** 30 Nov 2026, a checkpoint in the session after 21 (28-30 Nov 2026).
+**Written:** 1 Dec 2026, end of session 22 (28 Nov-1 Dec 2026).
 
-- **v1.0.82's full release is held** (owner, 29 Nov: "Everything before publishing", "Wait for the fix") for the sub-rumble they felt in the Shimmer demo and the limiter's crackle.
-- **v1.0.83** (ADR 0061), the owner's D picks on `renders/sub_rumble` and `renders/headroom`:
-  - The saturation's offset comes off at the source (a 40 Hz mean) and the wet gets a 20 Hz high-pass.
-  - Look-ahead limiter, loop clip 6 dB up, and a slow leveler above −12 dBFS.
-  - Merged into `beta/player-feedback` as `1e0a143`, with the owner's yes.
-- **Plateau comparison** (`renders/plateau_compare`, a reference page; `proto/plateau-compare` `f727942`, five suggestions in `docs/research/plateau-compare-2026-11-29.md`). Two suggestions became picks:
-  - HALL up front: **P, E eased on long tails**, on all cards of `renders/hall_front` and `renders/hall_front_ease`.
-  - The bass build-up: **C2**, the Neve x² eased off past a 2.3 s tail, on all 7 cards of `renders/bass_fix`.
-- **v1.0.84** (ADR 0062) ports both picks on `claude/port-hall-bass` `6f3376e`. It's not merged into the beta.
-- **The listening material's piano** is now VCSL's Steinway B (CC0); `claude/real-piano` is merged into main.
+- **v1.0.86 is released as Latest** (30 Nov, the owner's OK), from main `917cc37`: https://github.com/jeffebauer/sublustris-versio/releases/tag/v1.0.86. `v1.0.86-beta.1` came first. PR 1 (`beta/player-feedback`) is merged into main.
+- **What v1.0.86 carries since v1.0.68:**
+  - v1.0.83: the rumble and headroom fixes (ADR 0061).
+  - v1.0.84: HALL up front and bass C2 (ADR 0062).
+  - v1.0.85: the freeze let-go eases in.
+  - v1.0.86: HALL drift D (ADR 0064). The floor runs at a quarter pace, with an onset ease; it was the owner's pick on all 9 cards of `renders/hall_motion2`.
+- **Lapped clean on the module:** 47 lines, worst 98.2 %, 0 late blocks (`docs/research/m3-v1086-lap47.log`). The owner listened at the rack: "flashed and sounding good".
+- **The site shows v1.0.86** (`site/src/data/release.json`, updated by hand), with the demos re-rendered on it. The drone is now 09, and the guitar is 10 with WEAR up and back (the owner's pick on `renders/demos_v1086`).
+- **A Modwiggler post is drafted** in BBCode: `dist/v1.0.86-modwiggler-post.txt`. The owner posts it.
+- **TASKS is tidied for the release**, with a new memory: "full release steps".
 
 Start with `/session-start`.
 
@@ -19,115 +19,80 @@ Start with `/session-start`.
 
 | Milestone | State |
 |---|---|
-| Spec | `main` at v1.0.68. `beta/player-feedback` at v1.0.83 (`1e0a143`, PR 1 open). `claude/port-hall-bass` at v1.0.84 (`6f3376e`, not merged). ADRs 0059-0062 live on those branches, not on main |
+| Spec | v1.0.86 on `main` (ADRs through 0064). No beta branch differs from main; no open PRs |
 | M0 | Passed (25 Oct) |
 | M1/M4-M8 | Built and listened |
-| M2 | Plugin installed `4140997` (v1.0.68), 3 Nov; nothing later installed |
-| M3 | v1.0.83's lap build is in `dist/lap-v1.0.83-1e0a143/` and hasn't been lapped. Neither v1.0.83 nor v1.0.84 is lapped. What's on the module now: unsure (last known was beta 3, v1.0.82) |
-| M9 | v1.0.68 Latest; `v1.0.82-beta.1` the newest pre-release (28 Nov) |
+| M2 | Plugin installed `4140997` (v1.0.68), 3 Nov; v1.0.86 not installed |
+| M3 | v1.0.86 lapped clean (47 lines, worst 98.2 %, 0 late); the module runs the v1.0.86 lap build `dist/lap47-v1.0.86-1ebefdc/` (unsure whether the owner reflashed the release build since; same sound) |
+| M9 | v1.0.86 Latest (30 Nov); newest pre-release `v1.0.86-beta.1` |
 
-**Branch state:**
-- **main:** `2b91612` plus this checkpoint's commit, 25 commits ahead of origin and not pushed. Those commits are TASKS lines and the real-piano merge (tools only; no Core change).
-- **`beta/player-feedback`:** `1e0a143`, 8 ahead of origin and not pushed. It carries the release docs (`5da8c46`) and v1.0.83.
+**Git:**
+- **Pushed:** main is at `97a01b4`, and origin/main has it.
+- **Not pushed:** this wrap's commit (TASKS and the handoff) is committed on main but not pushed.
+- **`beta/player-feedback`:** at `29e9dc2`, pushed and merged.
 
 ## Start here
 
-**Ask the owner whether to merge v1.0.84 (`claude/port-hall-bass` `6f3376e`) into `beta/player-feedback`, or to lap v1.0.83 first.** The question went to them on 30 Nov with no answer yet.
-- **If they say merge:**
-  - Merge it in the beta worktree and re-run the gates from a clean `firmware/build`.
-  - Make a v1.0.84 lap build in `dist/` (memory "profile builds in dist").
-- **If they say lap first:** read their `screenlog.0` lap of `dist/lap-v1.0.83-1e0a143/` (memory "watching a lap").
+**Close [issue 2](https://github.com/jeffebauer/sublustris-versio/issues/2) with a thank-you to chriisu.** The full release has shipped, but the reply needs the owner's OK on its text.
 
 Then, in order:
-1. The rack listen on the final build: CANYON's long tails (C2), playing hot (the limiter and leveler), and HALL's front.
-2. Re-render the site demos on the final build. Make the caption edits for 07 ("while its lows stay full") and 09 ("soon narrows"). The owner re-listens to 03's mix.
-3. The read-me notes draft and the site changelog entry, with its date, both on the beta. The owner OKs the notes. Then a beta (`tools/make_release.sh --beta`, from the beta worktree).
-4. With the owner's OK: merge PR 1 into main, push, `tools/make_release.sh --publish`, then `site/src/data/release.json`.
-5. Later and separate:
-   - Endless PLATE drains about 48 dB under constant SIZE moves (PLATE's SIZE crossfade; v1.0.82 does the same).
-   - The LED scale question (yellow from −12 dBFS, maybe 6 dB up).
-   - The manual's twin "about 8 dB under" line may now be about 6.7 dB at DECAY 0.5.
+1. **The clean-up list in `docs/TASKS.md`**, with the owner's OK. The disk is 96 % full, with 18 GB free.
+   - Copy `docs/research/plateau-compare-2026-11-29.md` from `proto/plateau-compare` to main before removing that worktree.
+   - Archive the session's nested sessions, if any are still listed.
+2. **Install v1.0.86 in Ableton** when the owner says so: `tools/install_plugin.sh 97a01b4`, then the "Plugin installed" line.
+3. **Later items in "Waiting on Claude"** (`docs/TASKS.md`):
+   - Endless PLATE drains under SIZE moves.
+   - The output LEDs' scale question.
+   - The "juddery" CANYON note.
+   - Plateau's two untried suggestions.
+   - The housekeeping list.
 
 ## Waiting on Jesse
 
-- The v1.0.84 merge question above.
-- The CPU lap(s) at the rack, and the rack listen.
-- Pushing main (25 commits) and the beta (8 commits).
-- **A clean-up list to OK** (the project file needs the owner's OK to delete):
-  - **Worktrees whose branch is merged:** `real-piano` (into main); `port-headroom`, `headroom`, `sub-rumble`, `v1082` (into the beta).
-  - **`headroom-fit`:** merged, but it holds 5 untracked logs.
-  - **Older worktrees:** `release` (detached at `2db5ac6`), `v1082-demos`, `fable-review`, `radio-return`.
-  - **Pages:**
-
-    | Page | Size |
-    |---|---|
-    | `renders/plateau_compare` | 1.1 GB |
-    | `hall_front` | 460 MB |
-    | `headroom` | 426 MB |
-    | `bass_fix` | 416 MB |
-    | `sub_rumble` | 358 MB |
-    | `radio_return` | 262 MB |
-    | `hall_front_ease` | 160 MB |
-
-  - **Older lap builds:** `dist/lap-v1.0.82-*`.
-  - **Disk:** 19 GB free (96 %).
-- The rest is in `docs/TASKS.md` ("At the rack", "Waiting on Claude").
+- Posting the Modwiggler update (`dist/v1.0.86-modwiggler-post.txt`). An open question: add a thank-you for danishchairs and dubsackdude?
+- Whether to push this wrap's commit. It's docs only, so the site doesn't rebuild.
+- The clean-up list, the plugin install, and issue 2's reply.
+- The rest is in `docs/TASKS.md` ("To do").
 
 ## In flight
 
-**Nothing running.** Every subagent this session finished, and I reviewed and re-gated each:
-- the headroom fit and port;
-- Plateau;
-- the bass investigation and page;
-- the HALL front prototype, fit and ease page;
-- the real piano;
-- the v1.0.84 port.
+**Nothing running.** Every subagent this session finished, and each was reviewed and re-gated.
 
-**Kept on purpose:**
-- `claude/port-hall-bass` (worktree `port-hall-bass`): v1.0.84, waiting on the merge question.
-- `proto/hall-front` `bbf7028` and `proto/bass-buildup` `1f3a115`: the prototypes v1.0.84 was merged from, kept until v1.0.84 is in the beta.
-- `proto/plateau-compare` `f727942`: its research note isn't on main yet.
-- `beta/player-feedback` (worktree `beta`).
+The worktrees and branches below are kept only because their deletion waits on the owner's clean-up OK (listed in TASKS). Every one's work is released or overtaken, except:
+- `proto/plateau-compare`: its research note isn't on main.
+- `claude/input-stop`: `input_stop2`, to re-render.
 
-The page server runs on port 8766, serving main's `renders/` at http://192.168.1.93:8766/. Unsure whether it's still running.
+The untracked `hardcopy.0` in the main checkout is a GNU screen hardcopy of a lap log, from 30 Nov 08:24. It's local only and not committed.
+
+The page server runs on port 8766 and serves main's `renders/`. The Mac's address is now http://192.168.1.30:8766/ (the IP changed on 30 Nov).
 
 ## Will bite
 
-- **Flash: v1.0.84's release is 112,628 B, 12 B under budget.** The profile build is 127,304 B, 97 %. Any further change needs bytes freed first (memory "flash-libm-costs").
-- **CPU is unlapped since v1.0.82.**
-  - v1.0.83 adds about +0.3 % by estimate, and v1.0.84 about +0.2 % on top.
-  - `Fdn::runFront` runs from flash (-Os, IV_FLASH_OS) and CANYON runs it too, so the real cost may beat the estimate.
-  - v1.0.82's worst line was 97.7 %.
-- **v1.0.84 makes a frozen HALL pad at short DECAY 1.6-2.4 dB quieter** (the front's loudness trim). No page played it; check it at the rack listen.
-- **`same_render` can read DIFFER at ~1e-7 from desktop `powf`** against `k*k` (memory "desktop powf vs k*k").
-- **`LIBDAISY_DIR` goes on the make command line in worktrees**, and firmware sizes need a deleted `firmware/build` (memory "firmware clean rebuild").
-- **`make_material.py`'s CC0 path** resolves from the home folder, so it runs from worktrees. The piano needs `test_audio/demo_sources/vcsl_steinway` (or `$IV_PIANO_DIR`).
+- **Flash:** the release is 112,596 B, so only **44 B** are left. The profile build is 127,280 B (97 %).
+  - Any Core change needs bytes freed first (memory "flash-libm-costs").
+  - The lever not yet pulled is libDaisy built for size.
+- **The HALL↔CANYON flip statistic doubled in v1.0.86's tests,** with no clicks. Demo 02's wet came out 1-2 dB louder; the site is level-matched.
+- **`tools/make_release.sh --publish` doesn't edit the site.** Update `site/src/data/release.json` by hand (memory "full release steps").
+- **`LIBDAISY_DIR` goes on the make command line in worktrees,** and firmware sizes need a deleted `firmware/build`.
 
 ## Gates
 
-**`claude/port-hall-bass`, at `6f3376e`** (v1.0.84; my re-run, 30 Nov):
-- ctest: "100% tests passed out of 31".
-- Firmware (clean build):
+**main, at `97a01b4`:**
+- **ctest:** "100% tests passed out of 32" (`build/ctest.log`, 30 Nov 18:36). It ran after the merges. The only commit since, `97a01b4`, changes no code (release.json and TASKS).
+- **Firmware:** a clean `make -C firmware all-variants`, run on 1 Dec.
 
-  | Variant | Bytes | Share |
-  |---|---|---|
-  | release | 112,628 B | 99.99 %, 12 B left |
-  | m0test | 83,556 B | |
-  | profile | 127,304 B | 97 % |
+  | Variant | Bytes | Share | Limit |
+  |---|---|---|---|
+  | release | 112,596 B | 44 B left | 112,640 B budget |
+  | m0test | 83,556 B | 63 % | 131,072 B |
+  | profile | 127,280 B | 97 % | 131,072 B |
 
-- SAME 60/60 against each prototype.
-
-**`beta/player-feedback`, at `1e0a143`** (v1.0.83):
-- 100 % of 31.
-- Release 112,380 B and profile 127,032 B: the sizes of the files in `dist/lap-v1.0.83-1e0a143/`, the lap build.
-
-**`main`, at `2b91612`:** not re-run since `01d7752` (100 % of 24; release 111,828 B). There's no Core change since, only tools and docs.
-
-**Plugin installed:** `4140997` (v1.0.68), against main's HEAD `2b91612`.
+  The release is byte-identical to the published v1.0.86 firmware.
+- **Plugin installed:** `4140997` (v1.0.68), against main's `97a01b4` (v1.0.86).
 
 ## Where to look
 
-- `docs/TASKS.md` ("Waiting on Claude", the full v1.0.82 release)
-- `docs/adr/0061-*` and `0062-*` on `claude/port-hall-bass`
-- `SPEC.md` changelog lines v1.0.83 and v1.0.84 on `claude/port-hall-bass`
-- `docs/research/plateau-compare-2026-11-29.md`, `bass-buildup-2026-11-29.md`, `hall-front-2026-11-29.md` (on their proto branches)
+- `docs/TASKS.md`: "To do" and "Waiting on Claude"
+- `docs/adr/0064-hall-slow-drift.md`
+- `SPEC.md`'s changelog, v1.0.83-v1.0.86
+- `docs/research/m3-v1086-lap47.log`
