@@ -269,15 +269,7 @@ IV_SIZE_OPT void Engine::reset()
     paint_ = 0.0f;
     paintRoom_ = 1.0f;
     tankInStep_ = 0.0f;
-    twinActive_ = false;
-    twinIn_ = twinInStep_ = 0.0f;
-    room_.reset();
-    roomLevel_ = 0.0f;
-    twinSized_ = false;
-    resetHalf(twinHalf_);
-    twinPlate_.reset();
-    twinSwell_.reset();
-    for (auto& d : twinDiffuser_) d.clear();
+    morphStopTwin(); // the twin stops, as at a change's silent point (one copy of it: flash)
     inputPower_ = 0.0f;
     tankInPower_ = 0.0f;
     quietSince_ = 0;
@@ -422,6 +414,7 @@ IV_SIZE_OPT void Engine::onGesture(GestureReader::Event e) // once per gesture: 
         tankInTarget_ = 1.0f;
         tankInStep_ = tankStep;
         twinInStep_ = -twinInStep_; // (0 if the twin never started)
+        endlessCalm_ = 1.0f; // the let-go pad's movement eases back in from still (applySpace; v1.0.85, ADR 0063)
         break;
     case GestureReader::Event::PaintStart:
         // Room to grow while painting: the pad's level or the floor, + kPaintHeadroomDb.
@@ -700,15 +693,19 @@ IV_SIZE_OPT void Engine::applySpace(bool snap, int n, bool snapInput) // once pe
     }
     // - Its modulation calms: what FREEZE glides out (the floor, PLATE's chorus and long-line wander) glides out of
     //   the tail too, over kEndlessCalmSeconds, so held notes stay notes (the smear has nothing to die with at
-    //   endless: it built into a noisy haze). New playing brings it back over kUnfreezeSeconds, as an unfreeze does;
-    //   frozen, it waits (the freeze's own glide rules). MOTION's own movement stays, as on a pad. PLATE and HALL.
+    //   endless: it built into a noisy haze). New playing brings it back over kUnfreezeMotionSeconds (8 s), as an unfreeze
+    //   does (v1.0.85, ADR 0063: an unfreeze sets the calm full, onGesture, so the let-go pad's movement eases back in
+    //   instead of returning over the freeze's 1 s; renders/paint_smooth's A); the share held out goes as a smoothstep
+    //   of the calm, so the return starts and ends gently. Frozen, it waits (the freeze's own glide rules). MOTION's
+    //   own movement stays, as on a pad. PLATE and HALL.
     //   modStill: the share of that modulation glided out, freezeMix_'s or the calm's, whichever is further in.
     float modStill = freezeMix_;
     if (!massive) {
         if (!frozen)
             endlessCalm_ = tailCaptured_ || (holdMix_ >= 1.0f && gw >= 1.0f) ? approach(endlessCalm_, 1.0f, float(n) / (sampleRate_ * voicing::kEndlessCalmSeconds))
-                                         : approach(endlessCalm_, 0.0f, float(n) / (sampleRate_ * voicing::kUnfreezeSeconds));
-        if (endlessCalm_ > modStill) modStill = endlessCalm_;
+                                         : approach(endlessCalm_, 0.0f, float(n) / (sampleRate_ * voicing::kUnfreezeMotionSeconds));
+        const float eased = endlessCalm_ * endlessCalm_ * (3.0f - 2.0f * endlessCalm_);
+        if (eased > modStill) modStill = eased;
     }
 
     const bool snapTank = snap && !morphKeepTank_; // an in-place flip or a swap: the tank's sound stays, its lengths crossfade
