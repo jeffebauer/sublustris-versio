@@ -36,7 +36,7 @@ Start with `/session-start`.
 **Close [issue 2](https://github.com/jeffebauer/sublustris-versio/issues/2) with a thank-you to chriisu.** The full release has shipped, but the reply needs the owner's OK on its text.
 
 Then, in order:
-1. **The clean-up list in `docs/TASKS.md`**, with the owner's OK. The disk is 96 % full, with 18 GB free.
+1. **The old worktrees and branches** (`docs/TASKS.md`), with the owner's OK. Pages, lap builds, worktree build folders and scratch were deleted on 1 Dec; 25 GB free.
    - Copy `docs/research/plateau-compare-2026-11-29.md` from `proto/plateau-compare` to main before removing that worktree.
    - Archive the session's nested sessions, if any are still listed.
 2. **Install v1.0.86 in Ableton** when the owner says so: `tools/install_plugin.sh 97a01b4`, then the "Plugin installed" line.

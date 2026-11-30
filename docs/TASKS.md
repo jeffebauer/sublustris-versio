@@ -1,6 +1,6 @@
 # Owner tasks
 
-**Last updated:** 1 Dec 2026: v1.0.86 is released (Latest) and the site shows it; your next steps are a Modwiggler post (`dist/v1.0.86-modwiggler-post.txt`), the plugin install, and the clean-up list below.
+**Last updated:** 1 Dec 2026: v1.0.86 is released (Latest) and the site shows it; your next steps are a Modwiggler post (`dist/v1.0.86-modwiggler-post.txt`), the plugin install, and the old worktrees below (pages and builds cleaned up).
 **Plugin installed:** `4140997` on `main` (v1.0.68, Sublustris Versio), 3 Nov 2026; AU check passed. v1.0.86 (released) isn't in Ableton yet.
 
 ## To do
@@ -22,10 +22,8 @@
 
 ### Decide
 - [ ] **Post the v1.0.86 update on Modwiggler** (drafted in BBCode: `dist/v1.0.86-modwiggler-post.txt`; thanks lfad by name).
-- [ ] **OK a clean-up** (the disk is 96 % full, 18 GB free; git-ignored pages can't be restored from the repo, only re-rendered from their branches):
-  - judged pages: `renders/plateau_compare` (1.1 GB), `hall_front` (460 MB), `headroom` (426 MB), `bass_fix` (416 MB), `sub_rumble` (358 MB), `radio_return` (262 MB), `hall_motion2` (229 MB), `hall_motion` (198 MB), `hall_front_ease` (160 MB), `paint_smooth` (134 MB), and the demo pages `demos_v1082`, `demos_v1084`, `demos_v1085`, `demos_v1086` (about 120 MB);
-  - worktrees whose work is released in v1.0.86: `beta`, `port-hall-drift`, `port-hall-bass`, `port-paint-smooth`, `port-headroom`, `paint-smooth`, `paint-smooth-lap47`, `hall-front`, `bass-buildup`, `headroom`, `headroom-fit`, `sub-rumble`, `v1082`, `v1084-demos`, `lap-v1084`, `lap-v1086`, `real-piano`, `release`; and older ones: `v1082-demos`, `radio-return`, `fable-review`, `plateau-compare` (its research note isn't on main yet: copy it first);
-  - the lap and listen builds in `dist/` (v1.0.82 to v1.0.86; the released files are on GitHub);
+- [ ] **OK removing the old worktrees and branches** (the pages, lap builds, worktree build folders and scratch were deleted on 1 Dec 2026 with your OK; 25 GB free now):
+  - worktrees whose work is released in v1.0.86: `beta`, `port-hall-drift`, `port-hall-bass`, `port-paint-smooth`, `port-headroom`, `paint-smooth`, `paint-smooth-lap47`, `hall-front`, `bass-buildup`, `headroom`, `headroom-fit`, `sub-rumble`, `v1082`, `v1084-demos`, `lap-v1084`, `lap-v1086`, `real-piano`, `release`; and older ones: `v1082-demos`, `radio-return`, `fable-review`, `plateau-compare` (its research note isn't on main yet: copy it first). About 1.5 GB;
   - `claude/rack-levels` (the 29 Oct HALL/CANYON level match, overtaken by CANYON's level pick and your "balanced across SPACEs" on 13 Nov).
 
 ### When convenient
@@ -67,6 +65,7 @@
 - **Shimmer inside the reverb** (after v1.0): re-shifting each trip collapsed the tail, and a stronger blend grew held chords. It needs the energy compensation from the 2026 DAFx shimmer paper (Dal Santo et al., DAFx26 §4.1: a DC blocker and an adaptive gain after each in-loop shifter; ~10-19 % CPU per shifter).
 
 ## Done
+- [x] **Clean-up** (1 Dec 2026, your OK, about 8 GB freed, 25 GB free): the judged pages in `renders/` (all but `_material` and `site_final`), the lap and listen builds in `dist/` and the release folders before v1.0.86 (all on GitHub), every worktree's build folders, and the session's scratch.
 - [x] **v1.0.86 released** (30 Nov 2026, your OK): `v1.0.86-beta.1` first, then PR 1 merged into main and v1.0.86 published as Latest from `917cc37` (https://github.com/jeffebauer/sublustris-versio/releases/tag/v1.0.86): firmware 112,596 B (the build you lapped and played), the plugin, your OK'd notes. It carries everything since v1.0.68: v1.0.83 (rumble, headroom), v1.0.84 (HALL up front, bass C2), v1.0.85 (the freeze let-go eases in), v1.0.86 (HALL drift D, your pick on all 9 cards of `renders/hall_motion2`; ADR 0064; lapped clean, worst 98.2 %). The site shows v1.0.86 with the demos re-rendered on it (your picks on `renders/demos_v1086`: the drone at 09, the guitar 10 with WEAR up and back).
 - [x] **`v1.0.84-beta.1` published** (30 Nov 2026, your OK, notes as written): from `beta/player-feedback` `0647623` (pushed), pre-release, the site stays on v1.0.68; firmware byte-identical to the build you played; PR 1 has a comment linking it. https://github.com/jeffebauer/sublustris-versio/releases/tag/v1.0.84-beta.1
 - [x] **v1.0.84 at the rack and into the beta** (30 Nov 2026): your listen on the release build: "It's sounding EXCELLENT!" Merged into `beta/player-feedback` as `a5f5be1` (not pushed); its tree is v1.0.84's exactly (100 % of 31 tests on `6f3376e`), and the clean rebuild's release is byte-identical to the build you played (112,628 B; profile 127,304; m0test 83,556).
