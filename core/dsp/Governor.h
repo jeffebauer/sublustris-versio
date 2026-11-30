@@ -14,6 +14,10 @@
 
 namespace iv::dsp {
 
+// A power's level in dB, 10 log10(p + 1e-20): one out-of-line copy for the Core's levels (flash, v1.0.86), the same
+// operations as each copy it replaced, so the same bits.
+IV_NOINLINE IV_SIZE_OPT inline float powerDb(float p) { return 10.0f * std::log10(p + 1e-20f); }
+
 struct FloorGovernor {
     float weight IV_ZI;                 // 0 finite DECAY .. 1 infinite
     float floorDb = voicing::kFloorDbfs;   // the level an infinite tail settles at (darkening stops there)
@@ -40,8 +44,8 @@ struct FloorGovernor {
     }
     // The level over the last ~50 ms, and the slow level starting over from it (a pad frozen from a
     // fast-dying tail: both slower levels still remember the tail, soak audit).
-    float fastLevelDb() const { return 10.0f * std::log10(fast_ + 1e-20f); }
-    void resyncSlowToFast()
+    float fastLevelDb() const { return powerDb(fast_); }
+    IV_NOINLINE IV_SIZE_OPT void resyncSlowToFast() // (one copy for the six resyncs: flash)
     {
         slow_ = fast_;
         slowLevelDb = fastLevelDb();
@@ -51,8 +55,9 @@ struct FloorGovernor {
     // A chunk not judged (a low tank's: it follows its leader's, Fdn::control): its power dropped.
     void skip() { block_ = 0.0f; }
 
-    // Once per control chunk of n samples (built for size: its three log10f are its cost).
-    IV_SIZE_OPT void control(int n, float sampleRate)
+    // Once per control chunk of n samples (built for size: its three log10f are its cost; one copy for the tanks, out
+    // of line as the compiler had it before powerDb made it small enough to inline twice).
+    IV_NOINLINE IV_SIZE_OPT void control(int n, float sampleRate)
     {
         const float dt = float(n) / sampleRate;
         // Worked out once for each of the two chunk lengths (std::exp ~110 cycles on the M7): 32 and 16 on the module.
@@ -70,8 +75,8 @@ struct FloorGovernor {
         slow_ += c_[k][1] * (block_ / float(n) - slow_);
         fast_ += c_[k][2] * (block_ / float(n) - fast_);
         block_ = 0.0f;
-        levelDb = 10.0f * std::log10(power_ + 1e-20f);
-        slowLevelDb = 10.0f * std::log10(slow_ + 1e-20f);
+        levelDb = powerDb(power_);
+        slowLevelDb = powerDb(slow_);
         // The floor judges a falling tail on a faster level. Judged on the 1.5 s level alone, a fed
         // tail sitting above the floor kept its full loss for seconds after the input stopped or
         // faded, while the level caught up: it plunged 10-64 dB below the floor and the hold's
@@ -204,19 +209,10 @@ IV_INLINE AbsorbShared absorbShared(float lowRate, float highRatio, float darken
 }
 IV_INLINE Absorb absorbLine(float seconds, const AbsorbShared& a)
 {
-#if defined(IV_ABSORB_EXP) || defined(IV_PROFILE_HOOKS) || !defined(IV_FIXED_VOICINGS)
-#if !defined(IV_ABSORB_EXP)
-    if (!prof::absExp) { // the profile's A / B (and the Renderer's IV_ABSORB_EXP): as shipped
-        const float gLow = std::pow(10.0f, -3.0f * seconds * a.lowRate), gHigh = std::pow(10.0f, -3.0f * seconds * a.highRate);
-        return {(gHigh + gLow * a.k) / a.onePlusK, a.pole, (gLow * a.k - gHigh) / a.onePlusK};
-    }
-#endif
+    // On std::exp in every build since v1.0.81 (std::pow until then; review2/cpu's ABSORB_EXP trial, 28 Oct 2026,
+    // lapped on the module): not the same bits, ~1e-6 on a coefficient, the wet's difference ~-123 dB.
     const float gLow  = std::exp(2.30258509f * (-3.0f * seconds * a.lowRate));
     const float gHigh = std::exp(2.30258509f * (-3.0f * seconds * a.highRate));
-#else
-    const float gLow  = std::pow(10.0f, -3.0f * seconds * a.lowRate);
-    const float gHigh = std::pow(10.0f, -3.0f * seconds * a.highRate);
-#endif
     const float K = a.k;
     return {(gHigh + gLow * K) / a.onePlusK, a.pole, (gLow * K - gHigh) / a.onePlusK};
 }

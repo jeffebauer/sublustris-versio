@@ -44,17 +44,16 @@ RELEASE_LATE_LIGHT ?= 0
 #                 crossfade paths (prof::xfFast; the same output to the bit) (-sizespikeab)
 #   CTL_O3=1      v1.0.51's control-rate flash trims undone (core/dsp/SizeOpt.h IV_CTL_OPT; -ctlo3)
 #   SIZESPIKE=4   the CPU-save lap (28 Oct 2026): the CPU hunt's overloads (SHIMMER, WEAR 0.5, MOTION left), WEAR and
-#                 MOTION apart, SIZE still, SPACE flips at WEAR 0.5 / MOTION left; SPLIT adds flip and tkabs (-cpusave);
-#                 since CPU save 2, three ABSEXP lines last (prof::absExp: the loss filters on std::exp, a trial)
+#                 MOTION apart, SIZE still, SPACE flips at WEAR 0.5 / MOTION left; SPLIT adds flip and tkabs (-cpusave)
 #   SIZESPIKE=5   the audit lap (review 2 audit, 28 Oct 2026): unfreeze after SIZE moved while frozen, paint, every knob
 #                 moving, WEAR's grit; a HASH line at boot (CRC-32 of a fixed render: equal across two builds = the same
 #                 output on the module) and the stack's high-water mark on each DONE line (-audit)
 #   SIZESPIKE=3   the CPU-hunt lap (28 Oct 2026, v1.0.52's notes): SIZE moves with ONSET at SHIMMER against BLOOM,
 #                 and SPACE flips timed block by block around the flip (-cpuhunt)
-#   ABSORB_EXP=1  the tanks' loss filters on std::exp instead of std::pow (core/dsp/Governor.h absorbLine,
-#                 IV_ABSORB_EXP; not the same bits: ~1e-6, review2/cpu 28 Oct 2026), release or profile (-absexp).
-#                 Its own object directory and .bin name: overriding TRIAL_DEFS on the command line reused
-#                 obj-release-48's objects (make doesn't track flags), a byte-identical .bin, and dropped SIZESPIKE.
+#   (ABSORB_EXP=1 and SHIMMER_POLY=1, review2/cpu's trials of 28 Oct 2026, are built into every build since v1.0.81:
+#                 the loss filters on std::exp, the shimmer window as a polynomial. A trial gets its own object
+#                 directory and .bin name through TRIAL_TAG: overriding TRIAL_DEFS on the command line reused
+#                 obj-release-48's objects, since make doesn't track flags.)
 #   LEAN=1        (the default since 29 Oct 2026) Engine::process without loop unswitching and Fdn::runBlock without
 #                 loop splitting (core/dsp/SizeOpt.h IV_LEAN_LOOPS), HAL_I2C_Slave_Transmit wrapped to a stub, sqrtf as
 #                 one vsqrt, LedPwm's initialisers dropped (review 2 audit: -2,144 B, the same output: the audit lap's
@@ -73,14 +72,10 @@ LEAN ?= 1
 AUDIO_DIRECT ?= 1
 SDRAM_REFRESH ?= 1
 CTL_O3 ?=
-#   SHIMMER_POLY=1 the shimmer heads' window as a polynomial, no divide (core/dsp/Shimmer.h shimmerWindowPoly,
-#                 IV_SHIMMER_POLY; not the same bits: review2/cpu 28 Oct 2026), release or profile (-shpoly)
-ABSORB_EXP ?=
-SHIMMER_POLY ?=
 CANDIDATE ?=
 SIZESPIKE ?=
-TRIAL_TAG = $(if $(SIZE_GROUPS),-g$(SIZE_GROUPS))$(if $(CTL_O3),-ctlo3)$(if $(filter 1,$(LEAN)),,-nolean)$(if $(filter 1,$(ABSORB_EXP)),-absexp)$(if $(filter 1,$(SHIMMER_POLY)),-shpoly)
-TRIAL_DEFS =$(if $(SIZE_GROUPS), -DIV_SIZE_GROUPS=$(SIZE_GROUPS))$(if $(CTL_O3), -DIV_CTL_O3)$(if $(filter 1,$(LEAN)), -DIV_LEAN_LOOPS)$(if $(CANDIDATE), -DIV_PROFILE_CANDIDATE=1)$(if $(SIZESPIKE), -DIV_PROFILE_SIZESPIKE=$(SIZESPIKE))$(if $(filter 1,$(ABSORB_EXP)), -DIV_ABSORB_EXP)$(if $(filter 1,$(SHIMMER_POLY)), -DIV_SHIMMER_POLY)$(if $(filter 5,$(SIZESPIKE)),$(if $(filter 1,$(SHIMMER_POLY)),, -DIV_PROFILE_SHPOLY_AB))
+TRIAL_TAG = $(if $(SIZE_GROUPS),-g$(SIZE_GROUPS))$(if $(CTL_O3),-ctlo3)$(if $(filter 1,$(LEAN)),,-nolean)$(if $(filter 0,$(HAL_OS)),-nohalos)
+TRIAL_DEFS =$(if $(SIZE_GROUPS), -DIV_SIZE_GROUPS=$(SIZE_GROUPS))$(if $(CTL_O3), -DIV_CTL_O3)$(if $(filter 1,$(LEAN)), -DIV_LEAN_LOOPS)$(if $(CANDIDATE), -DIV_PROFILE_CANDIDATE=1)$(if $(SIZESPIKE), -DIV_PROFILE_SIZESPIKE=$(SIZESPIKE))
 # AUDIO_DIRECT and SDRAM_REFRESH are release only, so their tags and defines live with release's (not TRIAL_*:
 # all-variants names the profile .bin from the release-mode make, and m0test / profile keep libDaisy's AudioHandle
 # and refresh; the audit lap times both refresh rates itself).
@@ -135,6 +130,8 @@ C_DEFS     += $(MODE_DEFS) -DIV_PROFILE_BLOCK=$(PROFILE_BLOCK)$(TRIAL_DEFS)
 C_DEFS     += -DIV_FIXED_VOICINGS
 # The Core never allocates on the module: delay memory is attached (SPEC §5.2).
 C_DEFS     += -DIV_NO_HEAP
+# core/params/ParamSpec.h: the one table without the keys, labels and choices the module never reads (-432 B).
+C_DEFS     += -DIV_PARAM_NO_TEXT
 # No fused multiply-add (Resilio M3, 29 Sep 2026; its ADR 0030). On the M7, GCC's vfma accumulates
 # into its destination, so every a*b+c becomes vmov/vfma/vmov and each one
 # waits for the last: ~9 cycles per multiply-add, even for independent ones
@@ -158,6 +155,21 @@ override BUILD_DIR = build/obj-$(MODE)-$(PROFILE_BLOCK)$(if $(filter profile,$(M
 $(shell mkdir -p $(BUILD_DIR))
 
 LIBDAISY_DIR = ../libs/libDaisy
+# HAL_OS=1 (the flash hunt, Nov 2026): STM32 HAL's set-up files built here for size, ahead of libdaisy.a (whose -O3 copies then
+# stay out of the link). -Os + libDaisy's own defines. No audio runs in them: boot, clocks, GPIO, ADC / SAI / I2C / TIM set-up, DMA set-up
+# and the DMA interrupt (once per audio block; no per-sample code). Not m0test.
+HAL_OS ?= 1
+ifneq ($(MODE),m0test)
+ifeq ($(HAL_OS),1)
+HAL_OS_NAMES = stm32h7xx_hal stm32h7xx_hal_adc stm32h7xx_hal_adc_ex stm32h7xx_hal_cortex stm32h7xx_hal_gpio stm32h7xx_hal_i2c stm32h7xx_hal_i2c_ex \
+               stm32h7xx_hal_rcc stm32h7xx_hal_rcc_ex stm32h7xx_hal_sai stm32h7xx_hal_sai_ex stm32h7xx_hal_sdram stm32h7xx_hal_tim stm32h7xx_hal_tim_ex \
+               stm32h7xx_ll_fmc stm32h7xx_hal_dma
+C_SOURCES += $(addprefix $(LIBDAISY_DIR)/Drivers/STM32H7xx_HAL_Driver/Src/,$(addsuffix .c,$(HAL_OS_NAMES)))
+HAL_OS_OBJS = $(addprefix $(BUILD_DIR)/,$(addsuffix .o,$(HAL_OS_NAMES)))
+$(HAL_OS_OBJS): OPT = -Os
+$(HAL_OS_OBJS): C_DEFS += -Dflash_layout -DDATA_IN_D2_SRAM -DNDEBUG=1 -DRELEASE=1
+endif
+endif
 SYSTEM_FILES_DIR = $(LIBDAISY_DIR)/core
 include $(SYSTEM_FILES_DIR)/Makefile
 

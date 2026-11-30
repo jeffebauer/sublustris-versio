@@ -1,11 +1,12 @@
 // M7: endless under the playing and the output stage (SPEC §4.9, §4.10, §7 M7; ADR 0008 amendment v1.0.61).
 // Endless follows the playing: played, it sits where DECAY 0.80 does, quiet or hot, in every SPACE, without
 // darkening, the radio's band as at 0.80; stopped, it holds (the duck, ADR 0014, is gone since v1.0.61);
-// the soft limiter keeps the wet under −1 dBFS and reports its gain; MIX 0
+// the output limiter keeps the wet under its ceiling (0 dBFS since v1.0.83) and reports its gain; MIX 0
 // stays a clean passthrough. Then the integration sweep: random settings of
 // every control with freezes, paints and SPACE / ATTACK flips: finite,
 // bounded, click-free.
 
+#include "DecayKnobFor.h"
 #include "Metrics.h"
 #include "dsp/Engine.h"
 #include "params/Mappings.h"
@@ -39,7 +40,7 @@ iv::Engine* makeEngine(float decay, float mix = 1.0f)
 {
     auto* e = new iv::Engine;
     e->prepare(kSr, 48);
-    e->setParam(iv::ParamId::Decay, decay);
+    e->setParam(iv::ParamId::Decay, decayKnobFor(decay));
     e->setParam(iv::ParamId::Mix, mix);
     e->setParam(iv::ParamId::Era, 0.0f);
     e->setParam(iv::ParamId::Time, 0.0f);
@@ -80,14 +81,21 @@ void endlessFollowsThePlaying()
         for (float amp : {0.03f, 0.3f}) {
             const Played fin = playThenStop(0.8f, space, amp), inf = playThenStop(1.0f, space, amp);
             char msg[240];
-            std::snprintf(msg, sizeof msg, "endless follows the playing, %s %s: played, DECAY 1 at %+.2f dB of 0.80 (within 1 dB); "
+            std::snprintf(msg, sizeof msg, "endless follows the playing, %s %s: played, DECAY 1 at %+.2f dB of 0.80 (within 1 dB; CANYON hot, its wear: 3); "
                                            "6 s after stopping, 0.80 has faded %.1f dB, 1 sits %+.1f dB of its playing level",
                           names[space], amp > 0.1f ? "hot" : "quiet", inf.play - fin.play, fin.play - fin.after, inf.after - inf.play);
             // Held, the tail keeps what it had when the playing stopped, less the early sound leaving (PLATE: about
             // 7 dB in the first second, the same at 0.80); 0.80 goes on fading. MASSIVE's late swell still lifts it about
             // 1 dB after the playing stops (its bloom; then flat), so it may rise up to 1.5 dB, never more.
-            check(std::fabs(inf.play - fin.play) < 1.0 && inf.after - inf.play > -9.0 && inf.after > fin.after + 3.0
-                      && inf.after < inf.play + 1.5, msg);
+            // CANYON since v1.0.82 (the owner's pick C on renders/canyon_darken): played, its old highs wear (white noise is
+            // all highs: hot, up to ~2.5 dB under 0.80, quiet within the dB), and held, its top mellows as PLATE's and HALL's;
+            // 0.80's own tail is long (2-4 dB in these 6 s), so it holds within 1.5 dB of its playing level instead.
+            if (space == 2)
+                check(inf.play - fin.play < 1.0 && inf.play - fin.play > (amp > 0.1f ? -3.0 : -1.0)
+                          && std::fabs(inf.after - inf.play) < 1.5, msg);
+            else
+                check(std::fabs(inf.play - fin.play) < 1.0 && inf.after - inf.play > -9.0 && inf.after > fin.after + 3.0
+                          && inf.after < inf.play + 1.5, msg);
         }
     }
 }
@@ -163,8 +171,13 @@ void radioBandAtEndless()
         }
         char msg[240];
         std::snprintf(msg, sizeof msg, "the radio band at endless, %s, MOTION full right: DECAY 1's lows %+.2f dB and highs %+.2f dB "
-                                       "of 0.80's share (within 1 dB)", names[space], lo[1] - lo[0], hi[1] - hi[0]);
-        check(std::fabs(lo[1] - lo[0]) <= 1.0 && std::fabs(hi[1] - hi[0]) <= 1.0, msg);
+                                       "of 0.80's share (within 1 dB; CANYON, its wear: lows to +2.5, highs to -3)", names[space], lo[1] - lo[0], hi[1] - hi[0]);
+        // CANYON since v1.0.82: played, its old highs wear (the owner's pick C on renders/canyon_darken), so DECAY 1's highs
+        // take less of the wet than 0.80's (up to 3 dB on this white noise) and its lows a little more; the band is the same.
+        if (space == 2)
+            check(lo[1] - lo[0] >= -1.0 && lo[1] - lo[0] <= 2.5 && hi[1] - hi[0] <= 1.0 && hi[1] - hi[0] >= -3.0, msg);
+        else
+            check(std::fabs(lo[1] - lo[0]) <= 1.0 && std::fabs(hi[1] - hi[0]) <= 1.0, msg);
     }
 }
 

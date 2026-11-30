@@ -29,7 +29,45 @@ constexpr float kHallSmallT60Scale = 0.49f; // v1.0.17: the small end the owner 
 // allpasses per line at this × kInLoopCoeff, their lengths scaled with the mean line (MASSIVE's at
 // 0.2 s and up), so a small room gains modes without sounding bigger.
 constexpr float kHallInLoopDiffusion = 0.5f;
-constexpr float kHallInLoopUntilSize = 0.5f; // fades to 0 by SIZE noon (the owner heard it at the small end)
+constexpr float kHallInLoopUntilSize = 0.5f; // the main tank's; fades to 0 by SIZE noon (the owner heard it at the small end)
+// HALL's low tank (v1.0.76, ADR 0052, the owner's pick D on renders/hall_lows; the owner on the rack: "a resonant build up
+// in the left channel, but not the right"). It's unmodulated, so its narrow resonances each lean left or right by chance:
+// its output keeps this much of the left-right difference, its in-loop diffusion stays this high at every SIZE so fewer
+// notes ring out, and it sits +3.3 dB up, which holds the lows' level. CANYON shares the tank (below).
+constexpr float kHallLowsWidth = 0.30f;
+constexpr float kHallLowsInLoopDiffusion = 0.60f;
+constexpr float kHallLowsOutputTrim = 1.46218f; // +3.3 dB
+// CANYON's lows (v1.0.81, ADR 0052's amendment, the owner's pick B on renders/fable_review cards 7-8, mono included):
+// below 300 Hz its left and right were unrelated, so single bass notes leaned 4-5 dB to a side and the mono sum lost
+// 2-4 dB. Its low tank keeps half its left-right difference (HALL's keeps 0.30), +2.0 dB to hold the stereo level;
+// its own diffusion is as it was.
+constexpr float kCanyonLowsWidth = 0.5f;
+constexpr float kCanyonLowsOutputTrim = 1.25892541f; // +2.0 dB
+// CANYON's whole wet (v1.0.81, ADR 0049's amendment, the owner's pick C on all 25 cards of renders/canyon_level): its tail
+// played 3.0-3.7 dB over PLATE's and HALL's at finite DECAYs (every ONSET and SIZE) and 0.7-1.0 dB at endless, about
+// 1.9 dB over the 6 Nov wet-loudness pick. Half way to PLATE/HALL: -1.7 dB on finite tails, -0.45 dB at endless, on
+// DECAY's make-up (after the loop: the governor and the endless hold never see it). Linear gains, crossed on the floor
+// governor's weight (map::floorWeight, from DECAY 0.70): within 0.02 dB of the crossing in dB, and no libm on the module.
+constexpr float kCanyonWetTrim = 0.82224268f;      // -1.70 dB, finite tails
+constexpr float kCanyonWetTrimEndless = 0.949511f; // -0.45 dB, endless
+
+// HALL's first answer (renders/hall_front, 29 Nov 2026: the owner's E on 7 of 8 cards, F on the long, fully wet lead, and
+// "ease back on long tails"; v1.0.84, ADR 0062, docs/research/hall-front-2026-11-29.md). HALL's two early taps a line are
+// all equal and sit in the lines' first half, and the tank's input goes straight to the output, each side the other
+// side's, the left kHallFrontSpreadSeconds[0] after the dry, the right [1] (Fdn::setFront), at kHallFrontGain (E) up to
+// DECAY kHallFrontEaseFrom, easing (a smoothstep on DECAY's scale) to kHallFrontGainLong (F) by kHallFrontEaseTo, and back to E
+// across the crossover to endless (DECAY's own crossover weight; the endless pad card picked E).
+constexpr float kHallFrontSpreadSeconds[2] = {0.0043f, 0.0119f};
+constexpr float kHallFrontGain     = 4.0f;
+constexpr float kHallFrontGainLong = 2.0f;
+constexpr float kHallFrontEaseFrom = 0.5813f; // DECAY's scale (map::decayScale) at the knob's 0.60, 1 o'clock
+constexpr float kHallFrontEaseTo   = 0.6917f; // at 0.75, 2 o'clock: the long, fully wet lead's card
+// map::hallFrontTrim: the wet down by (kHallFrontTrimDepth + kHallFrontTrimDepthSize x SIZE) at DECAY fully CCW (-5.1 dB at
+// SIZE fully CCW, -5.9 at noon, -6.8 fully CW), easing (a smoothstep on DECAY's scale) to none at kHallFrontTrimTo (the
+// knob's 0.81). Fitted to v1.0.83's loudness (BS.1770) over 6 sources x 7 SIZEs x 8 DECAYs, fully wet (renders/hall_front_ease).
+constexpr float kHallFrontTrimDepth     = 0.44f;
+constexpr float kHallFrontTrimDepthSize = 0.10f;
+constexpr float kHallFrontTrimTo        = 0.75f;
 
 // SIZE moves glide: a line's length changes by at most this fraction of a
 // second per second, which is at most a semitone of bend (2^(1/12) − 1).
@@ -64,7 +102,31 @@ constexpr float kHallFloorScale = 3.0f;
 constexpr float kHallFloorLongFromSeconds = 5.0f;
 constexpr float kHallFloorLongAtSeconds   = 15.0f;
 constexpr float kHallFloorLongScale       = 2.0f;
+// CANYON's floor (v1.0.71, ADR 0047, the owner's pick C on renders/fuller_tail): deeper and quicker, so the notes' upper
+// partials smear instead of ringing on as narrow lines (1.6-6.4 kHz peaks 14.5 -> 7.1 per mille at a 5 s tail; a held
+// 1 kHz wavers 0.7 -> 7.4 cents p95). HALL's is x2 up to DECAY's crossover, x1 at endless (Engine::applySpace).
+constexpr float kMassiveFloorScale = 4.0f;
+constexpr float kMassiveFloorPace  = 2.0f;
 constexpr float kHallFloorGlideSeconds    = 1.0f;
+// HALL's movement as a slow drift that eases in (v1.0.86, ADR 0064; the owner's pick D on renders/hall_motion2, all 9
+// cards: "more like a slow lfo rather than a chorus", and "from still to wavering" smoothly instead of dropping in).
+// - The pace: HALL's floor moves at a quarter of the pace (its smoothing and the time between its random targets,
+//   Fdn::setFloorPace), its depth as it was (ADR 0035, 0047). A steady sine chord's wobble 6.8 -> 3.2 cents, its
+//   copies beating 3.5 -> 2.6 Hz (docs/research/hall-slow-drift-2026-11-30.md).
+// - The onset's ease: a strike, the dry's ~10 ms level kHallOnsetFromDb or more over its own kHallOnsetMeanSeconds mean
+//   power, calms the floor's pace over kHallOnsetCalmSeconds (all of it kHallOnsetSpanDb further up), and the calm falls
+//   back over kHallOnsetEaseSeconds from full, the pace following its smoothstep, so a new phrase starts stiller and
+//   wavers in. As the mean catches up the jump falls fast, so a strike out of silence calms about half way (the pace to
+//   ~0.45 of the quarter within 0.1 s, back in ~2.2 s; test_hall_onset_ease). Playing on raises its own mean with it, so
+//   it jumps less and calms less (a chord every 0.5 s: not at all). The pace, not the depth: easing the depth pulled
+//   every read back to centre and bent a held tail's pitch at each strike. HALL only (CANYON's floor as before; PLATE
+//   has none).
+constexpr float kHallFloorPace         = 0.25f;
+constexpr float kHallOnsetMeanSeconds  = 1.5f;
+constexpr float kHallOnsetFromDb       = 6.0f;
+constexpr float kHallOnsetSpanDb       = 12.0f;
+constexpr float kHallOnsetCalmSeconds  = 0.15f;
+constexpr float kHallOnsetEaseSeconds  = 4.0f;
 // "Air" (v1.0.25, valhalla_round2): HALL's and PLATE's highs lose this much more than their lows
 // at every finite DECAY, in dB/s, as air does in a room (Valhalla Room measured 3-7), instead of a
 // fixed share of the decay (which made short tails go dull fast: a 2 s HALL's 8 kHz rang 1.1 s
@@ -92,6 +154,11 @@ constexpr float kDecayLevelTopSeconds[3] = {12.0f, 25.0f, 120.0f};
 // the owner's pick B on renders/decay_swell): a long tail turned down fades at 0.7 of its new rate while the
 // make-up catches up, never louder; played, the shorter tail grows in at the level it had.
 constexpr float kDecayRiseShare = 0.3f;
+// The wet's lift at short tails (v1.0.73, ADR 0049, the owner's picks on renders/wet_loudness): on TONE's flat +3 dB
+// (Output.h kMakeupDb), +1.5 dB more at T60 <= kWetLiftFromSeconds, none from kWetLiftToSeconds, every SPACE. As a gain - 1.
+constexpr float kWetLiftGain = 0.18850f; // 10^(1.5 / 20) - 1
+constexpr float kWetLiftFromSeconds = 12.0f;
+constexpr float kWetLiftToSeconds = 26.0f;
 // Endless follows the playing (v1.0.61, ADR 0008 amendment; the owner's pick C on renders/decay_endless_match). Past
 // the finite top, played, the tail keeps the top's loss, level and governor; held (the input kEndlessQuietBelowDb
 // under the tail for kEndlessQuietSeconds) its loss glides out over kEndlessHoldSeconds, and the governor's floor
@@ -131,9 +198,13 @@ constexpr float kMassiveHighT60Ratio = 1.43f;
 constexpr float kLossShelfHz = 2500.0f;
 // HALL's tank crosses higher (v1.0.57, ADR 0035; the owner's pick D on renders/review2_halltail): a long HALL's
 // upper mids ring nearer the body, as Valhalla Room's (15 s: 2 / 4 kHz at 0.91 / 0.73 of 1 kHz's T60, was 0.72 /
-// 0.48), and its bass no longer rings a quarter longer than 1 kHz. The top still fades (8 kHz 0.48). MASSIVE,
-// PLATE and the still lows keep kLossShelfHz.
+// 0.48), and its bass no longer rings a quarter longer than 1 kHz. The top still fades (8 kHz 0.48). MASSIVE
+// and the still lows keep kLossShelfHz.
 constexpr float kHallLossShelfHz = 6000.0f;
+// PLATE's (and its twin's) cross at 4 kHz since v1.0.81 (ADR 0035's amendment, the owner's pick B on
+// renders/fable_review): at DECAY 0.8 its 1 kHz rang 0.72 as long as its bass (13.9 against 19.4 s), so a long tail
+// sank to a low murmur; at 4 kHz it rings 0.84 (16.4 s) and 8 kHz still fades first (4.6 -> 5.2 s).
+constexpr float kPlateLossShelfHz = 4000.0f;
 
 constexpr float kInfiniteHighT60Seconds = 30.0f;
 
@@ -215,7 +286,7 @@ constexpr float kSpaceFlipSeconds  = 0.05f;
 constexpr float kAttackFadeSeconds = 0.05f;
 
 // The Plate's long delays d1 and d2 wander too (owner's pick on renders/plate_modulation, v1.0.12).
-constexpr float kPlateLongModSeconds = 0.0006f; // depth: ~2 cents at these rates *(start)*
+constexpr float kPlateLongModSeconds = 0.0003f; // depth: ~1 cent at these rates (v1.0.74, ADR 0050: was 0.0006, the owner's v1.0.12 pick) *(start)*
 constexpr float kPlateLongModHz[4]   = {0.23f, 0.31f, 0.19f, 0.37f}; // L d1, L d2, R d1, R d2: none shared with ap1 *(start)*
 
 // ---- SHIMMER (SPEC §4.11, ADR 0024; owner's picks on renders/shimmer4, attack_alts2) ----------
@@ -240,12 +311,15 @@ constexpr float kPlateMinScale     = 0.5f;  // SIZE fully CCW
 // full SIZE) is longer than the T60 asked for, so those tails stay longer
 // than the mapping: a big plate can't ring for only 0.4 s.
 constexpr float kPlateRateCalibration = 1.09f;
-constexpr float kPlateOutputTrim   = 0.43f; // −7.3 dB: PLATE matches HALL's loudness (test_plate_freeze; +0.4 dB at v1.0.28, DECAY's make-up)
+constexpr float kPlateOutputTrim   = 0.40f; // −8.0 dB (0.43 until v1.0.74, whose early tap adds about 0.6 dB, ADR 0050): PLATE matches HALL's loudness (test_plate_freeze; +0.4 dB at v1.0.28, DECAY's make-up)
 
 // ---- Freeze and paint (ADR 0009, 0010; SPEC §3 "Button + Gate") -----------
 constexpr float kFreezeInputSeconds  = 0.02f; // the big tank's input closes
 constexpr float kFreezeColourSeconds = 0.2f;  // in-loop colour glides out
 constexpr float kUnfreezeSeconds     = 1.0f;  // the big tank glides back to the knobs
+constexpr float kUnfreezeMotionSeconds = 8.0f; // PLATE and HALL: the movement FREEZE glides out eases back over this, after an
+                                               // unfreeze and after new playing breaks a held endless tail, as a smoothstep
+                                               // (v1.0.85, ADR 0063: renders/paint_smooth's A; over kUnfreezeSeconds until then)
 constexpr float kPaintSeconds        = 3.0f;  // painting builds into the pad over ~this
 constexpr float kPaintReleaseSeconds = 0.2f;
 constexpr float kPaintLevel          = 0.5f;  // the twin's share sent into the pad (× the room left)
@@ -303,7 +377,8 @@ constexpr float kMakeupMaxRate = 0.005f;
 //   for ever, 40+ dB at 4 kHz by 5 minutes, and left a few low resonances ringing; without it, it kept its haze);
 // - the modulation FREEZE glides out (the floor, PLATE's chorus and long-line wander) glides out of it too, over
 //   kEndlessCalmSeconds, so held notes stay notes instead of smearing into a noisy haze. PLATE and HALL; MASSIVE's
-//   slow wash is its own. New playing brings both back (the calm over kUnfreezeSeconds, as an unfreeze).
+//   slow wash is its own. New playing brings both back (the calm over kUnfreezeMotionSeconds, as an unfreeze, v1.0.85).
+//   The top's mellowing is CANYON's too since v1.0.82 (the owner's pick on renders/canyon_darken); the calm isn't.
 constexpr float kEndlessTopDb       = 24.0f;
 constexpr float kEndlessTopSeconds  = 60.0f;
 constexpr float kEndlessCalmSeconds = 10.0f;
@@ -318,6 +393,16 @@ constexpr float kEndlessCalmSeconds = 10.0f;
 constexpr float kEndlessBrightFromHz  = 1200.0f;
 constexpr float kEndlessBrightFullHz  = 6000.0f;
 constexpr float kEndlessBrightSeconds = 1.0f;
+// CANYON's endless highs wear while played (v1.0.82, ADR 0008 amended; the owner's pick C on renders/canyon_darken): above
+// the loss shelf (kLossShelfHz) the old highs lose at least 1 / kCanyonWearSeconds (their T60) at full playing level, the
+// lows' loss as it was, so the lows and the body stay endless and only the built-up top gives way. The playing's share: the
+// dry input's ~10 ms level in dBFS, ((dB - Soft) / (Loud - Soft))^2 clamped 0..1, rising over kCanyonWearAttackSeconds and
+// falling over kCanyonWearReleaseSeconds (renders/canyon_turnover's C key); none once the tail holds (holdMix_) or frozen.
+constexpr float kCanyonWearSeconds        = 10.0f;
+constexpr float kCanyonWearSoftDbfs       = -42.0f;
+constexpr float kCanyonWearLoudDbfs       = -14.0f;
+constexpr float kCanyonWearAttackSeconds  = 0.03f;
+constexpr float kCanyonWearReleaseSeconds = 1.0f;
 // The wet's input loses its DC below this (one pole, v1.0.58): at endless DECAY the loop's gain at DC is 1, so an
 // input's DC offset built up in the tail for good. -0.2 dB at 20-40 Hz, -3 dB at 5 Hz.
 constexpr float kInputDcHz = 5.0f;
@@ -329,9 +414,14 @@ constexpr float kToneDarkHighDb   = -9.0f;
 constexpr float kToneBrightLowDb  = -4.0f; // TONE fully CW
 constexpr float kToneBrightHighDb = 6.0f;
 
-// ---- Output soft limiter (SPEC §4.10): the wet only, before MIX ------------
-constexpr float kLimitCeiling        = 0.891f; // −1 dBFS
+// ---- Output limiter (SPEC §4.10): the wet only, before MIX (v1.0.83, ADR 0061) ------------
+// A slow leveler, then a look-ahead peak limiter (Output.h Leveler, Limiter): the owner's pick D on renders/headroom.
+constexpr float kLimitCeiling        = 0x1.ffdb18p-1f; // 0.999718428: 0 dBFS (-1 dBFS 0.891 + 1 dB, in float, as renders/headroom rendered it; the output trim leaves -1.17 dB at the jack). Was 0.891 until v1.0.83
 constexpr float kLimitReleaseSeconds = 0.2f;
+constexpr int   kLimitLookSamples    = 64;   // the wet comes out 1.3 ms late at 48 kHz, so the gain is down before a peak
+constexpr float kLevelThresholdDb    = -12.0f; // the leveler: the wet's mean square above it comes down 3:1
+constexpr float kLevelMeanSeconds    = 0.3f;   // its mean square's window, and the gain's glide down
+constexpr float kLevelReleaseSeconds = 2.0f;   // the gain's glide back up
 
 // Predelay memory: SIZE's (Massive) + TIME's (NORMAL), SPEC §5.2.
 constexpr float kPredelayMaxSeconds = 0.75f;

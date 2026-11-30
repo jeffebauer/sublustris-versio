@@ -6,7 +6,7 @@ The Versio firmware: a standard libDaisy app in the Seed's internal flash, insta
 |---|---|---|---|
 | **release** | `make -C firmware` (MODE defaults to `release`) | `build/sublustris_versio.bin` | The instrument: P1–P7 MIX, DECAY, TONE, ERA, SIZE, DRIFT, TIME (+CV); SW0 SPACE, SW1 ATTACK; button and gate edges to the Engine (it reads tap / hold itself). LEDs: In L / In R / Out L / Out R level meters, green → amber with level, red on input clip or when the output limiter pulls down; while frozen the output pair shows cool blue under the meter, pulsing slowly while painting. LED dimming is DMA-driven (`LedPwm` in `main.cpp`, TIM5 + DMA, 512 steps at ~1 kHz), not libDaisy's flickery software PWM. No serial printing (flash). **At M0 the Engine is a passthrough**, so the release build is a calibrated cable with meters. |
 | **m0test** | `make -C firmware MODE=m0test` | `build/sublustris_versio_m0test.bin` | The M0 hardware check (`docs/m0-hardware-check.md`): dry passthrough (no trim), every control → LEDs and USB serial, in panel order. Doesn't link the Core. |
-| **profile** | `make -C firmware MODE=profile` | `build/sublustris_versio_profile.bin` | M3 CPU profiling: ignores the controls, cycles 24 setting corners (SPACE × DECAY × SIZE × ERA) on a synthetic click + noise signal, prints CPU load per corner and per section over USB serial. Until M1 it measures the callback's own overhead only. |
+| **profile** | `make -C firmware MODE=profile` | `build/sublustris_versio_profile.bin` | M3 CPU profiling: ignores the controls (so its fixed DECAYs are on DECAY's scale, without the knob's curve, v1.0.72, or the wet's lift at short tails, v1.0.73), cycles 24 setting corners (SPACE × DECAY × SIZE × ERA) on a synthetic click + noise signal, prints CPU load per corner and per section over USB serial. Until M1 it measures the callback's own overhead only. |
 
 ## How to build
 
@@ -40,6 +40,10 @@ The M0 release figure is the platform's floor before any DSP: libDaisy, the HAL,
 | M7 (DARKEN, limiter) | 85,076 (64 %) | 86,008 | 82,356 |
 | Knob-jitter readout (26 Oct 2026) | 112,484 (86 %) | 123,684 | 83,420 |
 | v1.0.37: ITCM, SDRAM 3/3, twin stop, SIZE hysteresis (26 Oct 2026) | 112,412 (86 %) | 123,756 | 83,420 |
+| v1.0.83: the sub-rumble fix and the headroom pick D, ADR 0061 (29 Nov 2026) | 112,380 (86 %; 260 B left of 112,640) | 127,032 | 83,556 |
+| v1.0.84: HALL up front, easing on long tails, and the long tails' bass, ADR 0062 (29 Nov 2026) | 112,628 (86 %; 12 B left of 112,640) | 127,304 | 83,556 |
+| v1.0.85: a let-go pad's movement eases back over 8 s, ADR 0063 (30 Nov 2026) | 112,572 (86 %; 68 B left of 112,640) | 127,256 | 83,556 |
+| v1.0.86: HALL's movement a slow drift that eases in, ADR 0064 (30 Nov 2026) | 112,596 (86 %; 44 B left of 112,640) | 127,280 | 83,556 |
 
 Memory at M5: `gLarge` 16 MB in SDRAM (FDN lines and in-loop allpasses, the PLATE, swell, REVERSE segments, predelay), `gFast` 100.6 KB of DTCM's 128 KB (the companion plate and the input diffusers), the Engine object in AXI SRAM. M3 decides whether the PLATE moves from SDRAM to AXI SRAM (SPEC §5.2).
 
@@ -57,6 +61,14 @@ All in `firmware/` (no changes inside `libs/libDaisy`):
 - **`IV_SIZE_OPT` / `IV_NO_UNSWITCH` (`core/dsp/SizeOpt.h`)**: mark control-rate Core code for `-Os` in the firmware only (`IV_FIXED_VOICINGS` is defined here).
 - **Profile's serial line** is built with small integer helpers and sent straight to USB CDC, never through `printf` (~2.1 KB).
 - **`-ffp-contract=off`**: no fused multiply-add. On the M7, GCC's `vfma` serialises every multiply-add (~9 cycles each, Resilio's M3 bench); separate `vmul` + `vadd` pipeline.
+- **`HAL_OS` (`firmware/Makefile`, default 1; release and profile):** STM32 HAL's set-up files built here for size (`-Os`, with libDaisy's own defines), ahead of `libdaisy.a`, whose `-O3` copies then stay out of the link. About 5.2 KB off release, 4.5 KB off profile. No audio runs in them: boot, clocks, GPIO, ADC / SAI / I2C / TIM set-up, DMA set-up and the DMA interrupt. `HAL_OS=0` builds without it (`-nohalos` in the file name).
+- **`IV_RI` (`core/dsp/SizeOpt.h`):** a member's non-zero initialiser, left out of the release firmware where `prepare()` / `reset()` sets the same value before the first `process()` (-360 B). Proved by comparing the whole prepared Engine's bytes with and without. Desktop hosts and the profile build, whose micro-tests build their own Fdns and Swells, keep them.
+- **`IV_PARAM_NO_TEXT` (`core/params/ParamSpec.h`, firmware/Makefile):** the one ParamSpec table without the keys, labels and choices the module never reads (24 B a row and 184 B of strings: −432 B; 29 Nov 2026, v1.0.83).
+- **HALL's slow drift and its onset ease (v1.0.86, ADR 0064):** net +24 B. Room for the follower, the calm and the pace's second factor, the same bits (`tools/same_render.py` SAME 60/60 against v1.0.85 with the change off): one out-of-line `-Os` `dsp::powerDb` (`core/dsp/Governor.h`) for the Core's `10 log10(p + 1e-20)` levels; `FloorGovernor::control` kept out of line (`IV_NOINLINE`: once `powerDb` made it small GCC inlined it into both tanks' control, about +400 B) and `resyncSlowToFast` one copy for its six callers; the HALL / MASSIVE tanks' shared level trim worked out once in `applySpace`. Tried and left out: `morphRunOld` at -Os (−48 B, but it runs per sample during a morph), member moves (+8 B).
+- **The unfreeze's eased movement (v1.0.85, ADR 0063; fitted on proto/paint-smooth as `PAINT_SMOOTH_FIX`):** +24 B (the calm set at the unfreeze, its smoothstep), paid for by `Engine::reset` calling `morphStopTwin` (`IV_MORPH_COLD`) for the twin's stop instead of its own inlined copy of the same nine lines (−80 B; `tools/same_render.py` SAME 60/60 against v1.0.84 with the change out). The lapped fitted release and this one are byte-identical.
+- **HALL's first answer and the long tails' bass (v1.0.84, ADR 0062; fitted on proto/hall-front as `HALL_FRONT_FIX`):** `Fdn::runFront` out of line in flash at -Os (`IV_FLASH_OS`), with no test of its ring (every Fdn is given one: `Engine::prepare`, the profile's micro-tests) and none of its gain a sample (at 0, outside HALL, it adds exact zeros: the same bits, proved by `tools/same_render.py`); the x² share's (2.3 s / T60)² worked out from the finite tail's loss `applySpace` already has, branch-free (`fmin`; x 1 x 1 past it: the same bits). Room for it, the same maths: `Drift::samplesFor` one shared copy, `Arena::take`, `Transport::prepare`, `Tilt::set`, `Engine::hysteresisSize`, `Engine::setParam`, `Engine::placeRamp` and the primes' trial division (`isPrime`, integers only) at -Os. Release 112,628 B (12 B left); `docs/research/hall-front-2026-11-29.md` §7, `docs/research/bass-buildup-2026-11-29.md` §8.
+- **The output limiter (`core/dsp/Output.h`, v1.0.83, ADR 0061):** one out-of-line `-Os` copy of `Limiter::process` with the slow leveler inside it (the leveler's `powf`, already linked, once a chunk), its coefficients as the desktop's 48 kHz floats in hex (the same bits), the look-ahead's rings left to the zeroed Engine (no zeroing in `reset()`). The release `.bin` is byte-identical to `proto/headroom-fit`'s fitted build.
+- **`IV_MORPH_COLD` (`core/dsp/SizeOpt.h`):** the SPACE morph's once-a-change code stays in flash, out of ITCM (the link script's `.flash_text`).
 - Rejected in Resilio and not used here: `-flto` (a few hundred bytes larger on this few translation units).
 
 ## Which `.bin` to flash
@@ -223,20 +235,19 @@ same output to the bit on the desktop (`tools/same_render.py` SAME 60/60 against
 - **Per block:** control maths kept while their arguments hold (`Engine::blockK`, the knobs' smoothing, TONE's,
   ERA's texture constants, MOTION's depths, the swell's glide); the loss filters' shared half once a block.
 - **Flash:** `LedPwm` writes its DMA streams' registers itself (HAL_DMA_Start and HAL_DMA_Abort no longer link, −1.8 KB).
-- The lap ends with three `ABSEXP` lines: the worst MASSIVE lines again with the loss filters on `std::exp` instead of
-  `std::pow` (`prof::absExp`; the build option `IV_ABSORB_EXP`): not the same bits (desktop: ~1e-6 apart, up to ~1e-3
-  where WEAR's grain rounds the other way), a trial. Compare each with its `SHIMMER` line.
+- Until v1.0.81 the lap ended with three `ABSEXP` lines (the loss filters on `std::exp` instead of `std::pow`, a trial);
+  v1.0.81 builds it in everywhere (ADR 0059), and the lines are gone.
 
 ### The audit lap (SIZESPIKE=5; review 2, 28-29 Oct 2026)
 
 `make -C firmware MODE=profile SIZESPIKE=5` → `sublustris_versio_profile-audit.bin` (LEAN is the default since 29 Oct 2026; `LEAN=0` → `-nolean-audit`). Release builds take the SAI's DMA straight to the callback (AUDIO_DIRECT, the default since 30 Oct 2026: −3,240 B, the same samples, the owner's rack check clean); `AUDIO_DIRECT=0` → `sublustris_versio-libaudio.bin` through libDaisy's AudioHandle. Profile and m0test always use the AudioHandle. Release also refreshes the SDRAM at the datasheet's rate (SDRAM_REFRESH, the default since v1.0.63: +16 B, the same samples); `SDRAM_REFRESH=0` → `sublustris_versio-norefresh.bin`.
 At boot, before `AUDIT START`: `HASH xxxxxxxx (3000 blocks, ...) | refresh COUNT n`: a CRC-32 of a fixed 3,000-block
 render (MASSIVE, SHIMMER, WEAR 0.5, MOTION left, DECAY 0.9, a SIZE jump), so two builds that print the same HASH give
-the same output to the bit on the module; `refresh COUNT` is the SDRAM refresh libDaisy left (2054). Then 16
+the same output to the bit on the module; `refresh COUNT` is the SDRAM refresh libDaisy left (2054). Then 12
 `SPIKE` lines (the format above): `UNFRZ` x 5, `PAINT`, `CVALL` x 2, `GRIT` x 2 (the audit's untimed combinations), then
-MASSIVE's SHIMMER sweep (WEAR 0.5, MOTION left, DECAY 0.9, music) as built (`SHIMMER`), with the loss filters on
-`std::exp` (`ABSEXP`), with the shimmer window as a polynomial (`SHPOLY`), with both (`ABS+SHP`), the creep unfreeze
-with both (`UNFRZ+AS`), and as built with the SDRAM refreshed at the datasheet's rate (`REFRESH`, COUNT 761). The
+MASSIVE's SHIMMER sweep (WEAR 0.5, MOTION left, DECAY 0.9, music) as built (`SHIMMER`) and as built with the SDRAM
+refreshed at the datasheet's rate (`REFRESH`, COUNT 761). (Until v1.0.81 also `ABSEXP`, `SHPOLY`, `ABS+SHP` and
+`UNFRZ+AS`, the two CPU trials v1.0.81 builds in, ADR 0059.) The
 `DONE` line adds `| STACK n B of 60176` (the deepest the stack has reached since boot) and the HASH again.
 
 Release map, v1.0.55 with review2/neutral's B1-B4 (29 Oct 2026; `arm-none-eabi-size -A` / `nm -S` on `build/sublustris_versio.elf`):

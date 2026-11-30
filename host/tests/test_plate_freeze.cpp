@@ -7,6 +7,7 @@
 // and DECAY while frozen and fades back out to the pad; SHIMMER rests while
 // frozen.
 
+#include "DecayKnobFor.h"
 #include "Metrics.h"
 #include "dsp/Engine.h"
 #include "dsp/Filters.h"
@@ -69,7 +70,7 @@ Stereo render(const std::vector<float>& in, const Setting& s, const std::vector<
     e.prepare(kSr, 48);
     e.setParam(iv::ParamId::Space, iv::switchToNormalised(s.space));
     e.setParam(iv::ParamId::Attack, iv::switchToNormalised(s.attack));
-    e.setParam(iv::ParamId::Decay, s.decay);
+    e.setParam(iv::ParamId::Decay, decayKnobFor(s.decay));
     e.setParam(iv::ParamId::Size, s.size);
     e.setParam(iv::ParamId::Mix, s.mix);
     e.setParam(iv::ParamId::Time, s.time);
@@ -89,7 +90,7 @@ Stereo render(const std::vector<float>& in, const Setting& s, const std::vector<
         }
         while (mi < moves.size() && size_t(moves[mi].at * kSr) < pos + size_t(n)) {
             e.setParam(iv::ParamId::Size, moves[mi].size);
-            e.setParam(iv::ParamId::Decay, moves[mi].decay);
+            e.setParam(iv::ParamId::Decay, decayKnobFor(moves[mi].decay));
             ++mi;
         }
         e.process(in.data() + pos, in.data() + pos, out.l.data() + pos, out.r.data() + pos, n);
@@ -257,7 +258,9 @@ void plate()
 // treble) it reads 3.8 dB louder than before; on music (LUFS, six materials, DECAY 0.33 and 0.5) it
 // rose 0-0.9 dB and stays within ~0.2 dB of HALL on average. The SPACEs are matched on music
 // (ADR 0020); this check takes the white-noise offset off MASSIVE.
-constexpr double kMassiveWhiteNoiseOffsetDb = 3.8;
+// v1.0.81 (ADR 0049 amended, renders/canyon_level C): CANYON's wet 1.7 dB down at finite DECAYs, the owner's pick; on music
+// it still sits 1.3-1.9 LU over PLATE's and HALL's mean (it was 3.0-3.7), so the offset on these bursts falls by the same 1.7.
+constexpr double kMassiveWhiteNoiseOffsetDb = 3.8 - 1.7;
 // v1.0.35 (ADR 0026): HALL's and MASSIVE's tanks run at 24 kHz, so white noise (mostly treble) loses its
 // top octave there: 2.7 dB (HALL) and 1.9 dB (MASSIVE) quieter on these bursts, 0.2-0.9 dB on music.
 constexpr double kHalfRateWhiteNoiseOffsetDb = 2.3;
@@ -350,13 +353,17 @@ void twin()
 // most kPaintHeadroomDb (1.5 dB) over its frozen level, and stays after. The pad is judged alone, before and after:
 // noise builds it (0-3 s, frozen at 2.5 s), silence lets the input's tail go (to 20 s), then noise plays over it
 // (20-45 s, painted 30-45 s) and stops, and the twin (from v1.0.43 HALL's and MASSIVE's small room) has gone by
-// 55 s. Every SPACE fed loud enough (HALL, MASSIVE 0.9; PLATE 0.5, 0.35 until the floor rose to -21 dBFS in
+// 55 s. Every SPACE fed loud enough (HALL, MASSIVE 0.45; PLATE 0.5, 0.35 until the floor rose to -21 dBFS in
 // v1.0.51) that its pad freezes above the floor: below it painting may grow a pad to the floor + 1.5 dB by design.
+// v1.0.83 (ADR 0061, the loop clip 6 dB higher): HALL and MASSIVE were fed 0.9, a pad at the top (about -12 dBFS out,
+// as hot as a pad freezes), where HALL's paint grew only its lows (+1.1 dB below 1 kHz with the clip at 1.2, its total
+// 0.0); with the open tank that is +0.2 (the total 0.0 again). Fed 0.45, both freeze 2 dB under the top and paint grows
+// them as it does PLATE (+0.8 to +1.0 dB).
 void paint()
 {
     std::vector<float> in(size_t(60.0f * kSr), 0.0f);
     for (int space : {1, 2, 0}) {
-        const float amp = space == 0 ? 0.5f : 0.9f;
+        const float amp = space == 0 ? 0.5f : 0.45f; // (HALL, MASSIVE 0.9 until v1.0.83)
         for (size_t i = 0; i < in.size(); ++i) {
             const double t = double(i) / kSr;
             in[i] = (t < 3.0 || (t >= 20.0 && t < 45.0)) ? amp * noise() : 0.0f;

@@ -44,34 +44,19 @@ inline void countXfLines(const void* tank)
 // The SIZE-spike lap's A / B (27 Oct 2026): false runs SIZE's crossfade on v1.0.48's paths (Fdn::lineSlow and
 // Fdn::tapsOld for every crossfading line), true on the faster ones (Fdn::lineXf, the carried old taps), which give
 // the same output to the bit. Builds without the hooks always take the faster ones.
-// The CPU-save-2 lap's A / B (28 Oct 2026): true works the tanks' loss filters out on std::exp instead of std::pow
-// (Governor.h absorbLine; the build option IV_ABSORB_EXP in any build): not the same bits, a trial.
-// Only the SIZE-spike laps (IV_PROFILE_SIZESPIKE) switch them; every other build with the hooks (the corner lap, the
-// release's DIAG) runs them as shipped, so they're constants there and the other paths compile out (flash, v1.0.68).
+// Only the SIZE-spike laps (IV_PROFILE_SIZESPIKE) switch it; every other build with the hooks (the corner lap, the
+// release's DIAG) runs it as shipped, so it's a constant there and the other paths compile out (flash, v1.0.68).
+// (The CPU-save-2 and audit laps' A / Bs of the loss filters on std::exp and the shimmer window as a polynomial,
+// prof::absExp and prof::shimmerPoly, went with v1.0.81, which builds both in everywhere.)
 #if IV_PROFILE_SIZESPIKE
 inline bool xfFast = true;
-inline bool absExp = false;
 #else
 constexpr bool xfFast = true;
-constexpr bool absExp = false;
-#endif
-#if defined(IV_PROFILE_SHPOLY_AB)
-// The audit lap's A / B (SIZESPIKE=5, review2/neutral, 29 Oct 2026): true runs the shimmer heads' window as the
-// polynomial (Shimmer.h headsAB; the firmware's SHIMMER_POLY=1 at compile time): not the same bits, a trial.
-inline bool shimmerPoly = false;
 #endif
 #else
 inline void mark(Section) {}
 inline void countXfStart() {}
 inline void countXfLines(const void*) {}
-#ifndef IV_FIXED_VOICINGS
-// The desktop's A / B of the same trial (the Renderer's IV_ABSORB_EXP=1, review2/cpu, 28 Oct 2026): false (as
-// built) runs the same operations as before, so the same output to the bit. The module's builds never have it.
-inline bool absExp = false;
-// The shimmer heads' window as a polynomial, no divide (Shimmer.h shimmerWindowPoly; the Renderer's IV_SHIMMER_POLY=1):
-// a trial, not the same bits. False runs the same operations as before.
-inline bool shimmerPoly = false;
-#endif
 #endif
 
 } // namespace iv::prof

@@ -163,25 +163,25 @@ Audio renderWithAutomation(iv::Engine& engine, const Audio& in, int block, const
 bool buildEngine(iv::Engine& engine, float sampleRate, int block, const std::string& presetPath,
                const std::vector<std::string>& sets, std::string& error)
 {
-#ifndef IV_FIXED_VOICINGS
-    // review2/cpu (28 Oct 2026): the tanks' loss filters on std::exp instead of std::pow (the firmware's ABSORB_EXP=1;
-    // not the same bits, ~1e-6), set before prepare() so no coefficient is worked out the other way first.
-    if (const char* ae = std::getenv("IV_ABSORB_EXP")) {
-        iv::prof::absExp = std::atoi(ae) != 0;
-        std::fprintf(stderr, "iv_render: IV_ABSORB_EXP: the tanks' loss filters on %s\n", iv::prof::absExp ? "std::exp (a trial)" : "std::pow (as built)");
-    }
-    // review2/cpu: the shimmer heads' window as a polynomial, no divide (the firmware's SHIMMER_POLY=1; a trial).
-    if (const char* sp = std::getenv("IV_SHIMMER_POLY")) {
-        iv::prof::shimmerPoly = std::atoi(sp) != 0;
-        std::fprintf(stderr, "iv_render: IV_SHIMMER_POLY: the shimmer heads' window %s\n", iv::prof::shimmerPoly ? "as a polynomial (a trial)" : "on Bhaskara's divide (as built)");
-    }
-#endif
+    // review2/cpu's trials (28 Oct 2026) are built in since v1.0.81: the loss filters on std::exp, the shimmer window
+    // as a polynomial, and (the overnight review's c1) the shimmer's recorder resting outside SHIMMER.
+    for (const char* h : {"IV_ABSORB_EXP", "IV_SHIMMER_POLY", "IV_SHIMMER_LAZY"})
+        if (std::getenv(h)) std::fprintf(stderr, "iv_render: %s ignored: built in since v1.0.81\n", h);
+    if (std::getenv("IV_CANYON_WET_DB") || std::getenv("IV_CANYON_WET_ENDLESS_DB"))
+        std::fprintf(stderr, "iv_render: IV_CANYON_WET_DB / _ENDLESS_DB ignored: CANYON's wet is -1.7 dB finite, -0.45 dB endless (C) since v1.0.81\n");
+    if (std::getenv("IV_SHIMMER_CANYON_DB"))
+        std::fprintf(stderr, "iv_render: IV_SHIMMER_CANYON_DB ignored: not picked (SHIMMER's octave share is equal across the SPACEs); CANYON's whole wet came down instead (v1.0.81)\n");
+    if (std::getenv("IV_SUB_RUMBLE") || std::getenv("IV_HEADROOM"))
+        std::fprintf(stderr, "iv_render: IV_SUB_RUMBLE / IV_HEADROOM ignored: their picks D are as built since v1.0.83 (ADR 0061)\n");
     engine.prepare(sampleRate, block);
+#ifndef IV_FIXED_VOICINGS // the prototype hooks (a build with the firmware's defines renders the firmware's maths)
     if (const char* hd = std::getenv("IV_HALL_DIFFUSION")) engine.setHallInLoopDiffusion(float(std::atof(hd)));
     if (const char* di = std::getenv("IV_DIFF_INDEPENDENT")) engine.setDiffuserIndependent(std::atoi(di) != 0);
     if (const char* sl = std::getenv("IV_STILL_LOWS")) engine.setStillLows(std::atoi(sl) != 0);
     if (const char* ms = std::getenv("IV_MOD_SCALE")) engine.setModulationScale(float(std::atof(ms)));
     if (const char* dm = std::getenv("IV_DECAY_MAKEUP")) engine.setDecayMakeup(float(std::atof(dm)));
+    if (std::getenv("IV_DARKEN_TOP") || std::getenv("IV_DARKEN_TURN_S") || std::getenv("IV_DARKEN_TRIM_DB")) // renders/canyon_darken
+        std::fprintf(stderr, "iv_render: IV_DARKEN_* ignored: CANYON's held top mellowing and its highs' wear while played (C) are built in since v1.0.82\n");
     if (std::getenv("IV_ENDLESS_MATCH") || std::getenv("IV_DECAY_CROSS")) // renders/decay_endless_match: C is built in since v1.0.61
         std::fprintf(stderr, "iv_render: IV_ENDLESS_MATCH / IV_DECAY_CROSS ignored: endless follows the playing, crossed at the knob's pace (C) since v1.0.61\n");
     if (std::getenv("IV_DECAY_RISE")) // renders/decay_swell: B is built in since v1.0.55
@@ -190,6 +190,7 @@ bool buildEngine(iv::Engine& engine, float sampleRate, int block, const std::str
     if (const char* ss = std::getenv("IV_SWELL_SEED")) engine.setSwellSeedPrototype(uint32_t(std::strtoul(ss, nullptr, 0))); // swell_seed
     if (const char* sh = std::getenv("IV_SIZE_HYST")) engine.setSizeHysteresis(float(std::atof(sh))); // overnight review, arch F1
     if (const char* hp = std::getenv("IV_HALFRATE_PRIME")) engine.setHalfRatePrime(std::atoi(hp) != 0); // overnight review, arch F2
+    if (const char* rr = std::getenv("IV_RADIO_RETURN")) engine.setRadioReturnPrototype(std::atoi(rr)); // renders/radio_return
     if (const char* ts = std::getenv("IV_TWIN_STOP_FAST")) engine.setTwinStopFast(std::atoi(ts) != 0); // overnight review, lit-plate 6
     // The overnight review's CPU options (26 Oct 2026), each re-preparing the Engine so the layout is
     // made for it; stderr confirms what was built (a count set after prepare() once mislabelled a page).
@@ -215,7 +216,6 @@ bool buildEngine(iv::Engine& engine, float sampleRate, int block, const std::str
         engine.setTwinGainPrototype(off ? 0.0f : float(std::atof(tg)), off);
         std::fprintf(stderr, "iv_render: IV_TWIN_GAIN_DB: %s\n", off ? "no twin" : tg);
     }
-#ifndef IV_FIXED_VOICINGS
     // renders/level_duck's floor hook; as built since v1.0.51 (-21). The duck's hooks went with the duck (v1.0.61).
     if (std::getenv("IV_DUCK_RATIO") || std::getenv("IV_DUCK_RELEASE") || std::getenv("IV_DUCK_ADAPTIVE")
         || std::getenv("IV_DUCK_SUSTAIN_CUT") || std::getenv("IV_FREEZE_DUCK"))
@@ -235,7 +235,6 @@ bool buildEngine(iv::Engine& engine, float sampleRate, int block, const std::str
                          td ? std::atof(td) : double(iv::voicing::kHallTailDb), double(lo), double(hi));
         }
     }
-#endif
     if (const char* st = std::getenv("IV_SWELL_TAPS")) {
         engine.setSwellTapsPrototype(std::atoi(st));
         std::fprintf(stderr, "iv_render: IV_SWELL_TAPS: %d swell points a side\n", engine.swellTaps());
@@ -244,6 +243,7 @@ bool buildEngine(iv::Engine& engine, float sampleRate, int block, const std::str
         engine.setSizeStagger(std::atoi(st));
         std::fprintf(stderr, "iv_render: IV_SIZE_STAGGER: SIZE crossfades in %d group(s)\n", std::atoi(st) == 1 || std::atoi(st) == 2 || std::atoi(st) == 8 ? std::atoi(st) : 4);
     }
+#endif
     if (std::getenv("IV_ERA_LAYOUT") || std::getenv("IV_ERA_SWITCH") || std::getenv("IV_ERA_FADE_SHARE") || std::getenv("IV_TAPE_OUT")
         || std::getenv("IV_TAPE_OS")) // the ERA prototypes before v1.0.42: their eras are gone
         std::fprintf(stderr, "iv_render: IV_ERA_LAYOUT / _SWITCH / _FADE_SHARE, IV_TAPE_OUT / _OS ignored: WEAR (key \"era\") is one wear amount (layout C) since v1.0.42\n");
@@ -264,10 +264,6 @@ bool buildEngine(iv::Engine& engine, float sampleRate, int block, const std::str
             if (std::getenv(h))
                 std::fprintf(stderr, "iv_render: %s ignored: WEAR's picks (grit from 0.65, a 28 kHz clock, the hold to +15 dB, "
                                      "softer saturation: E) are built in since v1.0.49\n", h);
-    }
-    if (const char* sz = std::getenv("IV_SHIMMER_LAZY")) {
-        engine.setShimmerLazyPrototype(std::atoi(sz) != 0);
-        std::fprintf(stderr, "iv_render: IV_SHIMMER_LAZY: shimmer records %s\n", std::atoi(sz) != 0 ? "only in SHIMMER" : "always");
     }
     if (!presetPath.empty()) {
         iv::json::Value preset;
@@ -359,7 +355,7 @@ int runSweep(const std::string& sweepPath, const std::string& outDir, const std:
 
     const auto combos = iv::sweep::cartesian(cfg.grid);
     for (const auto& combo : combos) {
-        iv::Engine engine;
+        iv::Engine engine{}; // value-initialised, as the firmware builds it (SizeOpt.h IV_ZI)
         engine.prepare(float(tailed.sampleRate), 48);
         if (!iv::paramsjson::applyPreset(engine, cfg.base, error)) {
             std::fprintf(stderr, "sweep base preset: %s\n", error.c_str());
@@ -416,7 +412,7 @@ int runRender(const std::string& inPath, const std::string& outPath, int block, 
     if (!iv::wav::read(inPath, in, error)) { std::fprintf(stderr, "read: %s\n", error.c_str()); return 1; }
     if (in.channels.size() > 2) { std::fprintf(stderr, "read: only mono or stereo input\n"); return 1; }
 
-    iv::Engine engine;
+    iv::Engine engine{}; // value-initialised, as the firmware builds it (SizeOpt.h IV_ZI)
     if (!buildEngine(engine, float(in.sampleRate), block, presetPath, sets, error)) {
         std::fprintf(stderr, "%s\n", error.c_str());
         return 2;
