@@ -269,15 +269,7 @@ IV_SIZE_OPT void Engine::reset()
     paint_ = 0.0f;
     paintRoom_ = 1.0f;
     tankInStep_ = 0.0f;
-    twinActive_ = false;
-    twinIn_ = twinInStep_ = 0.0f;
-    room_.reset();
-    roomLevel_ = 0.0f;
-    twinSized_ = false;
-    resetHalf(twinHalf_);
-    twinPlate_.reset();
-    twinSwell_.reset();
-    for (auto& d : twinDiffuser_) d.clear();
+    morphStopTwin(); // the twin stops, as at a change's silent point (one copy of it: flash)
     inputPower_ = 0.0f;
     tankInPower_ = 0.0f;
     quietSince_ = 0;
@@ -422,6 +414,15 @@ IV_SIZE_OPT void Engine::onGesture(GestureReader::Event e) // once per gesture: 
         tankInTarget_ = 1.0f;
         tankInStep_ = tankStep;
         twinInStep_ = -twinInStep_; // (0 if the twin never started)
+#ifndef IV_FIXED_VOICINGS
+        if (ufMotionMode_ >= 3) { // setUnfreezeMotionPrototype 3 / 4: the pad lets go still, its calm full
+            endlessCalm_ = 1.0f;
+            unfrozeAt_ = clock_;
+        }
+#endif
+#if defined(IV_FIXED_VOICINGS) && defined(IV_PAINT_SMOOTH_FIX)
+        endlessCalm_ = 1.0f; // pick A (applySpace): the let-go pad's movement eases back from still
+#endif
         break;
     case GestureReader::Event::PaintStart:
         // Room to grow while painting: the pad's level or the floor, + kPaintHeadroomDb.
@@ -705,11 +706,52 @@ IV_SIZE_OPT void Engine::applySpace(bool snap, int n, bool snapInput) // once pe
     //   modStill: the share of that modulation glided out, freezeMix_'s or the calm's, whichever is further in.
     float modStill = freezeMix_;
     if (!massive) {
+#ifndef IV_FIXED_VOICINGS
+        // setUnfreezeMotionPrototype 3 / 4: the forms that would ship, on the endless calm (PLATE and HALL; not CANYON).
+        // 3: the calm lets go over ufMotionSeconds_ (after an unfreeze, and after new playing breaks a held endless tail);
+        // 4: after an unfreeze the calm holds until new playing reaches the tank, then lets go as built.
+        const float calmBack = ufMotionMode_ == 3 ? ufMotionSeconds_ : voicing::kUnfreezeSeconds;
+        const bool calmHeld = ufMotionMode_ == 4 && unfrozeAt_ != 0 && endlessPlayedAt_ <= unfrozeAt_;
+        if (!frozen)
+            endlessCalm_ = tailCaptured_ || calmHeld || (holdMix_ >= 1.0f && gw >= 1.0f) ? approach(endlessCalm_, 1.0f, float(n) / (sampleRate_ * voicing::kEndlessCalmSeconds))
+                                         : approach(endlessCalm_, 0.0f, float(n) / (sampleRate_ * calmBack));
+        // 3: eased at both ends (the share of the movement held out goes as a smoothstep of the calm), so its return
+        // starts and ends gently instead of at its steepest.
+        if (ufMotionMode_ == 3) {
+            const float eased = endlessCalm_ * endlessCalm_ * (3.0f - 2.0f * endlessCalm_);
+            if (eased > modStill) modStill = eased;
+        } else if (endlessCalm_ > modStill) {
+            modStill = endlessCalm_;
+        }
+#elif defined(IV_PAINT_SMOOTH_FIX)
+        // The owner's pick A on renders/paint_smooth (30 Nov 2026): a let-go pad's movement eases back in over
+        // kUnfreezeMotionSeconds (an unfreeze sets the calm full, onGesture), as the desktop's IV_UNFREEZE_MOTION=3:8.
+        if (!frozen)
+            endlessCalm_ = tailCaptured_ || (holdMix_ >= 1.0f && gw >= 1.0f) ? approach(endlessCalm_, 1.0f, float(n) / (sampleRate_ * voicing::kEndlessCalmSeconds))
+                                         : approach(endlessCalm_, 0.0f, float(n) / (sampleRate_ * voicing::kUnfreezeMotionSeconds));
+        {
+            const float eased = endlessCalm_ * endlessCalm_ * (3.0f - 2.0f * endlessCalm_);
+            if (eased > modStill) modStill = eased;
+        }
+#else
         if (!frozen)
             endlessCalm_ = tailCaptured_ || (holdMix_ >= 1.0f && gw >= 1.0f) ? approach(endlessCalm_, 1.0f, float(n) / (sampleRate_ * voicing::kEndlessCalmSeconds))
                                          : approach(endlessCalm_, 0.0f, float(n) / (sampleRate_ * voicing::kUnfreezeSeconds));
         if (endlessCalm_ > modStill) modStill = endlessCalm_;
+#endif
     }
+#ifndef IV_FIXED_VOICINGS
+    if (ufMotionMode_ == 1 || ufMotionMode_ == 2) { // setUnfreezeMotionPrototype
+        if (frozen) {
+            ufMotion_ = freezeMix_; // frozen: the freeze's own glide, as built
+            unfrozeAt_ = clock_;
+        } else if (ufMotionMode_ != 2 || endlessPlayedAt_ > unfrozeAt_) {
+            ufMotion_ = approach(ufMotion_, 0.0f, float(n) / (sampleRate_ * ufMotionSeconds_));
+        }
+        const float eased = frozen ? ufMotion_ : ufMotion_ * ufMotion_ * (3.0f - 2.0f * ufMotion_);
+        if (eased > modStill) modStill = eased;
+    }
+#endif
 
     const bool snapTank = snap && !morphKeepTank_; // an in-place flip or a swap: the tank's sound stays, its lengths crossfade
     if (plate) {

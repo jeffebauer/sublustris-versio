@@ -298,6 +298,7 @@ constexpr float kPlateOutputTrim   = 0.40f; // −8.0 dB (0.43 until v1.0.74, wh
 constexpr float kFreezeInputSeconds  = 0.02f; // the big tank's input closes
 constexpr float kFreezeColourSeconds = 0.2f;  // in-loop colour glides out
 constexpr float kUnfreezeSeconds     = 1.0f;  // the big tank glides back to the knobs
+constexpr float kUnfreezeMotionSeconds = 8.0f; // pick A (renders/paint_smooth): a let-go pad's movement eases back over this
 constexpr float kPaintSeconds        = 3.0f;  // painting builds into the pad over ~this
 constexpr float kPaintReleaseSeconds = 0.2f;
 constexpr float kPaintLevel          = 0.5f;  // the twin's share sent into the pad (× the room left)
