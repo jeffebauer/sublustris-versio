@@ -179,6 +179,10 @@ bool buildEngine(iv::Engine& engine, float sampleRate, int block, const std::str
     if (const char* di = std::getenv("IV_DIFF_INDEPENDENT")) engine.setDiffuserIndependent(std::atoi(di) != 0);
     if (const char* sl = std::getenv("IV_STILL_LOWS")) engine.setStillLows(std::atoi(sl) != 0);
     if (const char* ms = std::getenv("IV_MOD_SCALE")) engine.setModulationScale(float(std::atof(ms)));
+    if (const char* um = std::getenv("IV_UNFREEZE_MOTION")) { // "mode:seconds", docs/research/paint-wavering-2026-11-30.md
+        const char* colon = std::strchr(um, ':');
+        engine.setUnfreezeMotionPrototype(std::atoi(um), colon ? float(std::atof(colon + 1)) : 6.0f);
+    }
     if (const char* dm = std::getenv("IV_DECAY_MAKEUP")) engine.setDecayMakeup(float(std::atof(dm)));
     if (std::getenv("IV_DARKEN_TOP") || std::getenv("IV_DARKEN_TURN_S") || std::getenv("IV_DARKEN_TRIM_DB")) // renders/canyon_darken
         std::fprintf(stderr, "iv_render: IV_DARKEN_* ignored: CANYON's held top mellowing and its highs' wear while played (C) are built in since v1.0.82\n");

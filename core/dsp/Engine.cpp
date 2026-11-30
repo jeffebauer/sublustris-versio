@@ -710,6 +710,18 @@ IV_SIZE_OPT void Engine::applySpace(bool snap, int n, bool snapInput) // once pe
                                          : approach(endlessCalm_, 0.0f, float(n) / (sampleRate_ * voicing::kUnfreezeSeconds));
         if (endlessCalm_ > modStill) modStill = endlessCalm_;
     }
+#ifndef IV_FIXED_VOICINGS
+    if (ufMotionMode_ != 0) { // setUnfreezeMotionPrototype
+        if (frozen) {
+            ufMotion_ = freezeMix_; // frozen: the freeze's own glide, as built
+            unfrozeAt_ = clock_;
+        } else if (ufMotionMode_ != 2 || endlessPlayedAt_ > unfrozeAt_) {
+            ufMotion_ = approach(ufMotion_, 0.0f, float(n) / (sampleRate_ * ufMotionSeconds_));
+        }
+        const float eased = frozen ? ufMotion_ : ufMotion_ * ufMotion_ * (3.0f - 2.0f * ufMotion_);
+        if (eased > modStill) modStill = eased;
+    }
+#endif
 
     const bool snapTank = snap && !morphKeepTank_; // an in-place flip or a swap: the tank's sound stays, its lengths crossfade
     if (plate) {
