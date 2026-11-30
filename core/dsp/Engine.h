@@ -139,11 +139,6 @@ public:
     void  setHallInLoopDiffusion(float a) { hallInLoop_ = a; }
     // PROTOTYPE (renders/radio_return): the wear's level hold as MOTION's radio band leaves (EraTexture::setReturnPrototype).
     void  setRadioReturnPrototype(int mode) { texture_.setReturnPrototype(mode); }
-    // PROTOTYPE (docs/research/paint-wavering-2026-11-30.md): how the tank's movement (what FREEZE glides out) comes back
-    // after an unfreeze. 0 = as built (with the loss, linear over kUnfreezeSeconds); 1 = its own eased glide over `seconds`;
-    // 2 = held still until new playing reaches the tank, then 1's glide. The forms that would ship (on the endless calm,
-    // PLATE and HALL only): 3 = the calm's glide back takes `seconds`, linear (A); 4 = still until you play (B).
-    void  setUnfreezeMotionPrototype(int mode, float seconds) { ufMotionMode_ = mode; ufMotionSeconds_ = seconds; }
 #endif
 #ifndef IV_FIXED_VOICINGS
     // PROTOTYPE (renders/fit_cpu's D, held back: "reduce the early reflections to 1 instead of 3 if
@@ -518,11 +513,6 @@ private:
     // A held endless tail (v1.0.58, applySpace): the share of its top end's mellow still to come (1 on every block
     // until the tail is held, so it needs no initialiser), and how far its modulation has calmed (0..1).
     float endlessTopLeft_ IV_ZI, endlessCalm_ IV_ZI;
-#ifndef IV_FIXED_VOICINGS
-    int      ufMotionMode_ = 0; // setUnfreezeMotionPrototype
-    float    ufMotionSeconds_ = 6.0f, ufMotion_ = 0.0f;
-    uint64_t unfrozeAt_ = 0;
-#endif
     // The playing's brightness (v1.0.58, voicing::kEndlessBright*): its slope's power and its power, followed while
     // the input is above the quiet level (process()), so a held tail keeps what was played into it.
     float brightSlope_ IV_ZI, brightPower_ IV_ZI;

@@ -16,3 +16,6 @@ What to listen for: in the second after the tap, does the pad (and the painted h
 8  A's cost: an endless HALL tail (DECAY fully right) held still after the playing stops, then new keys at 4 s into the clip. Today and B bring its movement back in 1 s (B is today here, bit for bit); A takes about 8 s.
 
 The measurements per card and the click check across each release are in _verify.txt; the 5-minute endless holds and freezes (at your level and 6 dB hotter: every version within 0.2 dB of today, nothing growing) in _checks.txt; the rest in docs/research/paint-wavering-2026-11-30.md.
+
+Since v1.0.85 (ADR 0063) A is the Core's sound and the IV_UNFREEZE_MOTION hook is gone: rebuild this page from
+proto/paint-smooth (5d951eb), where the hook lives; on v1.0.85 every version renders as A.

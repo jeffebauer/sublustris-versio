@@ -36,8 +36,6 @@ RELEASE_DIAG ?= 0
 RELEASE_LATE_LIGHT ?= 0
 # Integration dry run (trial switches, all off by default; each gets its own .bin name):
 #   SIZE_GROUPS=n SIZE's crossfade in n groups (1, 2 or 8) as the default instead of 4 (Fdn.h IV_SIZE_GROUPS; -gn)
-#   PAINT_SMOOTH_FIX=1 sizing only (proto/paint-smooth, 30 Nov 2026): the owner's pick A on renders/paint_smooth (a let-go
-#                 pad's movement eases back over 8 s) built in, as the desktop's IV_UNFREEZE_MOTION=3:8 (-paintsmooth)
 #   CANDIDATE=1   profile only: the candidate lap (main.cpp IV_PROFILE_CANDIDATE) in place of the corner lap,
 #                 the micro-tests and the size_moves hunt (-candidate)
 #   SIZESPIKE=1   profile only: the SIZE-spike lap (main.cpp IV_PROFILE_SIZESPIKE; 27 Oct 2026, the owner's red light on
@@ -70,15 +68,14 @@ RELEASE_LATE_LIGHT ?= 0
 #                 IV_SDRAM_REFRESH (review2/neutral, 29 Oct 2026; the same samples, +16 B). The SIZESPIKE=5 lap's
 #                 REFRESH line times it. SDRAM_REFRESH=0 builds release at libDaisy's rate (-norefresh).
 SIZE_GROUPS ?=
-PAINT_SMOOTH_FIX ?=
 LEAN ?= 1
 AUDIO_DIRECT ?= 1
 SDRAM_REFRESH ?= 1
 CTL_O3 ?=
 CANDIDATE ?=
 SIZESPIKE ?=
-TRIAL_TAG = $(if $(SIZE_GROUPS),-g$(SIZE_GROUPS))$(if $(CTL_O3),-ctlo3)$(if $(filter 1,$(LEAN)),,-nolean)$(if $(filter 0,$(HAL_OS)),-nohalos)$(if $(PAINT_SMOOTH_FIX),-paintsmooth)
-TRIAL_DEFS =$(if $(SIZE_GROUPS), -DIV_SIZE_GROUPS=$(SIZE_GROUPS))$(if $(CTL_O3), -DIV_CTL_O3)$(if $(filter 1,$(LEAN)), -DIV_LEAN_LOOPS)$(if $(CANDIDATE), -DIV_PROFILE_CANDIDATE=1)$(if $(SIZESPIKE), -DIV_PROFILE_SIZESPIKE=$(SIZESPIKE))$(if $(PAINT_SMOOTH_FIX), -DIV_PAINT_SMOOTH_FIX)
+TRIAL_TAG = $(if $(SIZE_GROUPS),-g$(SIZE_GROUPS))$(if $(CTL_O3),-ctlo3)$(if $(filter 1,$(LEAN)),,-nolean)$(if $(filter 0,$(HAL_OS)),-nohalos)
+TRIAL_DEFS =$(if $(SIZE_GROUPS), -DIV_SIZE_GROUPS=$(SIZE_GROUPS))$(if $(CTL_O3), -DIV_CTL_O3)$(if $(filter 1,$(LEAN)), -DIV_LEAN_LOOPS)$(if $(CANDIDATE), -DIV_PROFILE_CANDIDATE=1)$(if $(SIZESPIKE), -DIV_PROFILE_SIZESPIKE=$(SIZESPIKE))
 # AUDIO_DIRECT and SDRAM_REFRESH are release only, so their tags and defines live with release's (not TRIAL_*:
 # all-variants names the profile .bin from the release-mode make, and m0test / profile keep libDaisy's AudioHandle
 # and refresh; the audit lap times both refresh rates itself).
