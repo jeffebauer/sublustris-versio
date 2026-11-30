@@ -1,6 +1,6 @@
 {
-  "spec": "v1.0.84",
-  "why": "v1.0.84: HALL up front, easing on long tails; long tails keep a short tail's warmth (ADR 0062)",
+  "spec": "v1.0.85",
+  "why": "v1.0.85: a let-go pad's movement eases back over 8 s (ADR 0063)",
   "corners": {
     "plate_small": {
       "chord_loudness_db": -33.502000000000002,

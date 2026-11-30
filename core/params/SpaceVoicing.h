@@ -298,6 +298,9 @@ constexpr float kPlateOutputTrim   = 0.40f; // −8.0 dB (0.43 until v1.0.74, wh
 constexpr float kFreezeInputSeconds  = 0.02f; // the big tank's input closes
 constexpr float kFreezeColourSeconds = 0.2f;  // in-loop colour glides out
 constexpr float kUnfreezeSeconds     = 1.0f;  // the big tank glides back to the knobs
+constexpr float kUnfreezeMotionSeconds = 8.0f; // PLATE and HALL: the movement FREEZE glides out eases back over this, after an
+                                               // unfreeze and after new playing breaks a held endless tail, as a smoothstep
+                                               // (v1.0.85, ADR 0063: renders/paint_smooth's A; over kUnfreezeSeconds until then)
 constexpr float kPaintSeconds        = 3.0f;  // painting builds into the pad over ~this
 constexpr float kPaintReleaseSeconds = 0.2f;
 constexpr float kPaintLevel          = 0.5f;  // the twin's share sent into the pad (× the room left)
@@ -355,7 +358,7 @@ constexpr float kMakeupMaxRate = 0.005f;
 //   for ever, 40+ dB at 4 kHz by 5 minutes, and left a few low resonances ringing; without it, it kept its haze);
 // - the modulation FREEZE glides out (the floor, PLATE's chorus and long-line wander) glides out of it too, over
 //   kEndlessCalmSeconds, so held notes stay notes instead of smearing into a noisy haze. PLATE and HALL; MASSIVE's
-//   slow wash is its own. New playing brings both back (the calm over kUnfreezeSeconds, as an unfreeze).
+//   slow wash is its own. New playing brings both back (the calm over kUnfreezeMotionSeconds, as an unfreeze, v1.0.85).
 //   The top's mellowing is CANYON's too since v1.0.82 (the owner's pick on renders/canyon_darken); the calm isn't.
 constexpr float kEndlessTopDb       = 24.0f;
 constexpr float kEndlessTopSeconds  = 60.0f;
