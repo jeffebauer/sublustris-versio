@@ -8,9 +8,11 @@ send <id>_send.wav (only the stabs, at their level in the mix: the reverb hears 
 the listener's dry is the whole groove).
 
 The material depends on which clips one run builds: make_material's seeded random state carries
-from clip to clip. The site's MP3s were built as two runs, `01 03 06 07 08 09 10` and `02 05`
-(checked 29 Nov 2026: those runs give the site's dry sample for sample); build them that way to
-keep a re-render's material the same. Building all nine in one run changes 02-10's playing.
+from clip to clip. The site's MP3s were built as two runs, `01 03 06 07 08 10 09` and `02 05`
+(checked 29 Nov 2026 and again 30 Nov: those runs give the site's dry sample for sample); build them
+that way to keep a re-render's material the same. Building all nine in one run changes 02-10's playing.
+The guitar (10) is built before the drone (09): they were 09 and 10 until the owner's renumbering on
+30 Nov 2026, and the order of the run, not the numbers, sets the material.
 
 Material, all publishable (CLAUDE.md, the brief):
   synthesised here    the pad, the lead (06), the poly synth (08), the drone, the stabs
@@ -329,10 +331,10 @@ def clip08(out: Path):
     write(m.buf, out / "08.wav")
 
 
-def clip09(out: Path):
-    """Radio side: picked guitar chords in D, one every ~3.2 s, each let ring, so the tail is
-    bright and broad enough for the radio's band and its wandering notch to show (owner,
-    1 Nov 2026: a demo for MOTION's new right side)."""
+def clip10(out: Path):
+    """Picked guitar chords in D, one every ~3.2 s, each let ring, so the tail is bright and broad.
+    Written for MOTION's radio side (owner, 1 Nov 2026); since 30 Nov 2026 it shows WEAR's whole
+    range (render.py) and is clip 10 (it was 09)."""
     gtr = guitar_bank()
     shapes = [[50, 57, 62, 66, 69], [47, 54, 59, 62, 66], [43, 50, 55, 59, 62, 67], [45, 52, 57, 61, 64],
               [50, 57, 62, 66, 69], [47, 54, 59, 62, 66], [43, 50, 55, 59, 62, 67]]
@@ -342,11 +344,11 @@ def clip09(out: Path):
         for j, n in enumerate(ch):
             x = mm.fade(gtr.note(n), 3.0, 0.3)
             m.add(x, t + j * 0.11 + abs(hum(3)), db(-6) * vary(0.8, 0.06), (n - 57) / 30)
-    write(limit(m.buf, 5.0), out / "09.wav")
+    write(limit(m.buf, 5.0), out / "10.wav")
 
 
-def clip10(out: Path):
-    """Dark drone: D minor in the low register (D1 under D2, A2, D3 and F3), slowly swelling and
+def clip09(out: Path):
+    """Dark drone (09 since 30 Nov 2026; MOTION's radio side, render.py; built as 10 until then): D minor in the low register (D1 under D2, A2, D3 and F3), slowly swelling and
     slowly opening, held while WEAR is swept (render.py), then let go. Voiced higher and opened
     further than the first cut (D1, A1, D2 under 440 Hz): WEAR's stages work in the mids and
     highs, and a drone with nothing there hid them (31 Oct 2026, measure.py m10)."""
@@ -358,11 +360,11 @@ def clip10(out: Path):
     cut = 400 + 1400 * (0.5 - 0.5 * np.cos(np.pi * np.clip(t / 18, 0, 1))) * (1 + 0.15 * np.sin(2 * np.pi * 0.07 * t))
     y = mm.svf_lp(x, cut, 0.9)
     env = np.clip((t - LEAD) / 3.0, 0, 1) * np.clip((24.0 - t) / 3.0, 0, 1)
-    write(stereo(y * env, 13), out / "10.wav")
+    write(stereo(y * env, 13), out / "09.wav")
 
 
 CLIPS = {"01": clip01, "02": clip02, "03": clip03, "05": clip05, "06": clip06, "07": clip07,
-         "08": clip08, "09": clip09, "10": clip10}
+         "08": clip08, "10": clip10, "09": clip09}  # 10 before 09: see the run order above
 
 if __name__ == "__main__":
     out = Path(sys.argv[1])
