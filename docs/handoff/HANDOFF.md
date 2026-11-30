@@ -22,7 +22,7 @@ Start with `/session-start`.
 | Spec | v1.0.86 on `main` (ADRs through 0064). No beta branch differs from main; no open PRs |
 | M0 | Passed (25 Oct) |
 | M1/M4-M8 | Built and listened |
-| M2 | Plugin installed `4140997` (v1.0.68), 3 Nov; v1.0.86 not installed |
+| M2 | Plugin installed `917cc37` (v1.0.86), 1 Dec; AU check passed |
 | M3 | v1.0.86 lapped clean (47 lines, worst 98.2 %, 0 late); the module runs the v1.0.86 lap build `dist/lap47-v1.0.86-1ebefdc/` (unsure whether the owner reflashed the release build since; same sound) |
 | M9 | v1.0.86 Latest (30 Nov); newest pre-release `v1.0.86-beta.1` |
 
@@ -38,7 +38,7 @@ Start with `/session-start`.
 Then, in order:
 1. **Clean-up done** (1 Dec, the owner's OK): pages, lap builds, build folders, scratch, and all 22 old worktrees and their branches (backup `dist/branches-backup-2026-12-01.bundle`). 26 GB free. Three leftover branches wait on the owner (TASKS).
    - Archive the session's nested sessions, if any are still listed.
-2. **Install v1.0.86 in Ableton** when the owner says so: `tools/install_plugin.sh 97a01b4`, then the "Plugin installed" line.
+2. **v1.0.86 is installed in Ableton** (1 Dec, `917cc37`, AU check passed): nothing to do.
 3. **Later items in "Waiting on Claude"** (`docs/TASKS.md`):
    - Endless PLATE drains under SIZE moves.
    - The output LEDs' scale question.
@@ -50,7 +50,7 @@ Then, in order:
 
 - Posting the Modwiggler update (`dist/v1.0.86-modwiggler-post.txt`). An open question: add a thank-you for danishchairs and dubsackdude?
 - Whether to push this wrap's commit. It's docs only, so the site doesn't rebuild.
-- The clean-up list, the plugin install, and issue 2's reply.
+- Issue 2's reply.
 - The rest is in `docs/TASKS.md` ("To do").
 
 ## In flight
@@ -85,7 +85,7 @@ The page server runs on port 8766 and serves main's `renders/`. The Mac's addres
   | profile | 127,280 B | 97 % | 131,072 B |
 
   The release is byte-identical to the published v1.0.86 firmware.
-- **Plugin installed:** `4140997` (v1.0.68), against main's `97a01b4` (v1.0.86).
+- **Plugin installed:** `917cc37` (v1.0.86, 1 Dec, AU check passed); main is v1.0.86 too (docs-only commits since).
 
 ## Where to look
 

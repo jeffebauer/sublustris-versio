@@ -1,7 +1,7 @@
 # Owner tasks
 
-**Last updated:** 1 Dec 2026: v1.0.86 is released (Latest) and the site shows it; your next steps are a Modwiggler post (`dist/v1.0.86-modwiggler-post.txt`), and the plugin install (the clean-up is done).
-**Plugin installed:** `4140997` on `main` (v1.0.68, Sublustris Versio), 3 Nov 2026; AU check passed. v1.0.86 (released) isn't in Ableton yet.
+**Last updated:** 1 Dec 2026: v1.0.86 is released (Latest) and the site shows it; your next steps are a Modwiggler post (`dist/v1.0.86-modwiggler-post.txt`), and playing v1.0.86 in Ableton (installed; the clean-up is done).
+**Plugin installed:** `917cc37` (v1.0.86, the released build), 1 Dec 2026; AU check passed. Rescan in Ableton (Option-click Rescan).
 
 ## To do
 
@@ -15,8 +15,8 @@
 
 ### Try in Ableton
 - [ ] **Play the plugin**
-  - In Ableton now: v1.0.68. Rescan first (Option-click Rescan).
-  - v1.0.86 is released: say when and I'll install it (Ableton closed for the AU check).
+  - In Ableton now: v1.0.86 (installed 1 Dec). Rescan first (Option-click Rescan).
+  - Sets saved with DECAY between about 0.85 and 0.95 used to be endless and now open as long tails.
 - [ ] **Check Ableton's sample rate** (Settings → Audio)
   - At 96 kHz the plugin's HALL and CANYON come out much brighter above 12 kHz than the module. At 48 kHz they match.
 
@@ -63,6 +63,7 @@
 - **Shimmer inside the reverb** (after v1.0): re-shifting each trip collapsed the tail, and a stronger blend grew held chords. It needs the energy compensation from the 2026 DAFx shimmer paper (Dal Santo et al., DAFx26 §4.1: a DC blocker and an adaptive gain after each in-loop shifter; ~10-19 % CPU per shifter).
 
 ## Done
+- [x] **v1.0.86 installed in Ableton** (1 Dec 2026, your ask): from `917cc37`, the release commit; `auval -v aumf ImVs Ombr` passed with Ableton closed.
 - [x] **Old worktrees removed** (1 Dec 2026, your OK): all 22 under `.claude/worktrees/` and their 21 local branches (`beta/player-feedback` stays on GitHub; tags untouched). Every branch is backed up in `dist/branches-backup-2026-12-01.bundle`; the Plateau comparison note is now on main. 26 GB free.
 - [x] **Clean-up** (1 Dec 2026, your OK, about 8 GB freed, 25 GB free): the judged pages in `renders/` (all but `_material` and `site_final`), the lap and listen builds in `dist/` and the release folders before v1.0.86 (all on GitHub), every worktree's build folders, and the session's scratch.
 - [x] **v1.0.86 released** (30 Nov 2026, your OK): `v1.0.86-beta.1` first, then PR 1 merged into main and v1.0.86 published as Latest from `917cc37` (https://github.com/jeffebauer/sublustris-versio/releases/tag/v1.0.86): firmware 112,596 B (the build you lapped and played), the plugin, your OK'd notes. It carries everything since v1.0.68: v1.0.83 (rumble, headroom), v1.0.84 (HALL up front, bass C2), v1.0.85 (the freeze let-go eases in), v1.0.86 (HALL drift D, your pick on all 9 cards of `renders/hall_motion2`; ADR 0064; lapped clean, worst 98.2 %). The site shows v1.0.86 with the demos re-rendered on it (your picks on `renders/demos_v1086`: the drone at 09, the guitar 10 with WEAR up and back).
