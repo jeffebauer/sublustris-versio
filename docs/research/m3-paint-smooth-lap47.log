@@ -1,0 +1,204 @@
+# The freeze let-go fix A (proto/paint-smooth-lap47 4974017: v1.0.84 + A + the 47 lap lines), dist/lap47-paint-smooth-4974017, rack 30 Nov 2026: two laps. The banner's v1.0.82 and [V1084] are the lap lines' old labels. Sliced from screenlog.0 (copied, not moved).
+BUILD v1.0.82 4974017 profile [V1084]
+SPACE CANYON->PLATE ATFLIP S2 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +150 ms UNFRZ +120 ms W0.5 avg  76.6% max  93.4% | late blocks 0 of 5320 | max at 491 ms | fired 5 | after 0.5 s  92.2%
+SPACE CANYON->PLATE ATFLIP S2 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +220 ms UNFRZ +120 ms W0.5 avg  77.2% max  93.7% | late blocks 0 of 5320 | max at 543 ms | fired 5 | after 0.5 s  93.7%
+SPACE CANYON->PLATE ATFLIP S2 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +350 ms UNFRZ +120 ms W0.5 avg  78.1% max  93.8% | late blocks 0 of 5320 | max at 689 ms | fired 5 | after 0.5 s  93.8%
+SPACE PLATE->CANYON ATFLIP S2 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +50 ms UNFRZ +120 ms W0.5 avg  83.3% max  96.8% | late blocks 0 of 5320 | max at 930 ms | fired 5 | after 0.5 s  96.8%
+SPACE PLATE->CANYON ATFLIP S2 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +100 ms UNFRZ +120 ms W0.5 avg  84.6% max  97.7% | late blocks 0 of 5320 | max at 50 ms | fired 5 | after 0.5 s  96.8%
+SPACE PLATE->CANYON ATFLIP S2 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +150 ms UNFRZ +120 ms W0.5 avg  84.8% max  97.3% | late blocks 0 of 5320 | max at 1026 ms | fired 5 | after 0.5 s  97.3%
+SPACE PLATE->CANYON ATFLIP S2 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +220 ms UNFRZ +120 ms W0.5 avg  85.4% max  97.5% | late blocks 0 of 5320 | max at 50 ms | fired 5 | after 0.5 s  97.2%
+SPACE PLATE->CANYON ATFLIP S2 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +350 ms UNFRZ +120 ms W0.5 avg  85.2% max  96.8% | late blocks 0 of 5320 | max at 2812 ms | fired 5 | after 0.5 s  96.8%
+SPACE CANYON->PLATE ATFLIP S1 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +50 ms UNFRZ +120 ms W0.5 avg  74.2% max  87.8% | late blocks 0 of 5320 | max at 1010 ms | fired 5 | after 0.5 s  87.8%
+SPACE CANYON->PLATE ATFLIP S1 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +100 ms UNFRZ +120 ms W0.5 avg  73.9% max  87.2% | late blocks 0 of 5320 | max at 1120 ms | fired 5 | after 0.5 s  87.2%
+SPACE CANYON->PLATE ATFLIP S1 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +150 ms UNFRZ +120 ms W0.5 avg  74.3% max  88.1% | late blocks 0 of 5320 | max at 1138 ms | fired 5 | after 0.5 s  88.1%
+SPACE CANYON->PLATE ATFLIP S1 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +220 ms UNFRZ +120 ms W0.5 avg  74.9% max  87.5% | late blocks 0 of 5320 | max at 214 ms | fired 5 | after 0.5 s  87.4%
+SPACE CANYON->PLATE ATFLIP S1 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +350 ms UNFRZ +120 ms W0.5 avg  75.6% max  88.2% | late blocks 0 of 5320 | max at 1370 ms | fired 5 | after 0.5 s  88.2%
+SPACE PLATE->CANYON ATFLIP S1 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +50 ms UNFRZ +120 ms W0.5 avg  76.8% max  87.6% | late blocks 0 of 5320 | max at 3795 ms | fired 5 | after 0.5 s  87.6%
+SPACE PLATE->CANYON ATFLIP S1 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +100 ms UNFRZ +120 ms W0.5 avg  76.4% max  88.4% | late blocks 0 of 5320 | max at 3882 ms | fired 5 | after 0.5 s  88.4%
+SPACE PLATE->CANYON ATFLIP S1 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +150 ms UNFRZ +120 ms W0.5 avg  76.4% max  87.8% | late blocks 0 of 5320 | max at 3763 ms | fired 5 | after 0.5 s  87.8%
+SPACE PLATE->CANYON ATFLIP S1 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +220 ms UNFRZ +120 ms W0.5 avg  76.7% max  88.2% | late blocks 0 of 5320 | max at 3972 ms | fired 5 | after 0.5 s  88.2%
+SPACE PLATE->CANYON ATFLIP S1 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +350 ms UNFRZ +120 ms W0.5 avg  76.6% max  88.0% | late blocks 0 of 5320 | max at 4133 ms | fired 5 | after 0.5 s  88.0%
+SPACE HALL->PLATE ATFLIP S2 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +50 ms UNFRZ +120 ms W0.5 avg  68.1% max  84.6% | late blocks 0 of 5320 | max at 1039 ms | fired 5 | after 0.5 s  84.6%
+SPACE HALL->PLATE ATFLIP S2 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +100 ms UNFRZ +120 ms W0.5 avg  68.6% max  84.8% | late blocks 0 of 5320 | max at 1007 ms | fired 5 | after 0.5 s  84.8%
+SPACE HALL->PLATE ATFLIP S2 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +220 ms UNFRZ +120 ms W0.5 avg  69.4% max  85.6% | late blocks 0 of 5320 | max at 1217 ms | fired 5 | after 0.5 s  85.6%
+SPACE HALL->PLATE ATFLIP S1 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +100 ms UNFRZ +120 ms W0.5 avg  68.6% max  81.9% | late blocks 0 of 5320 | max at 1095 ms | fired 5 | after 0.5 s  81.9%
+SPACE HALL->PLATE ATFLIP S1 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +220 ms UNFRZ +120 ms W0.5 avg  69.4% max  81.5% | late blocks 0 of 5320 | max at 219 ms | fired 5 | after 0.5 s  81.3%
+SPACE PLATE->HALL ATFLIP S2 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +50 ms UNFRZ +120 ms W0.5 avg  71.1% max  79.8% | late blocks 0 of 5320 | max at 1182 ms | fired 5 | after 0.5 s  79.8%
+SPACE PLATE->HALL ATFLIP S2 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +100 ms UNFRZ +120 ms W0.5 avg  71.3% max  79.6% | late blocks 0 of 5320 | max at 1379 ms | fired 5 | after 0.5 s  79.6%
+SPACE PLATE->HALL ATFLIP S2 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +220 ms UNFRZ +120 ms W0.5 avg  71.6% max  79.9% | late blocks 0 of 5320 | max at 99 ms | fired 5 | after 0.5 s  79.9%
+SPACE PLATE->HALL ATFLIP S1 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +100 ms UNFRZ +120 ms W0.5 avg  71.4% max  81.1% | late blocks 0 of 5320 | max at 3275 ms | fired 5 | after 0.5 s  81.1%
+SPACE PLATE->HALL ATFLIP S1 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +220 ms UNFRZ +120 ms W0.5 avg  71.7% max  80.7% | late blocks 0 of 5320 | max at 3918 ms | fired 5 | after 0.5 s  80.7%
+SPACE HALL->CANYON ATFLIP S2 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +50 ms UNFRZ +120 ms W0.5 avg  80.1% max  98.0% | late blocks 0 of 5320 | max at 1097 ms | fired 5 | after 0.5 s  98.0%
+SPACE HALL->CANYON ATFLIP S2 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +100 ms UNFRZ +120 ms W0.5 avg  80.9% max  94.7% | late blocks 0 of 5320 | max at 1998 ms | fired 5 | after 0.5 s  94.7%
+SPACE HALL->CANYON ATFLIP S2 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +220 ms UNFRZ +120 ms W0.5 avg  81.2% max  94.7% | late blocks 0 of 5320 | max at 1738 ms | fired 5 | after 0.5 s  94.7%
+SPACE HALL->CANYON ATFLIP S1 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +100 ms UNFRZ +120 ms W0.5 avg  71.6% max  85.9% | late blocks 0 of 5320 | max at 1973 ms | fired 5 | after 0.5 s  85.9%
+SPACE HALL->CANYON ATFLIP S1 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +220 ms UNFRZ +120 ms W0.5 avg  72.1% max  86.0% | late blocks 0 of 5320 | max at 1810 ms | fired 5 | after 0.5 s  86.0%
+SPACE CANYON->HALL ATFLIP S2 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +50 ms UNFRZ +120 ms W0.5 avg  71.6% max  92.2% | late blocks 0 of 5320 | max at 57 ms | fired 5 | after 0.5 s  91.5%
+SPACE CANYON->HALL ATFLIP S2 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +100 ms UNFRZ +120 ms W0.5 avg  67.2% max  86.4% | late blocks 0 of 5320 | max at 358 ms | fired 5 | after 0.5 s  83.4%
+SPACE CANYON->HALL ATFLIP S2 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +220 ms UNFRZ +120 ms W0.5 avg  67.2% max  86.8% | late blocks 0 of 5320 | max at 350 ms | fired 5 | after 0.5 s  83.9%
+SPACE CANYON->HALL ATFLIP S1 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +100 ms UNFRZ +120 ms W0.5 avg  67.0% max  84.7% | late blocks 0 of 5320 | max at 400 ms | fired 5 | after 0.5 s  81.9%
+SPACE CANYON->HALL ATFLIP S1 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +220 ms UNFRZ +120 ms W0.5 avg  66.9% max  84.4% | late blocks 0 of 5320 | max at 284 ms | fired 5 | after 0.5 s  81.5%
+SPACE CANYON->PLATE ATFLIP SIZE S2 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.0->1.0 FRZ +100 ms UNFRZ +500 ms SIZE +50 ms W0.5 avg  77.2% max  92.6% | late blocks 0 of 7200 | max at 2345 ms | fired 6 | after 0.5 s  92.6%
+SPACE CANYON->PLATE ATFLIP SIZE S2 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z1.0->0.0 FRZ +100 ms UNFRZ +500 ms SIZE +50 ms W0.5 avg  79.9% max  93.3% | late blocks 0 of 7200 | max at 2970 ms | fired 6 | after 0.5 s  93.3%
+SPACE PLATE->CANYON ATFLIP SIZE S2 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.0->1.0 FRZ +100 ms UNFRZ +500 ms SIZE +50 ms W0.5 avg  79.6% max  98.2% | late blocks 0 of 7200 | max at 1660 ms | fired 6 | after 0.5 s  98.2%
+SPACE PLATE->CANYON ATFLIP SIZE S2 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z1.0->0.0 FRZ +100 ms UNFRZ +500 ms SIZE +50 ms W0.5 avg  80.5% max  98.3% | late blocks 0 of 7200 | max at 1702 ms | fired 6 | after 0.5 s  98.3%
+SPACE PLATE->CANYON SHIMMER W1.0 avg  88.0% max  96.9% | late blocks 0 of 3600 | max at 103 ms | fired 1 | after 0.5 s  95.2%
+SPACE CANYON->PLATE SHIMMER W1.0 avg  79.1% max  92.5% | late blocks 0 of 3600 | max at 139 ms | fired 1 | after 0.5 s  84.5%
+SPACE CANYON->PLATE ATFLIP S1 NOON D0.67 Z0.5 FRZ +100 ms UNFRZ +120 ms W0.5 avg  76.3% max  92.3% | late blocks 0 of 5320 | max at 1060 ms | fired 5 | after 0.5 s  92.3%
+SPACE LAP 1 DONE [V1084]: 47 lines, worst max  98.3%, late blocks in all 0
+CORNER PLATE S0 wear10              avg  53.8% max  80.2% min  47.3% | mem 19710716 B | block 48 | fs 48000 Hz | ~5380 cyc/sample | max at block 53
+  SPLIT ctl  3.9 in  6.4 shim  0.8 swell 13.8 twin  0.7 tank 17.6 tkctl  1.5 tkloop  0.0 tkout  0.0 tkmix  0.0 wear  4.4 out  4.2 flip  0.0 tkabs  0.0  (% of budget)
+  PEAK  ctl  6.5 in  8.1 shim  2.1 swell 18.2 twin  1.9 tank 41.6 tkctl  3.3 tkloop  0.0 tkout  0.0 tkmix  0.0 wear  5.7 out  5.5 flip  0.0 tkabs  0.0
+BENCH clock 480 MHz icache on dcache on | FZ on (irq on) | sdram TRP 3 TRCD 3 (tight) sdclk 100 MHz | itcm 63632 B | engine 0x20009000 axi 0x24002340
+SDRAMCHK libdaisy 0 tight 0 laps 0 in 0 (wrong words, of 4194304 a check)
+CORNER PLATE S0 wear30              avg  48.9% max  50.9% min  47.2% | mem 19710716 B | block 48 | fs 48000 Hz | ~4886 cyc/sample | max at block 1414
+  SPLIT ctl  3.7 in  6.4 shim  0.8 swell 12.9 twin  0.7 tank 13.7 tkctl  1.4 tkloop  0.0 tkout  0.0 tkmix  0.0 wear  4.4 out  4.2 flip  0.0 tkabs  0.0  (% of budget)
+  PEAK  ctl  5.4 in  8.1 shim  2.1 swell 14.3 twin  1.9 tank 15.8 tkctl  2.6 tkloop  0.0 tkout  0.0 tkmix  0.0 wear  5.7 out  5.5 flip  0.0 tkabs  0.0
+CORNER PLATE S0 wear50              avg  46.1% max  50.8% min  43.5% | mem 19710716 B | block 48 | fs 48000 Hz | ~4605 cyc/sample | max at block 39
+  SPLIT ctl  3.7 in  6.4 shim  0.8 swell 10.2 twin  0.7 tank 13.7 tkctl  1.4 tkloop  0.0 tkout  0.0 tkmix  0.0 wear  4.5 out  4.2 flip  0.0 tkabs  0.0  (% of budget)
+  PEAK  ctl  5.4 in  8.1 shim  2.1 swell 14.3 twin  1.9 tank 15.4 tkctl  2.7 tkloop  0.0 tkout  0.0 tkmix  0.0 wear  5.7 out  5.5 flip  0.0 tkabs  0.0
+CORNER PLATE S0 wear70              avg  45.3% max  47.5% min  43.8% | mem 19710716 B | block 48 | fs 48000 Hz | ~4533 cyc/sample | max at block 404
+  SPLIT ctl  3.8 in  6.4 shim  0.8 swell  9.1 twin  0.7 tank 13.7 tkctl  1.4 tkloop  0.0 tkout  0.0 tkmix  0.0 wear  4.7 out  4.2 flip  0.0 tkabs  0.0  (% of budget)
+  PEAK  ctl  5.5 in  8.1 shim  2.1 swell 10.5 twin  1.9 tank 15.4 tkctl  2.7 tkloop  0.0 tkout  0.0 tkmix  0.0 wear  5.9 out  5.5 flip  0.0 tkabs  0.0
+CORNER PLATE S0 wear90              avg  45.3% max  47.3% min  43.8% | mem 19710716 B | block 48 | fs 48000 Hz | ~4525 cyc/sample | max at block 385
+  SPLIT ctl  3.8 in  6.4 shim  0.8 swell  9.1 twin  0.7 tank 13.7 tkctl  1.4 tkloop  0.0 tkout  0.0 tkmix  0.0 wear  4.7 out  4.2 flip  0.0 tkabs  0.0  (% of budget)
+  PEAK  ctl  5.5 in  8.1 shim  2.1 swell 10.5 twin  1.9 tank 15.4 tkctl  2.7 tkloop  0.0 tkout  0.0 tkmix  0.0 wear  5.9 out  5.5 flip  0.0 tkabs  0.0
+CORNER PLATE S1 wear10              avg  48.9% max  73.8% min  43.4% | mem 19710716 B | block 48 | fs 48000 Hz | ~4887 cyc/sample | max at block 53
+  SPLIT ctl  3.7 in  6.4 shim  0.8 swell  9.1 twin  0.7 tank 17.5 tkctl  1.5 tkloop  0.0 tkout  0.0 tkmix  0.0 wear  4.5 out  4.2 flip  0.0 tkabs  0.0  (% of budget)
+  PEAK  ctl  5.4 in  8.1 shim  2.1 swell 10.7 twin  1.9 tank 42.0 tkctl  3.3 tkloop  0.0 tkout  0.0 tkmix  0.0 wear  5.8 out  5.4 flip  0.0 tkabs  0.0
+CORNER PLATE S1 wear30              avg  44.8% max  46.9% min  43.4% | mem 19710716 B | block 48 | fs 48000 Hz | ~4475 cyc/sample | max at block 449
+  SPLIT ctl  3.7 in  6.4 shim  0.8 swell  9.1 twin  0.7 tank 13.5 tkctl  1.4 tkloop  0.0 tkout  0.0 tkmix  0.0 wear  4.5 out  4.2 flip  0.0 tkabs  0.0  (% of budget)
+  PEAK  ctl  5.4 in  8.1 shim  2.1 swell 10.5 twin  1.9 tank 15.3 tkctl  2.7 tkloop  0.0 tkout  0.0 tkmix  0.0 wear  5.7 out  5.5 flip  0.0 tkabs  0.0
+CORNER PLATE S1 wear50              avg  44.8% max  47.0% min  43.4% | mem 19710716 B | block 48 | fs 48000 Hz | ~4485 cyc/sample | max at block 418
+  SPLIT ctl  3.7 in  6.4 shim  0.8 swell  9.1 twin  0.7 tank 13.6 tkctl  1.4 tkloop  0.0 tkout  0.0 tkmix  0.0 wear  4.4 out  4.2 flip  0.0 tkabs  0.0  (% of budget)
+  PEAK  ctl  5.4 in  8.1 shim  2.1 swell 10.5 twin  1.9 tank 15.4 tkctl  2.7 tkloop  0.0 tkout  0.0 tkmix  0.0 wear  5.7 out  5.4 flip  0.0 tkabs  0.0
+CORNER PLATE S1 wear70              avg  45.1% max  47.1% min  43.7% | mem 19710716 B | block 48 | fs 48000 Hz | ~4511 cyc/sample | max at block 393
+  SPLIT ctl  3.8 in  6.4 shim  0.8 swell  9.1 twin  0.7 tank 13.5 tkctl  1.4 tkloop  0.0 tkout  0.0 tkmix  0.0 wear  4.7 out  4.2 flip  0.0 tkabs  0.0  (% of budget)
+  PEAK  ctl  5.5 in  8.1 shim  2.1 swell 10.6 twin  1.9 tank 15.3 tkctl  2.7 tkloop  0.0 tkout  0.0 tkmix  0.0 wear  5.9 out  5.5 flip  0.0 tkabs  0.0
+CORNER PLATE S1 wear90              avg  45.1% max  47.2% min  43.7% | mem 19710716 B | block 48 | fs 48000 Hz | ~4510 cyc/sample | max at block 391
+  SPLIT ctl  3.8 in  6.4 shim  0.8 swell  9.1 twin  0.7 tank 13.5 tkctl  1.4 tkloop  0.0 tkout  0.0 tkmix  0.0 wear  4.7 out  4.2 flip  0.0 tkabs  0.0  (% of budget)
+  PEAK  ctl  5.5 in  8.1 shim  2.1 swell 10.6 twin  1.9 tank 15.3 tkctl  2.7 tkloop  0.0 tkout  0.0 tkmix  0.0 wear  5.9 out  5.5 flip  0.0 tkabs  0.0
+CORNER HALL S0 wear10               avg  74.7% max  81.9% min  44.5% | mem 19710716 B | block 48 | fs 48000 Hz | ~7469 cyc/sample | max at block 50
+  SPLIT ctl  4.6 in  6.1 shim  0.8 swell 10.2 twin  0.7 tank 17.1 tkctl  5.9 tkloop 11.8 tkout  6.2 tkmix  1.4 wear  4.5 out  4.3 flip  0.0 tkabs  0.4  (% of budget)
+  PEAK  ctl  6.3 in  8.1 shim  2.1 swell 12.8 twin  1.9 tank 18.9 tkctl  7.3 tkloop 18.8 tkout  7.8 tkmix  2.8 wear  5.9 out  5.5 flip  4.7 tkabs  3.4
+CORNER HALL S0 wear30               avg  60.4% max  77.0% min  58.4% | mem 19710716 B | block 48 | fs 48000 Hz | ~6036 cyc/sample | max at block 28
+  SPLIT ctl  4.5 in  5.9 shim  0.8 swell 12.4 twin  0.7 tank  2.9 tkctl  4.4 tkloop 11.9 tkout  6.2 tkmix  1.4 wear  4.4 out  4.3 flip  0.0 tkabs  0.0  (% of budget)
+  PEAK  ctl  6.2 in  7.5 shim  2.1 swell 14.2 twin  1.9 tank 18.4 tkctl  7.1 tkloop 13.2 tkout  7.7 tkmix  2.7 wear  5.7 out  5.5 flip  0.0 tkabs  0.0
+CORNER HALL S0 wear50               avg  59.8% max  61.7% min  58.4% | mem 19710716 B | block 48 | fs 48000 Hz | ~5981 cyc/sample | max at block 394
+  SPLIT ctl  4.4 in  5.9 shim  0.8 swell 12.8 twin  0.7 tank  2.7 tkctl  4.4 tkloop 11.8 tkout  5.6 tkmix  1.4 wear  4.5 out  4.3 flip  0.0 tkabs  0.0  (% of budget)
+  PEAK  ctl  6.1 in  7.5 shim  2.1 swell 14.2 twin  1.9 tank  3.9 tkctl  5.6 tkloop 13.1 tkout  7.1 tkmix  2.8 wear  5.7 out  5.5 flip  0.0 tkabs  0.0
+CORNER HALL S0 wear70               avg  58.8% max  62.0% min  54.9% | mem 19710716 B | block 48 | fs 48000 Hz | ~5883 cyc/sample | max at block 451
+  SPLIT ctl  4.5 in  5.9 shim  0.8 swell 11.5 twin  0.7 tank  2.7 tkctl  4.4 tkloop 11.8 tkout  5.6 tkmix  1.4 wear  4.7 out  4.3 flip  0.0 tkabs  0.0  (% of budget)
+  PEAK  ctl  6.2 in  7.5 shim  2.1 swell 14.2 twin  1.9 tank  3.9 tkctl  5.6 tkloop 13.1 tkout  7.2 tkmix  2.7 wear  5.9 out  5.5 flip  0.0 tkabs  0.0
+CORNER HALL S0 wear90               avg  56.3% max  58.3% min  54.9% | mem 19710716 B | block 48 | fs 48000 Hz | ~5630 cyc/sample | max at block 450
+  SPLIT ctl  4.5 in  5.9 shim  0.8 swell  9.0 twin  0.7 tank  2.7 tkctl  4.4 tkloop 11.8 tkout  5.6 tkmix  1.3 wear  4.7 out  4.3 flip  0.0 tkabs  0.0  (% of budget)
+  PEAK  ctl  6.2 in  7.6 shim  2.1 swell 10.5 twin  1.9 tank  3.9 tkctl  5.6 tkloop 13.0 tkout  7.1 tkmix  2.7 wear  5.9 out  5.5 flip  0.0 tkabs  0.0
+CORNER HALL S1 wear10               avg  59.8% max  79.8% min  53.5% | mem 19710716 B | block 48 | fs 48000 Hz | ~5983 cyc/sample | max at block 314
+  SPLIT ctl  4.5 in  5.9 shim  0.8 swell  9.0 twin  0.7 tank  2.7 tkctl  5.4 tkloop 12.9 tkout  6.7 tkmix  1.3 wear  4.4 out  4.3 flip  0.0 tkabs  0.6  (% of budget)
+  PEAK  ctl  6.2 in  7.6 shim  2.1 swell 10.5 twin  1.9 tank  3.9 tkctl  9.3 tkloop 24.9 tkout 12.1 tkmix  2.7 wear  5.8 out  5.5 flip  0.0 tkabs  3.4
+CORNER HALL S1 wear30               avg  54.6% max  56.7% min  53.0% | mem 19710716 B | block 48 | fs 48000 Hz | ~5465 cyc/sample | max at block 452
+  SPLIT ctl  4.5 in  5.9 shim  0.8 swell  9.0 twin  0.7 tank  2.7 tkctl  4.4 tkloop 10.1 tkout  6.0 tkmix  1.3 wear  4.4 out  4.3 flip  0.0 tkabs  0.0  (% of budget)
+  PEAK  ctl  6.1 in  7.6 shim  2.1 swell 10.5 twin  1.9 tank  3.9 tkctl  5.9 tkloop 11.5 tkout  7.5 tkmix  2.7 wear  5.7 out  5.5 flip  0.0 tkabs  0.0
+CORNER HALL S1 wear50               avg  54.5% max  56.3% min  52.8% | mem 19710716 B | block 48 | fs 48000 Hz | ~5450 cyc/sample | max at block 394
+  SPLIT ctl  4.4 in  5.9 shim  0.8 swell  9.0 twin  0.7 tank  2.7 tkctl  4.2 tkloop 10.1 tkout  6.0 tkmix  1.3 wear  4.5 out  4.3 flip  0.0 tkabs  0.0  (% of budget)
+  PEAK  ctl  6.1 in  7.6 shim  2.1 swell 10.5 twin  1.9 tank  3.9 tkctl  5.4 tkloop 11.4 tkout  7.4 tkmix  2.8 wear  5.7 out  5.5 flip  0.0 tkabs  0.0
+CORNER HALL S1 wear70               avg  54.8% max  56.9% min  53.2% | mem 19710716 B | block 48 | fs 48000 Hz | ~5481 cyc/sample | max at block 421
+  SPLIT ctl  4.5 in  5.9 shim  0.8 swell  9.0 twin  0.7 tank  2.7 tkctl  4.2 tkloop 10.1 tkout  6.0 tkmix  1.3 wear  4.7 out  4.3 flip  0.0 tkabs  0.0  (% of budget)
+  PEAK  ctl  6.3 in  7.5 shim  2.1 swell 10.4 twin  1.9 tank  3.9 tkctl  5.4 tkloop 11.5 tkout  7.5 tkmix  2.7 wear  5.9 out  5.5 flip  0.0 tkabs  0.0
+CORNER HALL S1 wear90               avg  54.8% max  56.7% min  53.3% | mem 19710716 B | block 48 | fs 48000 Hz | ~5483 cyc/sample | max at block 402
+  SPLIT ctl  4.5 in  5.9 shim  0.8 swell  9.0 twin  0.7 tank  2.7 tkctl  4.3 tkloop 10.1 tkout  6.0 tkmix  1.3 wear  4.7 out  4.3 flip  0.0 tkabs  0.0  (% of budget)
+  PEAK  ctl  6.2 in  7.5 shim  2.1 swell 10.4 twin  1.9 tank  3.9 tkctl  5.5 tkloop 11.5 tkout  7.4 tkmix  2.8 wear  5.9 out  5.5 flip  0.0 tkabs  0.0
+CORNER MASSIVE S0 wear10            avg  69.3% max  81.1% min  53.9% | mem 19710716 B | block 48 | fs 48000 Hz | ~6933 cyc/sample | max at block 400
+  SPLIT ctl  4.8 in  5.9 shim  0.8 swell 10.1 twin  0.7 tank  2.7 tkctl  6.8 tkloop 12.7 tkout 12.7 tkmix  1.3 wear  4.5 out  4.3 flip  0.0 tkabs  1.3  (% of budget)
+  PEAK  ctl  6.7 in  7.5 shim  2.1 swell 12.6 twin  1.9 tank  3.9 tkctl 13.1 tkloop 16.2 tkout 17.8 tkmix  2.7 wear  5.7 out  5.5 flip  3.2 tkabs  3.4
+CORNER MASSIVE S0 wear30            avg  64.6% max  67.1% min  62.5% | mem 19710716 B | block 48 | fs 48000 Hz | ~6465 cyc/sample | max at block 2396
+  SPLIT ctl  4.6 in  5.9 shim  0.8 swell 12.4 twin  0.7 tank  2.7 tkctl  4.7 tkloop 11.7 tkout 10.1 tkmix  1.3 wear  4.5 out  4.3 flip  0.0 tkabs  0.3  (% of budget)
+  PEAK  ctl  6.3 in  7.6 shim  2.1 swell 14.1 twin  1.9 tank  3.9 tkctl  6.2 tkloop 13.1 tkout 11.5 tkmix  2.7 wear  5.7 out  5.5 flip  0.0 tkabs  2.3
+CORNER MASSIVE S0 wear50            avg  64.9% max  67.9% min  62.7% | mem 19710716 B | block 48 | fs 48000 Hz | ~6493 cyc/sample | max at block 408
+  SPLIT ctl  4.6 in  5.9 shim  0.8 swell 12.8 twin  0.7 tank  2.7 tkctl  4.5 tkloop 11.7 tkout 10.1 tkmix  1.3 wear  4.5 out  4.3 flip  0.0 tkabs  0.3  (% of budget)
+  PEAK  ctl  6.3 in  7.5 shim  2.1 swell 14.2 twin  1.9 tank  3.9 tkctl  5.8 tkloop 13.1 tkout 11.7 tkmix  2.7 wear  5.7 out  5.5 flip  0.0 tkabs  2.3
+CORNER MASSIVE S0 wear70            avg  64.0% max  68.1% min  59.5% | mem 19710716 B | block 48 | fs 48000 Hz | ~6396 cyc/sample | max at block 402
+  SPLIT ctl  4.7 in  5.9 shim  0.8 swell 11.5 twin  0.7 tank  2.7 tkctl  4.5 tkloop 11.8 tkout 10.1 tkmix  1.3 wear  4.7 out  4.3 flip  0.0 tkabs  0.3  (% of budget)
+  PEAK  ctl  6.4 in  7.6 shim  2.1 swell 14.2 twin  1.9 tank  3.9 tkctl  5.8 tkloop 13.1 tkout 11.7 tkmix  2.7 wear  5.9 out  5.5 flip  0.0 tkabs  2.3
+CORNER MASSIVE S0 wear90            avg  61.5% max  64.3% min  59.4% | mem 19710716 B | block 48 | fs 48000 Hz | ~6146 cyc/sample | max at block 472
+  SPLIT ctl  4.7 in  5.9 shim  0.8 swell  9.0 twin  0.7 tank  2.7 tkctl  4.5 tkloop 11.7 tkout 10.1 tkmix  1.3 wear  4.7 out  4.3 flip  0.0 tkabs  0.3  (% of budget)
+  PEAK  ctl  6.5 in  7.6 shim  2.1 swell 10.5 twin  1.9 tank  3.9 tkctl  5.8 tkloop 13.1 tkout 11.6 tkmix  2.7 wear  5.9 out  5.5 flip  0.0 tkabs  2.3
+CORNER MASSIVE S1 wear10            avg  68.0% max  78.2% min  60.1% | mem 19710716 B | block 48 | fs 48000 Hz | ~6802 cyc/sample | max at block 348
+  SPLIT ctl  4.7 in  7.1 shim  0.8 swell  9.7 twin  0.7 tank  2.7 tkctl  6.8 tkloop 12.7 tkout 11.7 tkmix  1.4 wear  4.5 out  4.3 flip  0.0 tkabs  0.3  (% of budget)
+  PEAK  ctl  6.4 in  8.9 shim  2.1 swell 14.8 twin  1.9 tank  3.9 tkctl  9.7 tkloop 15.6 tkout 15.5 tkmix  2.7 wear  5.9 out  5.5 flip  0.0 tkabs  2.3
+CORNER MASSIVE S1 wear30            avg  63.2% max  66.7% min  60.8% | mem 19710716 B | block 48 | fs 48000 Hz | ~6323 cyc/sample | max at block 428
+  SPLIT ctl  4.7 in  7.1 shim  0.8 swell  9.3 twin  0.7 tank  2.7 tkctl  4.9 tkloop 11.7 tkout 10.3 tkmix  1.4 wear  4.4 out  4.3 flip  0.0 tkabs  0.3  (% of budget)
+  PEAK  ctl  6.3 in  8.8 shim  2.1 swell 10.7 twin  1.9 tank  3.9 tkctl  7.0 tkloop 13.0 tkout 11.8 tkmix  2.7 wear  5.7 out  5.5 flip  0.0 tkabs  2.3
+CORNER MASSIVE S1 wear50            avg  62.9% max  65.5% min  60.8% | mem 19710716 B | block 48 | fs 48000 Hz | ~6286 cyc/sample | max at block 390
+  SPLIT ctl  4.7 in  7.1 shim  0.8 swell  9.3 twin  0.7 tank  2.7 tkctl  4.5 tkloop 11.7 tkout 10.3 tkmix  1.4 wear  4.5 out  4.3 flip  0.0 tkabs  0.3  (% of budget)
+  PEAK  ctl  6.4 in  8.8 shim  2.1 swell 10.7 twin  1.9 tank  3.9 tkctl  5.8 tkloop 13.0 tkout 11.9 tkmix  2.7 wear  5.7 out  5.5 flip  0.0 tkabs  2.3
+CORNER MASSIVE S1 wear70            avg  63.2% max  66.1% min  61.1% | mem 19710716 B | block 48 | fs 48000 Hz | ~6319 cyc/sample | max at block 428
+  SPLIT ctl  4.7 in  7.1 shim  0.8 swell  9.3 twin  0.7 tank  2.7 tkctl  4.5 tkloop 11.7 tkout 10.3 tkmix  1.4 wear  4.7 out  4.3 flip  0.0 tkabs  0.3  (% of budget)
+  PEAK  ctl  6.5 in  8.8 shim  2.1 swell 10.8 twin  1.9 tank  3.9 tkctl  5.8 tkloop 13.0 tkout 11.9 tkmix  2.7 wear  5.9 out  5.5 flip  0.0 tkabs  2.3
+CORNER MASSIVE S1 wear90            avg  63.2% max  65.9% min  61.0% | mem 19710716 B | block 48 | fs 48000 Hz | ~6316 cyc/sample | max at block 426
+  SPLIT ctl  4.7 in  7.1 shim  0.8 swell  9.3 twin  0.7 tank  2.7 tkctl  4.5 tkloop 11.7 tkout 10.3 tkmix  1.4 wear  4.7 out  4.3 flip  0.0 tkabs  0.3  (% of budget)
+  PEAK  ctl  6.4 in  8.8 shim  2.1 swell 10.8 twin  1.9 tank  3.9 tkctl  5.8 tkloop 13.0 tkout 11.7 tkmix  2.7 wear  5.9 out  5.5 flip  0.0 tkabs  2.3
+CORNER MASSIVE S1 wear10 SHIMMER    avg  75.5% max  78.2% min  69.2% | mem 19710716 B | block 48 | fs 48000 Hz | ~7548 cyc/sample | max at block 402
+  SPLIT ctl  4.6 in  7.1 shim 12.6 swell 10.1 twin  0.7 tank  2.7 tkctl  4.5 tkloop 11.7 tkout 10.3 tkmix  1.3 wear  4.5 out  4.3 flip  0.0 tkabs  0.3  (% of budget)
+  PEAK  ctl  6.3 in  8.9 shim 13.9 swell 11.6 twin  1.9 tank  3.9 tkctl  5.9 tkloop 13.0 tkout 11.9 tkmix  2.7 wear  5.9 out  5.5 flip  0.0 tkabs  3.4
+CORNER MASSIVE wear10 SIZE .3<>.8   avg  73.3% max  80.8% min  63.8% | mem 19710716 B | block 48 | fs 48000 Hz | ~7330 cyc/sample | max at block 4567
+  SPLIT ctl  4.6 in  7.6 shim  0.9 swell 11.8 twin  0.7 tank  2.7 tkctl  7.0 tkloop 13.8 tkout 13.1 tkmix  1.4 wear  4.5 out  4.3 flip  0.0 tkabs  0.5  (% of budget)
+  PEAK  ctl  6.4 in 10.6 shim 13.9 swell 17.4 twin  1.9 tank  3.9 tkctl  9.2 tkloop 15.7 tkout 15.4 tkmix  2.8 wear  5.7 out  5.5 flip  0.0 tkabs  3.4
+CORNER MASSIVE S1 wear10 FROZEN+twin avg  77.2% max  82.9% min  72.0% | mem 19710716 B | block 48 | fs 48000 Hz | ~7720 cyc/sample | max at block 68 | twin on 299 ms after
+  SPLIT ctl  6.2 in  7.2 shim  0.8 swell 12.4 twin 10.2 tank  2.7 tkctl  5.0 tkloop 11.5 tkout 10.3 tkmix  1.4 wear  4.4 out  4.3 flip  0.0 tkabs  0.0  (% of budget)
+  PEAK  ctl  7.5 in  9.0 shim  2.1 swell 14.4 twin 11.8 tank  3.9 tkctl  8.6 tkloop 13.1 tkout 11.8 tkmix  2.8 wear  5.7 out  5.5 flip  0.0 tkabs  3.4
+SPACE START (S, 47 lines, ~11 min; v1.0.84 (HALL up front + bass C2, on v1.0.83): ATFLIP, FREEZE +50..+350 ms after the flip; the owner's gesture; controls) [V1084]
+SPACE CANYON->PLATE ATFLIP S2 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +50 ms UNFRZ +120 ms W0.5 avg  75.8% max  92.2% | late blocks 0 of 5320 | max at 63 ms | fired 5 | after 0.5 s  91.0%
+SPACE CANYON->PLATE ATFLIP S2 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +100 ms UNFRZ +120 ms W0.5 avg  76.3% max  94.4% | late blocks 0 of 5320 | max at 329 ms | fired 5 | after 0.5 s  92.0%
+SPACE CANYON->PLATE ATFLIP S2 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +150 ms UNFRZ +120 ms W0.5 avg  76.6% max  94.5% | late blocks 0 of 5320 | max at 485 ms | fired 5 | after 0.5 s  92.4%
+SPACE CANYON->PLATE ATFLIP S2 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +220 ms UNFRZ +120 ms W0.5 avg  77.2% max  93.9% | late blocks 0 of 5320 | max at 567 ms | fired 5 | after 0.5 s  93.9%
+SPACE CANYON->PLATE ATFLIP S2 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +350 ms UNFRZ +120 ms W0.5 avg  78.1% max  93.8% | late blocks 0 of 5320 | max at 697 ms | fired 5 | after 0.5 s  93.8%
+SPACE PLATE->CANYON ATFLIP S2 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +50 ms UNFRZ +120 ms W0.5 avg  83.4% max  97.0% | late blocks 0 of 5320 | max at 930 ms | fired 5 | after 0.5 s  97.0%
+SPACE PLATE->CANYON ATFLIP S2 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +100 ms UNFRZ +120 ms W0.5 avg  84.5% max  97.2% | late blocks 0 of 5320 | max at 985 ms | fired 5 | after 0.5 s  97.2%
+SPACE PLATE->CANYON ATFLIP S2 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +150 ms UNFRZ +120 ms W0.5 avg  84.6% max  97.0% | late blocks 0 of 5320 | max at 50 ms | fired 5 | after 0.5 s  96.9%
+SPACE PLATE->CANYON ATFLIP S2 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +220 ms UNFRZ +120 ms W0.5 avg  85.1% max  97.4% | late blocks 0 of 5320 | max at 50 ms | fired 5 | after 0.5 s  97.1%
+SPACE PLATE->CANYON ATFLIP S2 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +350 ms UNFRZ +120 ms W0.5 avg  85.0% max  97.0% | late blocks 0 of 5320 | max at 106 ms | fired 5 | after 0.5 s  96.9%
+SPACE CANYON->PLATE ATFLIP S1 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +50 ms UNFRZ +120 ms W0.5 avg  74.1% max  87.6% | late blocks 0 of 5320 | max at 1044 ms | fired 5 | after 0.5 s  87.6%
+SPACE CANYON->PLATE ATFLIP S1 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +100 ms UNFRZ +120 ms W0.5 avg  74.0% max  88.3% | late blocks 0 of 5320 | max at 1122 ms | fired 5 | after 0.5 s  88.3%
+SPACE CANYON->PLATE ATFLIP S1 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +150 ms UNFRZ +120 ms W0.5 avg  74.2% max  87.7% | late blocks 0 of 5320 | max at 1173 ms | fired 5 | after 0.5 s  87.7%
+SPACE CANYON->PLATE ATFLIP S1 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +220 ms UNFRZ +120 ms W0.5 avg  75.0% max  88.1% | late blocks 0 of 5320 | max at 1240 ms | fired 5 | after 0.5 s  88.1%
+SPACE CANYON->PLATE ATFLIP S1 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +350 ms UNFRZ +120 ms W0.5 avg  75.7% max  87.3% | late blocks 0 of 5320 | max at 164 ms | fired 5 | after 0.5 s  87.1%
+SPACE PLATE->CANYON ATFLIP S1 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +50 ms UNFRZ +120 ms W0.5 avg  76.6% max  88.8% | late blocks 0 of 5320 | max at 3664 ms | fired 5 | after 0.5 s  88.8%
+SPACE PLATE->CANYON ATFLIP S1 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +100 ms UNFRZ +120 ms W0.5 avg  76.3% max  87.5% | late blocks 0 of 5320 | max at 3849 ms | fired 5 | after 0.5 s  87.5%
+SPACE PLATE->CANYON ATFLIP S1 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +150 ms UNFRZ +120 ms W0.5 avg  76.6% max  88.0% | late blocks 0 of 5320 | max at 3697 ms | fired 5 | after 0.5 s  88.0%
+SPACE PLATE->CANYON ATFLIP S1 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +220 ms UNFRZ +120 ms W0.5 avg  76.6% max  87.6% | late blocks 0 of 5320 | max at 3834 ms | fired 5 | after 0.5 s  87.6%
+SPACE PLATE->CANYON ATFLIP S1 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +350 ms UNFRZ +120 ms W0.5 avg  76.8% max  88.2% | late blocks 0 of 5320 | max at 4068 ms | fired 5 | after 0.5 s  88.2%
+SPACE HALL->PLATE ATFLIP S2 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +50 ms UNFRZ +120 ms W0.5 avg  68.2% max  84.2% | late blocks 0 of 5320 | max at 1039 ms | fired 5 | after 0.5 s  84.2%
+SPACE HALL->PLATE ATFLIP S2 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +100 ms UNFRZ +120 ms W0.5 avg  68.6% max  84.9% | late blocks 0 of 5320 | max at 1125 ms | fired 5 | after 0.5 s  84.9%
+SPACE HALL->PLATE ATFLIP S2 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +220 ms UNFRZ +120 ms W0.5 avg  69.3% max  85.2% | late blocks 0 of 5320 | max at 135 ms | fired 5 | after 0.5 s  84.6%
+SPACE HALL->PLATE ATFLIP S1 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +100 ms UNFRZ +120 ms W0.5 avg  68.6% max  81.7% | late blocks 0 of 5320 | max at 1127 ms | fired 5 | after 0.5 s  81.7%
+SPACE HALL->PLATE ATFLIP S1 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +220 ms UNFRZ +120 ms W0.5 avg  69.2% max  81.7% | late blocks 0 of 5320 | max at 219 ms | fired 5 | after 0.5 s  80.9%
+SPACE PLATE->HALL ATFLIP S2 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +50 ms UNFRZ +120 ms W0.5 avg  71.0% max  79.9% | late blocks 0 of 5320 | max at 1581 ms | fired 5 | after 0.5 s  79.9%
+SPACE PLATE->HALL ATFLIP S2 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +100 ms UNFRZ +120 ms W0.5 avg  71.2% max  79.3% | late blocks 0 of 5320 | max at 975 ms | fired 5 | after 0.5 s  79.3%
+SPACE PLATE->HALL ATFLIP S2 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +220 ms UNFRZ +120 ms W0.5 avg  71.6% max  79.6% | late blocks 0 of 5320 | max at 1468 ms | fired 5 | after 0.5 s  79.6%
+SPACE PLATE->HALL ATFLIP S1 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +100 ms UNFRZ +120 ms W0.5 avg  71.4% max  80.8% | late blocks 0 of 5320 | max at 3371 ms | fired 5 | after 0.5 s  80.8%
+SPACE PLATE->HALL ATFLIP S1 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +220 ms UNFRZ +120 ms W0.5 avg  71.7% max  80.4% | late blocks 0 of 5320 | max at 3790 ms | fired 5 | after 0.5 s  80.4%
+SPACE HALL->CANYON ATFLIP S2 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +50 ms UNFRZ +120 ms W0.5 avg  79.9% max  95.7% | late blocks 0 of 5320 | max at 1990 ms | fired 5 | after 0.5 s  95.7%
+SPACE HALL->CANYON ATFLIP S2 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +100 ms UNFRZ +120 ms W0.5 avg  80.6% max  95.2% | late blocks 0 of 5320 | max at 1664 ms | fired 5 | after 0.5 s  95.2%
+SPACE HALL->CANYON ATFLIP S2 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +220 ms UNFRZ +120 ms W0.5 avg  81.3% max  94.5% | late blocks 0 of 5320 | max at 1816 ms | fired 5 | after 0.5 s  94.5%
+SPACE HALL->CANYON ATFLIP S1 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +100 ms UNFRZ +120 ms W0.5 avg  71.9% max  86.4% | late blocks 0 of 5320 | max at 1984 ms | fired 5 | after 0.5 s  86.4%
+SPACE HALL->CANYON ATFLIP S1 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +220 ms UNFRZ +120 ms W0.5 avg  72.1% max  85.6% | late blocks 0 of 5320 | max at 1746 ms | fired 5 | after 0.5 s  85.6%
+SPACE CANYON->HALL ATFLIP S2 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +50 ms UNFRZ +120 ms W0.5 avg  71.7% max  91.6% | late blocks 0 of 5320 | max at 366 ms | fired 5 | after 0.5 s  91.0%
+SPACE CANYON->HALL ATFLIP S2 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +100 ms UNFRZ +120 ms W0.5 avg  67.2% max  87.0% | late blocks 0 of 5320 | max at 400 ms | fired 5 | after 0.5 s  83.5%
+SPACE CANYON->HALL ATFLIP S2 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +220 ms UNFRZ +120 ms W0.5 avg  67.3% max  86.5% | late blocks 0 of 5320 | max at 400 ms | fired 5 | after 0.5 s  83.9%
+SPACE CANYON->HALL ATFLIP S1 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +100 ms UNFRZ +120 ms W0.5 avg  67.1% max  85.1% | late blocks 0 of 5320 | max at 400 ms | fired 5 | after 0.5 s  81.9%
+SPACE CANYON->HALL ATFLIP S1 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +220 ms UNFRZ +120 ms W0.5 avg  66.9% max  84.5% | late blocks 0 of 5320 | max at 400 ms | fired 5 | after 0.5 s  81.8%
+SPACE CANYON->PLATE ATFLIP SIZE S2 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.0->1.0 FRZ +100 ms UNFRZ +500 ms SIZE +50 ms W0.5 avg  77.2% max  93.2% | late blocks 0 of 7200 | max at 2326 ms | fired 6 | after 0.5 s  93.2%
+SPACE CANYON->PLATE ATFLIP SIZE S2 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z1.0->0.0 FRZ +100 ms UNFRZ +500 ms SIZE +50 ms W0.5 avg  79.9% max  92.7% | late blocks 0 of 7200 | max at 2984 ms | fired 6 | after 0.5 s  92.7%
+SPACE PLATE->CANYON ATFLIP SIZE S2 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.0->1.0 FRZ +100 ms UNFRZ +500 ms SIZE +50 ms W0.5 avg  79.3% max  96.9% | late blocks 0 of 7200 | max at 1715 ms | fired 6 | after 0.5 s  96.9%
+SPACE PLATE->CANYON ATFLIP SIZE S2 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z1.0->0.0 FRZ +100 ms UNFRZ +500 ms SIZE +50 ms W0.5 avg  79.5% max  96.7% | late blocks 0 of 7200 | max at 1715 ms | fired 6 | after 0.5 s  96.7%
+SPACE PLATE->CANYON SHIMMER W1.0 avg  87.9% max  96.6% | late blocks 0 of 3600 | max at 107 ms | fired 1 | after 0.5 s  95.0%
+SPACE CANYON->PLATE SHIMMER W1.0 avg  78.0% max  90.5% | late blocks 0 of 3600 | max at 187 ms | fired 1 | after 0.5 s  82.4%
+SPACE CANYON->PLATE ATFLIP S1 NOON D0.67 Z0.5 FRZ +100 ms UNFRZ +120 ms W0.5 avg  76.2% max  93.0% | late blocks 0 of 5320 | max at 1062 ms | fired 5 | after 0.5 s  93.0%
+SPACE LAP 2 DONE [V1084]: 47 lines, worst max  97.4%, late blocks in all 0
+CORNER PLATE S0 wear10              avg  53.7% max  80.1% min  47.4% | mem 19710716 B | block 48 | fs 48000 Hz | ~5371 cyc/sample | max at block 51
+  SPLIT ctl  3.9 in  6.4 shim  0.8 swell 13.7 twin  0.7 tank 17.6 tkctl  1.5 tkloop  0.0 tkout  0.0 tkmix  0.0 wear  4.4 out  4.2 flip  0.0 tkabs  0.0  (% of budget)
+  PEAK  ctl  6.5 in  8.1 shim  2.1 swell 18.2 twin  1.9 tank 41.4 tkctl  3.4 tkloop  0.0 tkout  0.0 tkmix  0.0 wear  5.7 out  5.8 flip  0.0 tkabs  0.0
+BENCH clock 480 MHz icache on dcache on | FZ on (irq on) | sdram TRP 3 TRCD 3 (tight) sdclk 100 MHz | itcm 63632 B | engine 0x20009000 axi 0x24002340
+SDRAMCHK libdaisy 0 tight 0 laps 0 in 1 (wrong words, of 4194304 a check)
+CORNER PLATE S0 wear30              avg  48.8% max  50.9% min  47.3% | mem 19710716 B | block 48 | fs 48000 Hz | ~4882 cyc/sample | max at block 2420
