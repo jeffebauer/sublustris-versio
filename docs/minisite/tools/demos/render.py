@@ -129,10 +129,11 @@ CLIPS = {
         # Swapped with 10 on 30 Nov 2026 (owner): the picked guitar now shows WEAR's whole range, the drone
         # MOTION's radio side; then renumbered the same day (owner), the drone to 09 after 08's tape side and
         # the guitar to 10. MOTION held at noon. Two turns for the owner to pick by ear: (a) up only,
-        # (b) up and back as the drone's was. IV_DEMO_VARIANTS="10=b" renders (b).
+        # (b) up and back as the drone's was. The owner shipped (b) on renders/demos_v1086 (30 Nov 2026);
+        # IV_DEMO_VARIANTS="10=a" renders (a).
         slug="guitar-wear", title="Picked guitar, WEAR's whole range", blend="1", dur=28.0,
         set=dict(space="HALL", attack="NATURAL", decay="2:30", tone="12", era="7", size="1", drift="12", time="9"),
-        pick="a",
+        pick="b",
         variants={
             "a": dict(
                 auto={"breakpoints": ramp("era", (0.0, 0.0), (2.0, 0.0), (20.0, 1.0))},

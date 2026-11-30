@@ -215,26 +215,26 @@
     {
       "id": "10",
       "title": "Picked guitar, WEAR's whole range",
-      "caption": "Picked guitar chords while WEAR is turned from fully left all the way to fully right: the hall ages from clean to grainy.",
+      "caption": "Picked guitar chords while WEAR is turned all the way up and back down: the hall ages, then comes clean.",
       "settings": {
         "SPACE": "HALL",
         "ONSET": "NATURAL",
         "BLEND": "1 o'clock (the fader's start)",
         "DECAY": "2:30 o'clock",
         "TONE": "noon",
-        "WEAR": "fully left → fully right, turned steadily from 2 to 20 s, then held",
+        "WEAR": "fully left → fully right (2-14 s), held to 18 s, then back to fully left by 25 s",
         "SIZE": "1 o'clock",
         "MOTION": "noon",
         "DEPTH": "9 o'clock"
       },
-      "transcript": "A clean electric guitar picks seven chords in D major, one every few seconds, each left to ring into a long hall. MOTION sits at noon. WEAR starts fully left, and the tail is clean. Over eighteen seconds it is turned all the way up, and the tail ages as it goes: a soft hiss and grain rise into its top, strongest as WEAR nears fully right, and the last chord rings out worn. Its level and its lows hold throughout.",
+      "transcript": "A clean electric guitar picks seven chords in D major, one every few seconds, each left to ring into a long hall. MOTION sits at noon. WEAR starts fully left, and the tail is clean. Over twelve seconds it is turned all the way up, and the tail ages as it goes: a soft hiss and grain rise into its top, strongest near fully right. It holds there for a few seconds, then WEAR is turned back down and the last chord's tail comes clean again. Its level and its lows hold throughout.",
       "duration_s": 28.0,
       "blend": 0.6,
       "blend_clock": "1",
       "dry": "10-guitar-wear-dry.mp3",
       "file": "10-guitar-wear-wet.mp3",
       "lufs": -20.5,
-      "true_peak_db": -6.6,
+      "true_peak_db": -7.1,
       "note": "Guitar: Emilyguitar by Karoryfer (CC0). Played in code.",
       "gain_db": 0.6
     }
