@@ -177,18 +177,21 @@ void glideOut()
 // 18.0 -> 18.4, 9 o'clock 8.9 -> 5.1 with noon 3 c instead of 12). Until v1.0.73: PLATE 14.7 / 16.5 / 21.5.
 // v1.0.84 (ADR 0062): HALL's first answer puts the held tones themselves in HALL's wet 4-12 ms late, unmodulated by the tank
 // (MOTION's transport still carries them), so this one tone's reading wanders less there. Until v1.0.83: HALL 20.4 / 25.2 / 27.3.
+// v1.0.86 (ADR 0064): HALL's floor at a quarter of its pace, easing in after the tones start: HALL's noon reading 18.9 -> 4.7 c,
+// and MOTION's own movement stays (the root of the difference of squares: 3/4 left 13.6 -> 12.1, full left 17.7 -> 20.2; at
+// 9 o'clock, under noon's floor before, 7.4 now). Until v1.0.85: HALL 17.8 / 23.3 / 25.9.
 void leftSide()
 {
     const std::vector<float> tones = heldTones();
     struct Pos { float drift; const char* name; double p95[3]; int crinkles, dips; }; // p95: PLATE, HALL, MASSIVE
-    const Pos pos[] = {{0.2f, "9 o'clock (0.2)", {6.0, 17.8, 12.9}, 12, 1},
-                       {0.1175f, "3/4 left (0.1175)", {11.7, 23.3, 13.1}, 30, 8},
-                       {0.0f, "full left", {18.7, 25.9, 22.0}, 54, 27}};
+    const Pos pos[] = {{0.2f, "9 o'clock (0.2)", {6.0, 8.8, 12.9}, 12, 1},
+                       {0.1175f, "3/4 left (0.1175)", {11.7, 13.0, 13.1}, 30, 8},
+                       {0.0f, "full left", {18.7, 20.7, 22.0}, 54, 27}};
     for (const Pos& p : pos) {
         for (int space : {0, 1, 2}) {
             const double c = p95Of(render(tones, pageSetting(space, p.drift)));
             char msg[200];
-            std::snprintf(msg, sizeof msg, "MOTION %s, %s: p95 %.1f c on a held 1.3 kHz (v1.0.71, HALL v1.0.84: %.1f, within 10 %%)",
+            std::snprintf(msg, sizeof msg, "MOTION %s, %s: p95 %.1f c on a held 1.3 kHz (v1.0.71, HALL v1.0.86: %.1f, within 10 %%)",
                           p.name, kSpaceName[space], c, p.p95[space]);
             check(std::fabs(c / p.p95[space] - 1.0) <= 0.10, msg);
         }
