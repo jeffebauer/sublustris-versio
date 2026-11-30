@@ -1,16 +1,16 @@
 {
   "_source": "Fallback for src/lib/release.ts when GitHub's API can't be reached at build time (rate limit, network). Update per release: version, date and the stable-named asset sizes.",
-  "version": "v1.0.68",
-  "date": "2026-11-03",
-  "html_url": "https://github.com/jeffebauer/sublustris-versio/releases/tag/v1.0.68",
+  "version": "v1.0.86",
+  "date": "2026-11-30",
+  "html_url": "https://github.com/jeffebauer/sublustris-versio/releases/tag/v1.0.86",
   "assets": {
     "firmware": {
       "name": "sublustris-versio-firmware.bin",
-      "bytes": 111828
+      "bytes": 112596
     },
     "plugin": {
       "name": "sublustris-versio-plugin-macos.zip",
-      "bytes": 7806856
+      "bytes": 7845494
     }
   }
 }
