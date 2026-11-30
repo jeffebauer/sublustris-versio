@@ -29,15 +29,14 @@ Start with `/session-start`.
 **Git:**
 - **Pushed:** main is at `97a01b4`, and origin/main has it.
 - **Not pushed:** this wrap's commit (TASKS and the handoff) is committed on main but not pushed.
-- **`beta/player-feedback`:** at `29e9dc2`, pushed and merged.
+- **`beta/player-feedback`:** merged; on GitHub only (the local branch was removed 1 Dec).
 
 ## Start here
 
 **Close [issue 2](https://github.com/jeffebauer/sublustris-versio/issues/2) with a thank-you to chriisu.** The full release has shipped, but the reply needs the owner's OK on its text.
 
 Then, in order:
-1. **The old worktrees and branches** (`docs/TASKS.md`), with the owner's OK. Pages, lap builds, worktree build folders and scratch were deleted on 1 Dec; 25 GB free.
-   - Copy `docs/research/plateau-compare-2026-11-29.md` from `proto/plateau-compare` to main before removing that worktree.
+1. **Clean-up done** (1 Dec, the owner's OK): pages, lap builds, build folders, scratch, and all 22 old worktrees and their branches (backup `dist/branches-backup-2026-12-01.bundle`). 26 GB free. Three leftover branches wait on the owner (TASKS).
    - Archive the session's nested sessions, if any are still listed.
 2. **Install v1.0.86 in Ableton** when the owner says so: `tools/install_plugin.sh 97a01b4`, then the "Plugin installed" line.
 3. **Later items in "Waiting on Claude"** (`docs/TASKS.md`):
@@ -58,9 +57,7 @@ Then, in order:
 
 **Nothing running.** Every subagent this session finished, and each was reviewed and re-gated.
 
-The worktrees and branches below are kept only because their deletion waits on the owner's clean-up OK (listed in TASKS). Every one's work is released or overtaken, except:
-- `proto/plateau-compare`: its research note isn't on main.
-- `claude/input-stop`: `input_stop2`, to re-render.
+No worktrees. Local branches besides main: `claude/input-stop` (kept for `input_stop2`), and `claude/rack-levels`, `proto/lap-v1082`, `proto/radio-return-ship` (overtaken; their removal waits on the owner).
 
 The untracked `hardcopy.0` in the main checkout is a GNU screen hardcopy of a lap log, from 30 Nov 08:24. It's local only and not committed.
 

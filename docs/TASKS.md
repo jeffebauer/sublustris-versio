@@ -1,6 +1,6 @@
 # Owner tasks
 
-**Last updated:** 1 Dec 2026: v1.0.86 is released (Latest) and the site shows it; your next steps are a Modwiggler post (`dist/v1.0.86-modwiggler-post.txt`), the plugin install, and the old worktrees below (pages and builds cleaned up).
+**Last updated:** 1 Dec 2026: v1.0.86 is released (Latest) and the site shows it; your next steps are a Modwiggler post (`dist/v1.0.86-modwiggler-post.txt`), and the plugin install (the clean-up is done).
 **Plugin installed:** `4140997` on `main` (v1.0.68, Sublustris Versio), 3 Nov 2026; AU check passed. v1.0.86 (released) isn't in Ableton yet.
 
 ## To do
@@ -22,9 +22,7 @@
 
 ### Decide
 - [ ] **Post the v1.0.86 update on Modwiggler** (drafted in BBCode: `dist/v1.0.86-modwiggler-post.txt`; thanks lfad by name).
-- [ ] **OK removing the old worktrees and branches** (the pages, lap builds, worktree build folders and scratch were deleted on 1 Dec 2026 with your OK; 25 GB free now):
-  - worktrees whose work is released in v1.0.86: `beta`, `port-hall-drift`, `port-hall-bass`, `port-paint-smooth`, `port-headroom`, `paint-smooth`, `paint-smooth-lap47`, `hall-front`, `bass-buildup`, `headroom`, `headroom-fit`, `sub-rumble`, `v1082`, `v1084-demos`, `lap-v1084`, `lap-v1086`, `real-piano`, `release`; and older ones: `v1082-demos`, `radio-return`, `fable-review`, `plateau-compare` (its research note isn't on main yet: copy it first). About 1.5 GB;
-  - `claude/rack-levels` (the 29 Oct HALL/CANYON level match, overtaken by CANYON's level pick and your "balanced across SPACEs" on 13 Nov).
+- [ ] **Three leftover branches** (no worktrees; say if they can go): `claude/rack-levels` (the 29 Oct HALL/CANYON level match, overtaken), `proto/lap-v1082` (v1.0.82's lap build), `proto/radio-return-ship` (shipped in v1.0.82). `claude/input-stop` stays for `input_stop2`.
 
 ### When convenient
 - [ ] **Record your Ribbons and Magneto** (optional; for matching the tape side, never shared)
@@ -47,7 +45,7 @@
 - **Endless PLATE drains under constant SIZE moves** (found 29 Nov, v1.0.82 the same): a minute of steady SIZE moves drains the tail about 48 dB. Harmless, but a fix belongs in PLATE's SIZE crossfade, as its own task.
 - **The output LEDs' scale** (your note, 29 Nov: endless CANYON's output LEDs sit in yellow while the inputs are green): yellow starts at −12 dBFS and amber at −6, so the LEDs could move up 6 dB without touching the sound. A question for you, once the release is out.
 - **Your "juddery" rack note** (CANYON, WEAR 9-12, MOTION 9 or 3, maybe SHIMMER: sparse early echoes, then diffusing): measured on 29 Nov as echo density at endless; nothing proposed yet.
-- **Plateau's other suggestions** (`docs/research/plateau-compare-2026-11-29.md` on `proto/plateau-compare`; 2, 3 and 4 are done): a chorus stretch on MOTION's left, and a stiller PLATE at noon. Untried.
+- **Plateau's other suggestions** (`docs/research/plateau-compare-2026-11-29.md`; 2, 3 and 4 are done): a chorus stretch on MOTION's left, and a stiller PLATE at noon. Untried.
 - **Open questions** (each needs your ears or the module):
   - Should the three SPACEs add the same warmth at the same playing level? (Needs the input-level measurement first.)
   - SHIMMER's octave in CANYON is 7 dB stronger at full DEPTH: wanted?
@@ -65,6 +63,7 @@
 - **Shimmer inside the reverb** (after v1.0): re-shifting each trip collapsed the tail, and a stronger blend grew held chords. It needs the energy compensation from the 2026 DAFx shimmer paper (Dal Santo et al., DAFx26 §4.1: a DC blocker and an adaptive gain after each in-loop shifter; ~10-19 % CPU per shifter).
 
 ## Done
+- [x] **Old worktrees removed** (1 Dec 2026, your OK): all 22 under `.claude/worktrees/` and their 21 local branches (`beta/player-feedback` stays on GitHub; tags untouched). Every branch is backed up in `dist/branches-backup-2026-12-01.bundle`; the Plateau comparison note is now on main. 26 GB free.
 - [x] **Clean-up** (1 Dec 2026, your OK, about 8 GB freed, 25 GB free): the judged pages in `renders/` (all but `_material` and `site_final`), the lap and listen builds in `dist/` and the release folders before v1.0.86 (all on GitHub), every worktree's build folders, and the session's scratch.
 - [x] **v1.0.86 released** (30 Nov 2026, your OK): `v1.0.86-beta.1` first, then PR 1 merged into main and v1.0.86 published as Latest from `917cc37` (https://github.com/jeffebauer/sublustris-versio/releases/tag/v1.0.86): firmware 112,596 B (the build you lapped and played), the plugin, your OK'd notes. It carries everything since v1.0.68: v1.0.83 (rumble, headroom), v1.0.84 (HALL up front, bass C2), v1.0.85 (the freeze let-go eases in), v1.0.86 (HALL drift D, your pick on all 9 cards of `renders/hall_motion2`; ADR 0064; lapped clean, worst 98.2 %). The site shows v1.0.86 with the demos re-rendered on it (your picks on `renders/demos_v1086`: the drone at 09, the guitar 10 with WEAR up and back).
 - [x] **`v1.0.84-beta.1` published** (30 Nov 2026, your OK, notes as written): from `beta/player-feedback` `0647623` (pushed), pre-release, the site stays on v1.0.68; firmware byte-identical to the build you played; PR 1 has a comment linking it. https://github.com/jeffebauer/sublustris-versio/releases/tag/v1.0.84-beta.1
