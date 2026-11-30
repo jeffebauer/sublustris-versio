@@ -224,3 +224,20 @@ a paint and a release (the pad playing throughout), at -12 and -6 dBFS RMS: ever
 every window, nothing grows more than 0.36 dB (today the same). Freezes let go with nothing playing (DECAY 0.75 and 1):
 within 0.15 dB; the release's worst 1 ms click frame within 1.2 dB of today's. On the page, every release click is
 within 3 dB of today's; every file's hook line matches its label, and every version that should differ does.
+
+## The fit (30 Nov 2026): pick A in the firmware
+
+The owner picked A, "eases back" (3:8), on all 8 cards, the repeat agreeing. `IV_PAINT_SMOOTH_FIX` (firmware
+`PAINT_SMOOTH_FIX=1`, the .bin names gain `-paintsmooth`) builds it in: an unfreeze sets the endless calm full
+(`onGesture`), the calm glides back over `voicing::kUnfreezeMotionSeconds` (8 s) and the floor's stillness follows its
+smoothstep (`applySpace`, PLATE and HALL; CANYON untouched), the same maths as the desktop's `IV_UNFREEZE_MOTION=3:8`.
+
+- **Flash** (clean `firmware/build`, release / profile / m0test): with the fix 112,572 / 127,256 / 83,556 (68 B under
+  112,640); without it 112,548 / 127,224 / 83,556. The fix costs +24 B. Room found, the same maths: `Engine::reset` calls
+  `morphStopTwin` for the twin's stop instead of its own copy of those nine lines (-80 B). Tried and dropped:
+  `map::layer` for the smoothstep (+8 B: the call's set-up costs more than the three multiplies).
+- **Gates.** Fix off: `tools/same_render.py` SAME 60/60 against 0647623, as desktop builds and as firmware-defines
+  builds (`IV_FIXED_VOICINGS IV_LEAN_LOOPS`). Fix on: a firmware-defines renderer (`+ IV_PAINT_SMOOTH_FIX`) reproduces
+  the page's 8 A renders to the bit (raw sha1s in `renders/paint_smooth/_verify.txt`), and so does the desktop hook.
+  ctest 100 % of 30. `tools/pages/paint_smooth_checks.py` on the fitted renderer: the holds, freezes and let-go checks
+  all within the limits (its "HOOK?" flags are expected: the fitted build has no desktop hook).

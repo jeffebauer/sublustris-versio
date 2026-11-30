@@ -269,15 +269,7 @@ IV_SIZE_OPT void Engine::reset()
     paint_ = 0.0f;
     paintRoom_ = 1.0f;
     tankInStep_ = 0.0f;
-    twinActive_ = false;
-    twinIn_ = twinInStep_ = 0.0f;
-    room_.reset();
-    roomLevel_ = 0.0f;
-    twinSized_ = false;
-    resetHalf(twinHalf_);
-    twinPlate_.reset();
-    twinSwell_.reset();
-    for (auto& d : twinDiffuser_) d.clear();
+    morphStopTwin(); // the twin stops, as at a change's silent point (one copy of it: flash)
     inputPower_ = 0.0f;
     tankInPower_ = 0.0f;
     quietSince_ = 0;
@@ -427,6 +419,9 @@ IV_SIZE_OPT void Engine::onGesture(GestureReader::Event e) // once per gesture: 
             endlessCalm_ = 1.0f;
             unfrozeAt_ = clock_;
         }
+#endif
+#if defined(IV_FIXED_VOICINGS) && defined(IV_PAINT_SMOOTH_FIX)
+        endlessCalm_ = 1.0f; // pick A (applySpace): the let-go pad's movement eases back from still
 #endif
         break;
     case GestureReader::Event::PaintStart:
@@ -727,6 +722,16 @@ IV_SIZE_OPT void Engine::applySpace(bool snap, int n, bool snapInput) // once pe
             if (eased > modStill) modStill = eased;
         } else if (endlessCalm_ > modStill) {
             modStill = endlessCalm_;
+        }
+#elif defined(IV_PAINT_SMOOTH_FIX)
+        // The owner's pick A on renders/paint_smooth (30 Nov 2026): a let-go pad's movement eases back in over
+        // kUnfreezeMotionSeconds (an unfreeze sets the calm full, onGesture), as the desktop's IV_UNFREEZE_MOTION=3:8.
+        if (!frozen)
+            endlessCalm_ = tailCaptured_ || (holdMix_ >= 1.0f && gw >= 1.0f) ? approach(endlessCalm_, 1.0f, float(n) / (sampleRate_ * voicing::kEndlessCalmSeconds))
+                                         : approach(endlessCalm_, 0.0f, float(n) / (sampleRate_ * voicing::kUnfreezeMotionSeconds));
+        {
+            const float eased = endlessCalm_ * endlessCalm_ * (3.0f - 2.0f * endlessCalm_);
+            if (eased > modStill) modStill = eased;
         }
 #else
         if (!frozen)
