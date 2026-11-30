@@ -434,7 +434,7 @@ IV_SIZE_OPT void Fdn::control(int n) // once per block: built for size (flash)
     float floorMean = 0.0f; // the lines' floor positions (last block's), averaged: setFloorCentre
     for (int i = 0; i < kN; ++i) floorMean += floorB_[i];
     const float floorCentre = floorDepth * floorCentre_ * floorMean * (1.0f / float(kN)); // samples
-    const float floorDt = dt + floorPaceExtra_ * dt; // setFloorPaceExtra
+    const float floorDt = (dt + floorPaceExtra_ * dt) * (1.0f - floorStill_); // setFloorPace
     const float floorCoeff = floorCoeffMemo_.get(floorDt, [](float t) { return 1.0f - std::exp(-2.0f * 3.14159265f * 0.3f * t); });
 
     // The floor governor's extra loss (ADR 0008). A low tank follows its leader's and nothing reads its own levels, so

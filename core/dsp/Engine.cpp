@@ -276,7 +276,7 @@ IV_SIZE_OPT void Engine::reset()
     endlessPlayedAt_ = 0;
     holdMix_ = holdFloor_ = 0.0f;
     tailCaptured_ = false;
-    endlessCalm_ = brightSlope_ = brightPower_ = wearKey_ = 0.0f;
+    endlessCalm_ = brightSlope_ = brightPower_ = wearKey_ = onsetPower_ = onsetCalm_ = 0.0f;
     inDcX_[0] = inDcX_[1] = inDcY_[0] = inDcY_[1] = 0.0f;
     smooth_ = values_;
 #if !defined(IV_MODE_PROFILE)
@@ -592,7 +592,7 @@ IV_SIZE_OPT void Engine::applySpace(bool snap, int n, bool snapInput) // once pe
     // kCanyonWear*): the playing's share of the highs' wear, rising over the attack, falling over the release. 0 while the
     // tail is held: new playing ends the hold at once, and the wear then comes in over the attack (a step there clicked the
     // note's arrival in the tank).
-    const float inDb = 10.0f * std::log10(inputPower_ + 1e-20f);
+    const float inDb = dsp::powerDb(inputPower_);
     {
         const float k = clamp01((inDb - voicing::kCanyonWearSoftDbfs) * (1.0f / (voicing::kCanyonWearLoudDbfs - voicing::kCanyonWearSoftDbfs)));
         const float target = k * k;
@@ -763,8 +763,9 @@ IV_SIZE_OPT void Engine::applySpace(bool snap, int n, bool snapInput) // once pe
             lowFdn_.setFront(g);
         }
         const float frontTrim = map::hallFrontTrim(hallSize_, decay);
-        fdn_.setOutputTrim(massive ? voicing::kMassiveOutputTrim * map::massiveDecayLevelTrim(decayFin, size)
-                                   : voicing::kHallOutputTrim * map::hallSizeLevelTrim(hallSize_, decayFin) * frontTrim);
+        // The level trims over SIZE and DECAY, once for both tanks (flash, v1.0.86; the same products in the same order).
+        const float sizeTrim = massive ? map::massiveDecayLevelTrim(decayFin, size) : map::hallSizeLevelTrim(hallSize_, decayFin);
+        fdn_.setOutputTrim(massive ? voicing::kMassiveOutputTrim * sizeTrim : voicing::kHallOutputTrim * sizeTrim * frontTrim);
         fdn_.setEarlyTaps(1.0f); // HALL too (v1.0.25: no gap after the note, its "slap-back")
         // CANYON at endless, while played, its old highs wear (v1.0.82, kCanyonWear*): above the loss shelf they lose at least
         // 1 / kCanyonWearSeconds by the playing's share, faded in across DECAY's crossover, out with the hold and the freeze
@@ -802,7 +803,23 @@ IV_SIZE_OPT void Engine::applySpace(bool snap, int n, bool snapInput) // once pe
         }
         floorScale = placeRamp(kPlaceFloorScale, floorScale);
         fdn_.setFloorCentre(placeRamp(kPlaceFloorCentre, massive ? 0.0f : 1.0f - 1.0f / hallFloorNow_));
-        fdn_.setFloorPaceExtra(massive ? voicing::kMassiveFloorPace - 1.0f : 0.0f);
+        // HALL's floor as a slow drift that eases in (v1.0.86, ADR 0064; voicing::kHallFloorPace, kHallOnset*): at a quarter
+        // of the pace, and a strike (the dry's ~10 ms level, inDb, over its own ~1.5 s mean power) calms the pace over
+        // 0.15 s, by as much as it jumps from +6 dB, the calm falling back over 4 s from full and the pace following its
+        // smoothstep (a strike out of silence calms about half way). Only the pace: the reads stop where they are (the
+        // depth eased would pull them to centre and bend a held note), so FREEZE's and the endless calm's depth (modStill)
+        // are untouched, at endless too. In CANYON a calm still in falls away at the same rate; in PLATE the follower waits
+        // (this branch doesn't run). The jump is written out, not dsp::powerDb: the desktop fuses its subtraction, as the
+        // prototype's renders did (the module doesn't fuse: the same bits either way there).
+        onsetPower_ += blockK(voicing::kHallOnsetMeanSeconds, n) * (inputPower_ - onsetPower_);
+        {
+            const float jump = inDb - 10.0f * std::log10(onsetPower_ + 1e-20f);
+            const float k = massive ? 0.0f : clamp01((jump - voicing::kHallOnsetFromDb) * (1.0f / voicing::kHallOnsetSpanDb));
+            onsetCalm_ = k > onsetCalm_ ? approach(onsetCalm_, k, float(n) / (sampleRate_ * voicing::kHallOnsetCalmSeconds))
+                                        : approach(onsetCalm_, 0.0f, float(n) / (sampleRate_ * voicing::kHallOnsetEaseSeconds));
+        }
+        fdn_.setFloorPace(massive ? voicing::kMassiveFloorPace - 1.0f : voicing::kHallFloorPace - 1.0f,
+                          onsetCalm_ * onsetCalm_ * (3.0f - 2.0f * onsetCalm_));
         fdn_.setModDepth(modScale_ * floorScale * (1.0f - modStill));
         // Still lows: the low tank follows, unmodulated.
         lowFdn_.setDecayRate(rampRate);
@@ -816,8 +833,8 @@ IV_SIZE_OPT void Engine::applySpace(bool snap, int n, bool snapInput) // once pe
         // still gliding after the crossfade they bent everything through them (a SIZE flick on a held note, ADR 0052).
         lowFdn_.setInLoopScale(massive ? 1.0f : std::fmin(1.0f, mean / 0.2f));
         // CANYON's lows narrowed half way too, +2 dB to hold their level (v1.0.81, ADR 0052's amendment).
-        lowFdn_.setOutputTrim(massive ? voicing::kMassiveOutputTrim * map::massiveDecayLevelTrim(decayFin, size) * voicing::kCanyonLowsOutputTrim
-                                      : voicing::kHallLowsOutputTrim * voicing::kHallOutputTrim * map::hallSizeLevelTrim(hallSize_, decayFin) * frontTrim);
+        lowFdn_.setOutputTrim(massive ? voicing::kMassiveOutputTrim * sizeTrim * voicing::kCanyonLowsOutputTrim
+                                      : voicing::kHallLowsOutputTrim * voicing::kHallOutputTrim * sizeTrim * frontTrim);
         lowFdn_.setEarlyTaps(1.0f);
         lowFdn_.setModDepth(0.0f);
     }
@@ -1104,7 +1121,7 @@ IV_SIZE_OPT void Engine::controlTick(int n) // once per block: built for size (f
     // after the swell, so a long BLOOM (which feeds the tank for seconds after the input stops)
     // isn't judged while it's still rising (soak audit: its ceiling was taken too low and the tail
     // was pulled 5-6 dB under it).
-    const float tankInDb = 10.0f * std::log10(tankInPower_ + 1e-20f); // (once for both of its uses: flash)
+    const float tankInDb = dsp::powerDb(tankInPower_); // (once for both of its uses: flash)
     const float decayW = map::governorWeight(smoothed(ParamId::Decay));
     const bool tankQuiet = tankInDb <= voicing::kQuietDbfs;
     if (!tankQuiet) {

@@ -150,9 +150,12 @@ public:
     // Four groups since v1.0.45 (the owner's pick C on renders/size_moves: "hardly perceptible difference from 2
     // groups, whilst 8 groups introduces some slight staggering"): lines g, g + 4, a quarter reading twice at once.
     // 1, 2 and 8 stay for the desktop's IV_SIZE_STAGGER and the profile's SIZEHAND lines.
-    // The modulation floor's pace, its smoothing and the time between its random targets, x (1 + this) (MASSIVE,
-    // v1.0.71, ADR 0047). Kept as the extra over 1 so a tank that's never told (the still lows') needs no set-up.
-    void setFloorPaceExtra(float k) { floorPaceExtra_ = k; }
+    // The modulation floor's pace, its smoothing and the time between its random targets, x (1 + extra) (MASSIVE,
+    // v1.0.71, ADR 0047; HALL's a quarter, v1.0.86, ADR 0064), then x (1 - still): HALL's onset ease (Engine::applySpace;
+    // 0 or 1 x: the same bits). Kept as the extra over 1 and the still share so a tank that's never told (the still
+    // lows') needs no set-up.
+    void setFloorPace(float extra, float still) { floorPaceExtra_ = extra; floorStill_ = still; }
+    float floorPace() const { return (1.0f + floorPaceExtra_) * (1.0f - floorStill_); } // read-only view (tests): x the base pace
     // HALL's first answer (v1.0.84, ADR 0062; renders/hall_front's E): the tank's input straight to the output, each side the other side's,
     // kHallFrontSpread ago (the left 4.3 ms, the right 11.9), at this gain (in a tap's units, before the output gain), on
     // HALL's layout only (2 early taps a line): CANYON's has none, and a HALL <-> CANYON morph carries it on HALL's taps'
@@ -284,11 +287,12 @@ private:
     EarlyLayouts* lay_ IV_ZI; // setEarlyLayouts (last: no other member's offset moves)
     float     floorCentre_ IV_ZI; // setFloorCentre (v1.0.57, after lay_ for the same reason); 0 = none
     float     endlessTop_ IV_ZI;  // setEndlessTop (v1.0.58, last for the same reason); 0 = none
-    float     floorPaceExtra_ IV_ZI; // setFloorPaceExtra (v1.0.71, last for the same reason); 0 = none
+    float     floorPaceExtra_ IV_ZI; // setFloorPace (v1.0.71, last for the same reason); 0 = none
     bool      xfSpread_ IV_ZI;    // setXfSpread
     float     xfPlaceRate_ IV_ZI;     // spread: DECAY's rate at the flip's first group (< 0: not yet), for the one-trip correction
     unsigned  xfHoldLines_ IV_ZI;     // spread: bit i, line i is waiting for its fade: its allpasses as they are
     float     earlyMorphGain_[2][kN][kEarlyTaps] IV_ZI;
+    float     floorStill_ IV_ZI;     // setFloorPace (v1.0.86): the share of the floor's pace held still; 0 = none (last: no other member's offset moves)
 };
 
 } // namespace iv::dsp

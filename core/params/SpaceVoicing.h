@@ -108,6 +108,25 @@ constexpr float kHallFloorLongScale       = 2.0f;
 constexpr float kMassiveFloorScale = 4.0f;
 constexpr float kMassiveFloorPace  = 2.0f;
 constexpr float kHallFloorGlideSeconds    = 1.0f;
+// HALL's movement as a slow drift that eases in (v1.0.86, ADR 0064; the owner's pick D on renders/hall_motion2, all 9
+// cards: "more like a slow lfo rather than a chorus", and "from still to wavering" smoothly instead of dropping in).
+// - The pace: HALL's floor moves at a quarter of the pace (its smoothing and the time between its random targets,
+//   Fdn::setFloorPace), its depth as it was (ADR 0035, 0047). A steady sine chord's wobble 6.8 -> 3.2 cents, its
+//   copies beating 3.5 -> 2.6 Hz (docs/research/hall-slow-drift-2026-11-30.md).
+// - The onset's ease: a strike, the dry's ~10 ms level kHallOnsetFromDb or more over its own kHallOnsetMeanSeconds mean
+//   power, calms the floor's pace over kHallOnsetCalmSeconds (all of it kHallOnsetSpanDb further up), and the calm falls
+//   back over kHallOnsetEaseSeconds from full, the pace following its smoothstep, so a new phrase starts stiller and
+//   wavers in. As the mean catches up the jump falls fast, so a strike out of silence calms about half way (the pace to
+//   ~0.45 of the quarter within 0.1 s, back in ~2.2 s; test_hall_onset_ease). Playing on raises its own mean with it, so
+//   it jumps less and calms less (a chord every 0.5 s: not at all). The pace, not the depth: easing the depth pulled
+//   every read back to centre and bent a held tail's pitch at each strike. HALL only (CANYON's floor as before; PLATE
+//   has none).
+constexpr float kHallFloorPace         = 0.25f;
+constexpr float kHallOnsetMeanSeconds  = 1.5f;
+constexpr float kHallOnsetFromDb       = 6.0f;
+constexpr float kHallOnsetSpanDb       = 12.0f;
+constexpr float kHallOnsetCalmSeconds  = 0.15f;
+constexpr float kHallOnsetEaseSeconds  = 4.0f;
 // "Air" (v1.0.25, valhalla_round2): HALL's and PLATE's highs lose this much more than their lows
 // at every finite DECAY, in dB/s, as air does in a room (Valhalla Room measured 3-7), instead of a
 // fixed share of the decay (which made short tails go dull fast: a 2 s HALL's 8 kHz rang 1.1 s
