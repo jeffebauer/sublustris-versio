@@ -70,6 +70,7 @@ RELEASE_LATE_LIGHT ?= 0
 #   COLD_DIFFUSE=1 the cold test build (docs/research/diffuse-2026-12-02.md "Firmware test build"; release and profile): WEAR's
 #                 knob is DIFFUSE, WEAR's chain (tape, breath, grain, hiss, crackle) and the Neve compiled out (core/dsp/SizeOpt.h
 #                 IV_COLD_DIFFUSE; -cold: sublustris_versio-cold.bin, sublustris_versio_profile-cold.bin). Not a release.
+#                 -mfp16-format=ieee: its echo line holds half floats (core/dsp/HalfLine.h; VCVTB, no library code).
 SIZE_GROUPS ?=
 COLD_DIFFUSE ?=
 LEAN ?= 1
@@ -79,7 +80,7 @@ CTL_O3 ?=
 CANDIDATE ?=
 SIZESPIKE ?=
 TRIAL_TAG = $(if $(filter 1,$(COLD_DIFFUSE)),-cold)$(if $(SIZE_GROUPS),-g$(SIZE_GROUPS))$(if $(CTL_O3),-ctlo3)$(if $(filter 1,$(LEAN)),,-nolean)$(if $(filter 0,$(HAL_OS)),-nohalos)
-TRIAL_DEFS =$(if $(filter 1,$(COLD_DIFFUSE)), -DIV_COLD_DIFFUSE=1)$(if $(SIZE_GROUPS), -DIV_SIZE_GROUPS=$(SIZE_GROUPS))$(if $(CTL_O3), -DIV_CTL_O3)$(if $(filter 1,$(LEAN)), -DIV_LEAN_LOOPS)$(if $(CANDIDATE), -DIV_PROFILE_CANDIDATE=1)$(if $(SIZESPIKE), -DIV_PROFILE_SIZESPIKE=$(SIZESPIKE))
+TRIAL_DEFS =$(if $(filter 1,$(COLD_DIFFUSE)), -DIV_COLD_DIFFUSE=1 -mfp16-format=ieee)$(if $(SIZE_GROUPS), -DIV_SIZE_GROUPS=$(SIZE_GROUPS))$(if $(CTL_O3), -DIV_CTL_O3)$(if $(filter 1,$(LEAN)), -DIV_LEAN_LOOPS)$(if $(CANDIDATE), -DIV_PROFILE_CANDIDATE=1)$(if $(SIZESPIKE), -DIV_PROFILE_SIZESPIKE=$(SIZESPIKE))
 # AUDIO_DIRECT and SDRAM_REFRESH are release only, so their tags and defines live with release's (not TRIAL_*:
 # all-variants names the profile .bin from the release-mode make, and m0test / profile keep libDaisy's AudioHandle
 # and refresh; the audit lap times both refresh rates itself).

@@ -74,11 +74,13 @@ public:
     IV_SIZE_OPT void reset()
     {
         for (int c = 0; c < 2; ++c) {
+#if !IV_COLD_DIFFUSE // (the tape's, breath's and grain's: compiled out in the cold build)
             pre_[c] = de_[c] = dc_[c] = 0.0f;
             envY_[c] = envZ_[c] = gEnv_[c] = gSum_[c] = 0.0f;
             gCompStep_[c] = gExpStep_[c] = 0.0f;
             gComp_[c] = 0.126f / 1e-4f; // the gains of empty envelopes: the first block starts where it did
             gExp_[c] = 1e-4f * (1.0f / 0.126f);
+#endif
             bp_[c].reset();
             dip_[c].reset();
         }
@@ -132,7 +134,9 @@ public:
             memoNext_ = slot ^ 1;
             memoN_[slot] = n;
             memoHold_[slot] = 1.0f - std::exp(-float(n) / (0.5f * sr));
+#if !IV_COLD_DIFFUSE // (the grain's: compiled out in the cold build)
             memoGrain_[slot] = 1.0f - std::exp(-float(n) / (0.005f * sr));
+#endif
             memoBandHz_[slot] = -1.0f;
             if (srMoved) memoN_[slot ^ 1] = 0;
         }

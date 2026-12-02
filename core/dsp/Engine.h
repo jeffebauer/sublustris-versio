@@ -34,6 +34,7 @@
 #include "params/ParamSpec.h"
 #include "params/SpaceVoicing.h"
 #if IV_COLD_DIFFUSE
+#include "dsp/ColdLines.h"
 #include "params/DiffuseVoicing.h"
 #endif
 
@@ -183,11 +184,12 @@ public:
 #if IV_COLD_DIFFUSE
     // The cold build: DIFFUSE now (WEAR's knob, glided; tests).
     float coldDiffuse() const { return coldD_; }
-    // PROTOTYPE (renders/diffuse3, docs/research/diffuse-2026-12-02.md "Version 3"): below DIFFUSE 0.5, echoes that melt
-    // (a feedback echo through a diffuser, SIZE its spacing) instead of Moorer's taps. Off: the test build as it is.
-    // solo (measures only): the wet is the echo loop's alone, the tank muted.
-    void setDiffuseEchoPrototype(bool on, bool solo = false) { echoOn_ = on; echoSolo_ = on && solo; }
 #ifndef IV_FIXED_VOICINGS
+    // Desktop only (measures, renders/diffuse3): solo, the wet is the echo loop's alone, the tank muted. (on: version 3 is the
+    // cold build's only low end now; kept so the earlier tools' IV_DIFFUSE_ECHO=1 still runs.)
+    void setDiffuseEchoPrototype(bool on, bool solo = false) { echoSolo_ = on && solo; }
+    // Tuning hooks (the loop gain and the wet's level at DIFFUSE 0; < 0: DiffuseVoicing.h's).
+    void setEchoLeftPrototype(float fb, float out) { echoFb0_ = fb; echoOut0_ = out; }
     // PROTOTYPE (renders/diffuse4): the echoes' spacing fixed at seconds (over SIZE's); 0: SIZE's. The diffuser keeps its
     // lengths while it fits (down to its 1,170 samples plus the line's least, 24.75 ms at 48 kHz); under that its four
     // lengths scale down together. Returns the scale (1: the same smear per pass). Call after prepare().
@@ -361,6 +363,24 @@ private:
     std::array<float, static_cast<size_t>(ParamId::Count)> smooth_{};
     bool  buttonDown_ IV_ZI, gateHigh_ IV_ZI;
     bool  ready_ IV_ZI;
+#if IV_COLD_DIFFUSE
+    // The cold build's DIFFUSE state (Diffusio; the members below, past the tanks, say what each is). Here, at the top, the
+    // control and echo code reach them at short offsets (flash).
+    float coldD_ IV_ZI;
+    float cloudMix_ IV_ZI, cloudTo_ IV_ZI, cloudStep_ IV_ZI; // the cloud's share: now, at the chunk's end, per sample
+    float erWeight_ IV_ZI, erTo_ IV_ZI, erStep_ IV_ZI;       // the echoes' level: the same
+    bool  cloudRun_ IV_ZI, erRun_ IV_ZI;                     // this chunk
+    bool  hallJoin_ IV_ZI; // HALL above SIZE noon: DIFFUSE's in-loop diffusion in (voicing::diffuse::kHallJoinAt)
+    dsp::HalfLine erLine_;
+    float echoDelay_ IV_ZI, echoSmooth_ IV_ZI, echoTarget_ IV_ZI; // the line's delay (samples): now, glided target, target
+    float echoSpacing_ IV_ZI;                                      // the spacing it follows (s), held inside kEchoHysteresis
+    float echoFb_ IV_ZI, echoFbStep_ IV_ZI;                        // the loop's gain per pass: now, per sample
+    float echoOut_ IV_ZI;                                          // the wet's level (kEchoOutAt0 .. kEchoOutAt5), this chunk
+    float echoLpK_ IV_ZI, echoLp_ IV_ZI, echoHp_ IV_ZI;            // the per-pass damping: low-pass coefficient and states
+    float echoLfo_ IV_ZI;                                          // the read's slow wobble, phase 0..1
+    float echoLift_ IV_ZI;                                         // the wet's lift as the echoes hear it (no jump at a flip)
+    float echoGlideK_ IV_ZI, echoHpK_ IV_ZI, echoLfoInc_ IV_ZI, echoMaxD_ IV_ZI; // prepare()'s constants
+#endif
 
     dsp::Arena large_, fast_;
 #if !defined(IV_NO_HEAP)
@@ -524,38 +544,26 @@ private:
     // chunk ended to this one's: cloudMix_ += cloudStep_, ...). The short chain's rings in fast_ (DTCM); the cloud's rings
     // and the echoes' line share one block in d2_ (D2 SRAM): the echoes run only below 0.5, the cloud only above, and one
     // waits for the other's ramp to reach 0 (a chunk at most); the one that stops is cleared (lazily: DelayLine::clear).
-    float coldD_ IV_ZI;
-    dsp::Diffuser<4> coldExtra_[2], coldCloud_[2];
-    dsp::DelayLine   erLine_;
-    uint32_t         erAgo_[6] IV_ZI;                    // the taps, samples
-    float            erGainL_[6] IV_ZI, erGainR_[6] IV_ZI; // gain x equal-power pan, each tap
-    float cloudMix_ IV_ZI, cloudTo_ IV_ZI, cloudStep_ IV_ZI; // the cloud's share: now, at the chunk's end, per sample
-    float erWeight_ IV_ZI, erTo_ IV_ZI, erStep_ IV_ZI;       // the echoes' level: the same
-    bool  cloudRun_ IV_ZI, erRun_ IV_ZI;                     // this chunk
-    bool  hallJoin_ IV_ZI; // HALL above SIZE noon: DIFFUSE's in-loop diffusion in (voicing::diffuse::kHallJoinAt)
+    dsp::ColdAllpass coldAp_[2][8]; // each side: the short chain (0-3, DTCM), then the cloud chain (4-7, the shared block)
     float erL_[kChunk] IV_ZI, erR_[kChunk] IV_ZI;            // the chunk's echoes, for the wet
     void  coldDiffuseControl(bool snap, int n);
     void  coldCloud(float& pl, float& pr);
-    void  coldEchoes(float& pl, float& pr, float dryL, float dryR, int i);
     bool  coldDiffusePrepare(float sampleRate);
-    // Version 3 (setDiffuseEchoPrototype): one feedback echo loop below 0.5. erLine_ is its line (SIZE sets the spacing,
-    // glided); each pass runs through a four-stage Schroeder diffuser (echoAp_, coefficient rising toward noon: each repeat
-    // blurrier than the last), a gentle low-pass and low cut, and feeds the tank and the wet; two single-allpass
-    // decorrelators (echoSide_) widen the wet as the repeats blur. The allpasses' rings are the short chain's (coldExtra_,
-    // DTCM): that chain runs only above 0.5, the echoes only below.
-    bool        echoOn_ IV_ZI, echoSolo_ IV_ZI;
-    dsp::Allpass echoAp_[4], echoSide_[2];
-    float echoDelay_ IV_ZI, echoSmooth_ IV_ZI, echoTarget_ IV_ZI; // the line's delay (samples): now, glided target, target
-    float echoFb_ IV_ZI, echoFbStep_ IV_ZI;                        // the loop's gain per pass: now, per sample
-    float echoLpK_ IV_ZI, echoLp_ IV_ZI, echoHp_ IV_ZI;            // the per-pass damping: low-pass coefficient and states
-    float echoLfo_ IV_ZI;                                          // the read's slow wobble, phase 0..1
-    float echoLift_ IV_ZI;                                         // the wet's lift as the echoes hear it (no jump at a flip)
-    float echoGlideK_ IV_ZI, echoHpK_ IV_ZI, echoLfoInc_ IV_ZI, echoMaxD_ IV_ZI; // prepare()'s constants
+    // Below 0.5, version 3's feedback echo loop (Diffusio's melting echoes). erLine_ is its line (half floats: SIZE's 25-300 ms
+    // in the 8k floats the cloud's block lends it; glided); each pass runs through a four-stage Schroeder diffuser (echoAp_,
+    // coefficient rising toward noon: each repeat blurrier than the last), a gentle low-pass and low cut, and feeds the tank
+    // and the wet; two single-allpass decorrelators (echoAp_[4], [5]) widen the wet as the repeats blur. The six allpasses' rings
+    // are the short chain's (coldAp_[c][0..3], DTCM): that chain runs only above 0.5, the echoes only below.
+    dsp::ColdAllpass echoAp_[6]; // the loop's four, then the two decorrelators
+    // (The cold build's scalars sit at the top of the Engine, by ready_: near its start they load at short offsets, ~0.4 KB
+    // less code than here, past the tanks, where each needed its address built first.)
 #ifndef IV_FIXED_VOICINGS
-    float echoSpacingS_ IV_ZI; // setEchoSpacingPrototype (renders/diffuse4): 0 = SIZE's
+    bool  echoSolo_ = false;
+    float echoSpacingS_ = 0.0f; // setEchoSpacingPrototype (renders/diffuse4): 0 = SIZE's
+    float echoFb0_ = -1.0f, echoOut0_ = -1.0f; // setEchoLeftPrototype
 #endif
     void  coldEchoLoop(float& pl, float& pr, float dryL, float dryR, int i);
-    void  coldEchoClear();
+    void  coldClear(bool echoes);
 #endif
 
     // Freeze (ADR 0009–0011). Button and gate edges this block, by offset.

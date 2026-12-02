@@ -1,8 +1,8 @@
 #pragma once
-// DIFFUSE v2 for the cold test build (IV_COLD_DIFFUSE; docs/research/diffuse-2026-12-02.md, "Version 2" and "Firmware
-// test build"): the desktop prototype's numbers (Engine.cpp's renders/diffuse2 block, IV_DIFFUSE_V=2), here so the
-// firmware's memory sizes (Engine::fastFloats, d2Floats) can see them. 0.5 is as built; below it Moorer's early echoes,
-// a grainier loop and half MOTION's smear; above it the short chain and the cloud chain mixed in.
+// DIFFUSE for the cold build (Diffusio, ADR 0065; IV_COLD_DIFFUSE; docs/research/diffuse-2026-12-02.md, "Version 2",
+// "Firmware test build", "Version 3" and "v3 cold firmware"): the prototypes' numbers, here so the firmware's memory sizes
+// (Engine::fastFloats, d2Floats) can see them. 0.5 is as built; below it v3's melting echoes, a grainier loop and half
+// MOTION's smear; above it the short chain and the cloud chain mixed in (v2).
 #include <cstddef>
 #include <cstdint>
 
@@ -16,12 +16,6 @@ constexpr float kExtraSeconds[4] = {0.0017f, 0.0026f, 0.0053f, 0.0071f};
 // The cloud chain: Schroeder's series allpasses, 26-8 ms (1249 / 839 / 563 / 379 samples at 48 kHz, primes) at 0.65.
 constexpr float kCloudSeconds[4] = {1249.0f / 48000.0f, 839.0f / 48000.0f, 563.0f / 48000.0f, 379.0f / 48000.0f};
 constexpr float kCloudCoeff = 0.65f;
-// The early echoes: Moorer's seven-tap FIR (CMJ 1979, Table 3), its six reflections at twice his times, his gains, each
-// panned to one side in turn; x kErTank into the tank and x kErOut into the wet.
-constexpr float kErSeconds[6] = {0.0398f, 0.0708f, 0.0778f, 0.0828f, 0.1398f, 0.1592f};
-constexpr float kErGain[6] = {1.02f, 0.818f, 0.635f, 0.719f, 0.267f, 0.242f};
-constexpr float kErPan[6] = {-0.7f, 0.6f, -0.3f, 0.8f, -0.6f, 0.5f}; // -1 left .. 1 right
-constexpr float kErTank = 0.5f, kErOut = 0.5f;
 // HALL above SIZE noon has no in-loop diffusion as built; DIFFUSE brings it in above 0.5. That joins the loop by a SIZE-style
 // crossfade (Fdn: a target crossing 0 waits for the knob to rest), so it joins from kHallJoinAt and leaves under
 // kHallLeaveAt: a knob resting near noon, its reading jittering, never sets crossfades going back and forth.
@@ -31,27 +25,39 @@ constexpr float kHallJoinAt = 0.53f, kHallLeaveAt = 0.51f;
 // eight write heads (one position a sample, all in step) fall on different cache sets.
 constexpr size_t kRingPadFloats = 128;
 
-// Version 3 (PROTOTYPE, renders/diffuse3; docs/research/diffuse-2026-12-02.md "Version 3: echoes that melt"): below 0.5 one
-// feedback echo loop (Gardner 1992's allpass loop, Valhalla Delay's diffusion inside the repeats) instead of Moorer's taps.
+// Version 3 (renders/diffuse3, renders/diffuse4; docs/research/diffuse-2026-12-02.md "Version 3: echoes that melt" and "v3 cold
+// firmware"): below 0.5 one feedback echo loop (Gardner 1992's allpass loop, Valhalla Delay's diffusion inside the repeats).
 // e = 1 - 2 d: 1 at DIFFUSE 0, 0 at noon. The spacing (the line plus the diffuser's lengths) follows SIZE, kEchoShortS at 0
-// to kEchoLongS at 1, exponentially; the line glides there (kEchoGlideS, at most kEchoMaxRate samples a sample: a smooth
-// pitch swoop of under a semitone). Each pass: the line, four allpasses (kEchoApSeconds, longest first, Schroeder's order)
-// at kEchoApAt0 .. kEchoApAt5 (DIFFUSE 0 .. noon), a one-pole low-pass kEchoLpAt0 .. kEchoLpAt5 Hz, a one-pole low cut
-// kEchoHpHz, x the loop gain kEchoFbAt0 .. kEchoFbAt5. Its level into the tank and the wet: 1 - (1 - e)^2 (= erWeight_).
-constexpr float kEchoShortS = 0.060f, kEchoLongS = 0.190f;
-constexpr float kEchoGlideS = 0.10f, kEchoMaxRate = 0.05f;
-constexpr float kEchoSizeLn = 1.1526795f; // ln(kEchoLongS / kEchoShortS) (no std::log in the firmware: flash)
+// to kEchoLongS at 1, exponentially (the owner's picks, 3 Dec 2026: 25 ms "a different flavor than the flam-like slower
+// times", up to about 300 ms, "longer preferred"); the line glides there (kEchoGlideS, at most kEchoMaxRate samples a sample:
+// a smooth pitch swoop of under a semitone) and holds still inside kEchoHysteresis of where it rests (a knob's noise).
+// Each pass: the line, four allpasses (kEchoApSeconds, longest first, Schroeder's order) at kEchoApAt0 .. kEchoApAt5
+// (DIFFUSE 0 .. noon), a one-pole low-pass kEchoLpAt0 .. kEchoLpAt5 Hz, a one-pole low cut kEchoHpHz, x the loop gain
+// kEchoFbAt0 .. kEchoFbAt5. Its level into the tank: 1 - (1 - e)^2 (= erWeight_), x kEchoTank; into the wet, x kEchoOutAt0 ..
+// kEchoOutAt5 as well (the owner, 3 Dec: fully left "a bit louder and longer" before they melt: the loop gain 0.65 -> 0.75
+// and the wet 0.7 -> 0.85 there, both back to as before at noon).
+constexpr float kEchoShortS = 0.025f, kEchoLongS = 0.300f;
+constexpr float kEchoGlideS = 0.10f, kEchoMaxRate = 0.05f, kEchoHysteresis = 1e-3f;
+constexpr float kEchoSizeLn = 2.4849066f; // ln(kEchoLongS / kEchoShortS) (no std::log in the firmware: flash)
 // The in-loop allpasses and the two decorrelators, in samples at 48 kHz (primes), each fitting a ring of the short chain
-// (coldExtra_: left 128 / 128 / 512 / 512, right 128 / 256 / 512 / 512 floats).
-constexpr float kEchoApSeconds[4] = {467.0f / 48000.0f, 353.0f / 48000.0f, 241.0f / 48000.0f, 109.0f / 48000.0f};
-constexpr float kEchoSideSeconds[2] = {307.0f / 48000.0f, 421.0f / 48000.0f};
+// (coldAp_[c][0..3]: left 128 / 128 / 512 / 512, right 128 / 256 / 512 / 512 floats).
+constexpr float kEchoApSeconds[6] = {467.0f / 48000.0f, 353.0f / 48000.0f, 241.0f / 48000.0f, 109.0f / 48000.0f, // the loop's
+                                     307.0f / 48000.0f, 421.0f / 48000.0f}; // the two decorrelators
+// The loop's four together, in samples at 48 kHz, as prepare() sizes them (the firmware's spacing subtracts it as a constant).
+constexpr uint32_t echoApSamples48()
+{
+    uint32_t n = 0;
+    for (int k = 0; k < 4; ++k) n += uint32_t(kEchoApSeconds[k] * 48000.0f);
+    return n;
+}
+static_assert(echoApSamples48() == 1169, "467 + 353 + 240 + 109 samples (241 / 48000 x 48000 rounds under 241 in floats)");
 constexpr float kEchoApAt0 = 0.15f, kEchoApAt5 = 0.70f;
 constexpr float kEchoSideAt0 = 0.15f, kEchoSideAt5 = 0.65f;
-constexpr float kEchoFbAt0 = 0.65f, kEchoFbAt5 = 0.40f;
+constexpr float kEchoFbAt0 = 0.75f, kEchoFbAt5 = 0.40f;
 constexpr float kEchoLpAt0 = 6000.0f, kEchoLpAt5 = 3000.0f, kEchoHpHz = 50.0f;
 constexpr float kEchoLpLn = -0.6931472f; // ln(kEchoLpAt5 / kEchoLpAt0)
 constexpr float kEchoModSamples = 16.0f, kEchoModHz = 0.6f; // the read's wobble (~3 cents): no fixed comb
-constexpr float kEchoTank = 0.5f, kEchoOut = 0.7f;
+constexpr float kEchoTank = 0.5f, kEchoOutAt0 = 0.85f, kEchoOutAt5 = 0.7f;
 
 constexpr size_t pow2(size_t n)
 {
@@ -80,7 +86,13 @@ constexpr size_t cloudFloats(float sampleRate, float rightScale)
         for (float s : kCloudSeconds) n += kRingPadFloats + ringFloats(s, c ? rightScale : 1.0f, sampleRate);
     return n;
 }
-constexpr size_t erLineFloats(float sampleRate) { return pow2(size_t(uint32_t(kErSeconds[5] * sampleRate)) + 4 + 4); }
+// The echoes' line: kEchoLongS and the cubic read's room, in half floats (dsp::HalfLine), two to a float.
+constexpr size_t erLineSamples(float sampleRate) { return size_t(uint32_t(kEchoLongS * sampleRate)) + 4; }
+#ifdef IV_ECHO_LINE_FLOAT // measures only (dsp::HalfLine): the line in floats
+constexpr size_t erLineFloats(float sampleRate) { return pow2(erLineSamples(sampleRate) + 4); }
+#else
+constexpr size_t erLineFloats(float sampleRate) { return pow2(erLineSamples(sampleRate) + 4) / 2; }
+#endif
 constexpr size_t blockFloats(float sampleRate, float rightScale)
 {
     return cloudFloats(sampleRate, rightScale) > erLineFloats(sampleRate) ? cloudFloats(sampleRate, rightScale)

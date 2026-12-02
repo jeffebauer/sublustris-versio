@@ -42,15 +42,9 @@ static_assert(sizeof(dsp::EraMix) == sizeof(float), "sameEra compares EraMix as 
 bool sameEra(const unsigned char* kept, const dsp::EraMix& m) { return std::memcmp(kept, &m, sizeof m) == 0; }
 
 #if IV_COLD_DIFFUSE
-// One allpass of the cold build's input chains (DIFFUSE above 0.5): Allpass::process without the wandering read (these never
-// wander), the same operations in the same order.
-inline float coldAllpass(dsp::Allpass& s, float x)
-{
-    const float d = s.line.read(s.length);
-    const float v = x + s.coeff * d;
-    s.line.write(v);
-    return d - s.coeff * v;
-}
+// One allpass of the cold build's chains, out of line where it's built for size (the echo loop below noon; the cloud's chain
+// keeps its own inlined copies: DIFFUSE fully right is the costliest corner).
+IV_NOINLINE IV_SIZE_OPT float coldAllpass(dsp::ColdAllpass& s, float x) { return s.process(x); }
 #endif
 
 // One-pole smoothing coefficient for a time constant, per control chunk.
@@ -312,10 +306,7 @@ IV_SIZE_OPT void Engine::reset()
     for (auto& d : diffuseCloud_) d.clear();
     erLine_.clear();
 #elif IV_COLD_DIFFUSE
-    for (auto& d : coldExtra_) d.clear();
-    for (auto& d : coldCloud_) d.clear();
-    erLine_.clear();
-    if (echoOn_) coldEchoClear();
+    coldClear(true);
 #endif
     activeSpace_ = normalisedToSwitch(values_[static_cast<size_t>(ParamId::Space)]);
     setEarlyTapsForSpace();
@@ -1245,66 +1236,60 @@ IV_FLASH_OS void Engine::coldDiffuseControl(bool snap, int n)
     else if (d < df::kHallLeaveAt) hallJoin_ = false;
     // The mixes: the cloud's 2d - 1 above 0.5 (Clouds' dry against diffused), the echoes' 1 - 2d below. They share one block of
     // memory, so the one starting waits while the other still sounds (its ramp reaches 0 within this chunk; the next one starts).
+    // The echoes' level 1 - (1 - e)^2, e = 1 - 2d (more of it held as the knob nears noon).
+    const float e = d < 0.5f ? 1.0f - 2.0f * d : 0.0f, b = 1.0f - e; // b: 0 at DIFFUSE 0, 1 at noon
     float cloud = d > 0.5f ? 2.0f * d - 1.0f : 0.0f;
-    float er = d < 0.5f ? 1.0f - 2.0f * d : 0.0f;
-    if (echoOn_) { // version 3: the loop's level 1 - (1 - e)^2, e = 1 - 2d (more of it held as the knob nears noon)
-        const float u = 1.0f - er;
-        er = 1.0f - u * u;
-    }
+    float er = 1.0f - b * b;
     if (snap) {
-        cloudMix_ = cloudTo_ = cloud;
-        erWeight_ = erTo_ = er;
-        cloudStep_ = erStep_ = 0.0f;
+        cloudMix_ = cloud;
+        erWeight_ = er;
     } else {
         cloudMix_ = cloudTo_; // where the last chunk's ramp ended, exactly
         erWeight_ = erTo_;
         if (erWeight_ > 0.0f) cloud = 0.0f;
         if (cloudMix_ > 0.0f) er = 0.0f;
-        cloudTo_ = cloud;
-        erTo_ = er;
-        const float inv = 1.0f / float(n > 0 ? n : 1);
-        cloudStep_ = (cloudTo_ - cloudMix_) * inv;
-        erStep_ = (erTo_ - erWeight_) * inv;
     }
-    // The one that has stopped is cleared (the other may write over its memory from now on).
+    cloudTo_ = cloud;
+    erTo_ = er;
+    const float inv = 1.0f / float(n > 0 ? n : 1);
+    cloudStep_ = (cloudTo_ - cloudMix_) * inv; // (snapped: 0)
+    erStep_ = (erTo_ - erWeight_) * inv;
+    // The one that stops forgets its memory (the other may write over it from now on); the echoes' allpasses are the short
+    // chain's rings and their line the cloud's block, so either clears every view.
     const bool cloudRun = cloudMix_ > 0.0f || cloudTo_ > 0.0f, erRun = erWeight_ > 0.0f || erTo_ > 0.0f;
-    if (cloudRun_ && !cloudRun)
-        for (int c = 0; c < 2; ++c) {
-            coldExtra_[c].clear();
-            coldCloud_[c].clear();
-        }
-    if (erRun_ && !erRun) erLine_.clear();
-    if (echoOn_ && ((erRun_ && !erRun) || (cloudRun_ && !cloudRun))) coldEchoClear(); // the shared rings, both views
+    if ((erRun_ && !erRun) || (cloudRun_ && !cloudRun)) coldClear(true);
     cloudRun_ = cloudRun;
     erRun_ = erRun;
-    if (echoOn_) { // version 3's loop, once a chunk: spacing from SIZE, blur, gain and damping from DIFFUSE
-        const float e = d < 0.5f ? 1.0f - 2.0f * d : 0.0f, b = 1.0f - e; // b: 0 at DIFFUSE 0, 1 at noon
-        const float sr = sampleRate_;
-        float apSum = 0.0f;
-        for (const auto& a : echoAp_) apSum += float(a.length);
+    // The echo loop, once a chunk: its spacing from SIZE (held inside kEchoHysteresis of where it rests, so a knob's noise
+    // never wobbles the repeats' pitch), blur, gain, damping and wet level from DIFFUSE.
+    const float sr = sampleRate_;
 #ifndef IV_FIXED_VOICINGS
-        const float spacing = echoSpacingS_ > 0.0f ? echoSpacingS_ // renders/diffuse4: fixed, over SIZE's
-                                                   : df::kEchoShortS * std::exp(df::kEchoSizeLn * smoothed(ParamId::Size));
+    float apSum = 0.0f; // the diffuser's length (samples; setEchoSpacingPrototype may scale it)
+    for (int k = 0; k < 4; ++k) apSum += float(echoAp_[k].length);
+    const float spacing = echoSpacingS_ > 0.0f ? echoSpacingS_ // renders/diffuse4: fixed, over SIZE's
+                                               : df::kEchoShortS * std::exp(df::kEchoSizeLn * smoothed(ParamId::Size));
+    const float fb0 = echoFb0_ >= 0.0f ? echoFb0_ : df::kEchoFbAt0, out0 = echoOut0_ >= 0.0f ? echoOut0_ : df::kEchoOutAt0;
 #else
-        const float spacing = df::kEchoShortS * std::exp(df::kEchoSizeLn * smoothed(ParamId::Size));
+    constexpr float apSum = float(df::echoApSamples48()); // the diffuser's length at the module's 48 kHz (1,169 samples)
+    const float spacing = df::kEchoShortS * std::exp(df::kEchoSizeLn * smoothed(ParamId::Size));
+    constexpr float fb0 = df::kEchoFbAt0, out0 = df::kEchoOutAt0;
 #endif
-        // the line's least: the cubic read's 2 samples under the wobble's reach (SIZE's spacings never come near it)
-        echoTarget_ = std::fmin(echoMaxD_, std::fmax(2.0f + df::kEchoModSamples, spacing * sr - apSum));
-        const float g = df::kEchoApAt0 + b * (df::kEchoApAt5 - df::kEchoApAt0);
-        for (auto& a : echoAp_) a.coeff = g;
-        const float gs = df::kEchoSideAt0 + b * (df::kEchoSideAt5 - df::kEchoSideAt0);
-        for (auto& a : echoSide_) a.coeff = gs;
-        const float fc = df::kEchoLpAt0 * std::exp(df::kEchoLpLn * b);
-        echoLpK_ = 1.0f - std::exp(-6.2831853f * fc / sr);
-        const float fb = df::kEchoFbAt0 + b * (df::kEchoFbAt5 - df::kEchoFbAt0);
-        if (snap) {
-            echoDelay_ = echoSmooth_ = echoTarget_;
-            echoFb_ = fb;
-            echoFbStep_ = 0.0f;
-        } else {
-            echoFbStep_ = (fb - echoFb_) / float(n > 0 ? n : 1);
-        }
+    if (snap || std::fabs(spacing - echoSpacing_) > df::kEchoHysteresis * echoSpacing_) echoSpacing_ = spacing;
+    // the line's least: the cubic read's 2 samples under the wobble's reach (SIZE's 25 ms leaves 30: the diffuser fits whole)
+    echoTarget_ = std::fmin(echoMaxD_, std::fmax(2.0f + df::kEchoModSamples, echoSpacing_ * sr - apSum));
+    const float g = df::kEchoApAt0 + b * (df::kEchoApAt5 - df::kEchoApAt0);
+    const float gs = df::kEchoSideAt0 + b * (df::kEchoSideAt5 - df::kEchoSideAt0);
+#pragma GCC unroll 1
+    for (int k = 0; k < 6; ++k) echoAp_[k].coeff = k < 4 ? g : gs;
+    const float fc = df::kEchoLpAt0 * std::exp(df::kEchoLpLn * b);
+    echoLpK_ = 1.0f - std::exp(-6.2831853f * fc / sr);
+    const float fb = fb0 + b * (df::kEchoFbAt5 - fb0);
+    echoOut_ = out0 + b * (df::kEchoOutAt5 - out0);
+    if (snap) {
+        echoDelay_ = echoSmooth_ = echoTarget_;
+        echoFb_ = fb;
     }
+    echoFbStep_ = (fb - echoFb_) * inv;
 }
 
 #ifndef IV_FIXED_VOICINGS
@@ -1313,38 +1298,40 @@ float Engine::setEchoSpacingPrototype(float seconds)
     namespace df = voicing::diffuse;
     echoSpacingS_ = seconds > 0.0f ? seconds : 0.0f;
     float full = 0.0f;
-    for (float s : df::kEchoApSeconds) full += float(uint32_t(s * sampleRate_));
+    for (int k = 0; k < 4; ++k) full += float(uint32_t(df::kEchoApSeconds[k] * sampleRate_));
     const float room = echoSpacingS_ * sampleRate_ - (2.0f + df::kEchoModSamples); // what the diffuser may take
     const float scale = echoSpacingS_ > 0.0f && room < full ? (room > 4.0f ? room / full : 4.0f / full) : 1.0f;
     for (int k = 0; k < 4; ++k) {
         const uint32_t want = uint32_t(float(uint32_t(df::kEchoApSeconds[k] * sampleRate_)) * scale);
-        echoAp_[k].length = want < 1 ? 1 : (want > echoAp_[k].line.mask - 1 ? echoAp_[k].line.mask - 1 : want);
+        echoAp_[k].length = want < 1 ? 1 : (want > echoAp_[k].mask - 1 ? echoAp_[k].mask - 1 : want);
     }
     return scale;
 }
 #endif
 
-// Version 3: forget what the loop holds, and the short chain's view of the same rings (it reads them as its own).
-IV_FLASH_OS void Engine::coldEchoClear()
+// Forget what the cold chains hold (lazily: DelayLine::clear), both sides' short and cloud chains, and with echoes the echo
+// loop's line, its allpasses (the short chain's rings, through views of their own) and its filters.
+IV_FLASH_OS void Engine::coldClear(bool echoes)
 {
+    for (auto& side : coldAp_)
+        for (auto& a : side) a.clear();
+    if (!echoes) return;
     erLine_.clear();
-    for (auto& a : echoAp_) a.line.clear();
-    for (auto& a : echoSide_) a.line.clear();
-    for (auto& c : coldExtra_) c.clear();
+    for (auto& a : echoAp_) a.clear();
     echoLp_ = echoHp_ = 0.0f;
 }
 
 // Version 3, per sample: the loop's return (the line, read with a slow wobble), through the diffuser and the damping, fed back
 // with the predelayed input's mid (shut with the tank's input: a freeze, a flip); the return into the tank and, through the
 // decorrelators, kept in erL_ / erR_ for the wet (not shut: what is in the loop rings out).
-IV_NOINLINE void Engine::coldEchoLoop(float& pl, float& pr, float dryL, float dryR, int i)
+IV_NOINLINE IV_SIZE_OPT void Engine::coldEchoLoop(float& pl, float& pr, float dryL, float dryR, int i)
 {
     namespace df = voicing::diffuse;
     erWeight_ += erStep_;
     echoFb_ += echoFbStep_;
     echoSmooth_ += echoGlideK_ * (echoTarget_ - echoSmooth_);
     const float dv = echoSmooth_ - echoDelay_; // at most kEchoMaxRate samples a sample: under a semitone of swoop
-    echoDelay_ += dv > df::kEchoMaxRate ? df::kEchoMaxRate : (dv < -df::kEchoMaxRate ? -df::kEchoMaxRate : dv);
+    echoDelay_ += std::fmin(df::kEchoMaxRate, std::fmax(-df::kEchoMaxRate, dv));
     echoLfo_ += echoLfoInc_;
     if (echoLfo_ >= 1.0f) echoLfo_ -= 1.0f;
     const float p = echoLfo_ < 0.5f ? echoLfo_ : echoLfo_ - 0.5f;
@@ -1356,10 +1343,13 @@ IV_NOINLINE void Engine::coldEchoLoop(float& pl, float& pr, float dryL, float dr
     echoHp_ += echoHpK_ * (echoLp_ - echoHp_);
     const float o = echoLp_ - echoHp_;
     erLine_.write(tankIn_ * 0.5f * (dryL + dryR) + echoFb_ * o);
-    erL_[i] = erWeight_ * coldAllpass(echoSide_[0], o);
-    erR_[i] = erWeight_ * coldAllpass(echoSide_[1], o);
-    pl += df::kEchoTank * erL_[i];
-    pr += df::kEchoTank * erR_[i];
+    float w[2];
+#pragma GCC unroll 1
+    for (int c = 0; c < 2; ++c) w[c] = erWeight_ * coldAllpass(echoAp_[4 + c], o);
+    erL_[i] = w[0];
+    erR_[i] = w[1];
+    pl += df::kEchoTank * w[0];
+    pr += df::kEchoTank * w[1];
 }
 
 // Per sample, out of line (ITCM is full: one compact copy, its loops not unrolled), the two sides side by side.
@@ -1369,35 +1359,12 @@ IV_NOINLINE void Engine::coldCloud(float& pl, float& pr)
     cloudMix_ += cloudStep_;
     float l = pl, r = pr;
 #pragma GCC unroll 1
-    for (int k = 0; k < 4; ++k) {
-        l = coldAllpass(coldExtra_[0].stage[k], l);
-        r = coldAllpass(coldExtra_[1].stage[k], r);
-    }
-#pragma GCC unroll 1
-    for (int k = 0; k < 4; ++k) {
-        l = coldAllpass(coldCloud_[0].stage[k], l);
-        r = coldAllpass(coldCloud_[1].stage[k], r);
+    for (int k = 0; k < 8; ++k) {
+        l = coldAp_[0][k].process(l);
+        r = coldAp_[1][k].process(r);
     }
     pl += cloudMix_ * (l - pl);
     pr += cloudMix_ * (r - pr);
-}
-
-// Moorer's echoes of the predelayed input (dryL / dryR), into the tank (pl / pr) and, kept in erL_ / erR_, the wet.
-IV_NOINLINE void Engine::coldEchoes(float& pl, float& pr, float dryL, float dryR, int i)
-{
-    erWeight_ += erStep_;
-    erLine_.write(0.5f * (dryL + dryR));
-    float el = 0.0f, er = 0.0f;
-#pragma GCC unroll 1
-    for (int k = 0; k < 6; ++k) {
-        const float v = voicing::diffuse::kErGain[k] * erLine_.ago(erAgo_[k]);
-        el += v * erGainL_[k];
-        er += v * erGainR_[k];
-    }
-    erL_[i] = erWeight_ * el;
-    erR_[i] = erWeight_ * er;
-    pl += voicing::diffuse::kErTank * erL_[i];
-    pr += voicing::diffuse::kErTank * erR_[i];
 }
 
 // prepare()'s part (once; in flash, out of ITCM): the short chain in fast_ (DTCM); the cloud's rings, each after a pad, or the
@@ -1406,47 +1373,55 @@ IV_FLASH_OS bool Engine::coldDiffusePrepare(float sampleRate)
 {
     namespace df = voicing::diffuse;
     bool ok = true;
-    for (int c = 0; c < 2; ++c)
-        for (int k = 0; k < 4; ++k) {
-            const float r = c ? voicing::kDiffuserRightScale : 1.0f;
-            ok &= coldExtra_[c].stage[k].init(fast_, uint32_t(df::kExtraSeconds[k] * r * sampleRate), df::kExtraCoeff);
-        }
+#ifdef IV_FIXED_VOICINGS
+    (void)sampleRate; // the module runs at 48 kHz: the block's length a constant (its 256 B of code out of ITCM)
+    constexpr size_t blockN = df::blockFloats(48000.0f, voicing::kDiffuserRightScale);
+#else
     const size_t blockN = df::blockFloats(sampleRate, voicing::kDiffuserRightScale);
+#endif
     float* const block = d2_.take(blockN);
     dsp::Arena a;
     a.reset(block, block ? blockN : 0);
-    ok &= erLine_.init(a, size_t(df::kErSeconds[5] * sampleRate) + 4);
+    ok &= erLine_.init(a, df::erLineSamples(sampleRate));
     a.reset(block, block ? blockN : 0);
-    for (int c = 0; c < 2; ++c)
-        for (int k = 0; k < 4; ++k) {
-            const float r = c ? voicing::kDiffuserRightScale : 1.0f;
-            a.take(df::kRingPadFloats);
-            ok &= coldCloud_[c].stage[k].init(a, uint32_t(df::kCloudSeconds[k] * r * sampleRate), df::kCloudCoeff);
+    // Each side: the short chain in fast_ (DTCM), then the cloud's rings in the block, each after a pad (the same order and
+    // lengths as the test build's two chains: the same memory, to the float).
+#pragma GCC unroll 1
+    for (int c = 0; c < 2; ++c) {
+        const float r = c ? voicing::kDiffuserRightScale : 1.0f;
+#pragma GCC unroll 1
+        for (int k = 0; k < 8; ++k) {
+            const bool cloud = k >= 4;
+            if (cloud) a.take(df::kRingPadFloats);
+            dsp::Arena& at = cloud ? a : fast_;
+            ok &= coldAp_[c][k].init(at, uint32_t((cloud ? df::kCloudSeconds[k - 4] : df::kExtraSeconds[k]) * r * sampleRate),
+                                     cloud ? df::kCloudCoeff : df::kExtraCoeff);
         }
-    for (int k = 0; k < 6; ++k) {
-        erAgo_[k] = uint32_t(df::kErSeconds[k] * sampleRate);
-        const float p = 0.5f * (df::kErPan[k] + 1.0f); // equal power
-        erGainL_[k] = std::sqrt(1.0f - p);
-        erGainR_[k] = std::sqrt(p);
     }
     cloudRun_ = erRun_ = false;
-    // Version 3: the echo loop's allpasses read and write the short chain's rings (a copy of each line: the same memory).
+    // The echo loop's allpasses read and write the short chain's rings (a copy of each line: the same memory), each a ring
+    // long enough for it (left 128 / 128 / 512 / 512 floats, right 128 / 256 / 512 / 512).
     {
-        const dsp::DelayLine* ring[8] = {&coldExtra_[0].stage[2].line, &coldExtra_[1].stage[2].line, &coldExtra_[1].stage[1].line,
-                                         &coldExtra_[0].stage[0].line, &coldExtra_[0].stage[3].line, &coldExtra_[1].stage[3].line,
-                                         &coldExtra_[0].stage[1].line, &coldExtra_[1].stage[0].line};
+        static constexpr uint8_t kRing[6] = {2, 8 + 2, 8 + 1, 0, 3, 8 + 3}; // side x 8 + stage
+#pragma GCC unroll 1
         for (int k = 0; k < 6; ++k) {
-            dsp::Allpass& a = k < 4 ? echoAp_[k] : echoSide_[k - 4];
-            a.line = *ring[k];
-            const uint32_t want = uint32_t((k < 4 ? df::kEchoApSeconds[k] : df::kEchoSideSeconds[k - 4]) * sampleRate);
-            a.length = want < 1 ? 1 : (want > a.line.mask - 1 ? a.line.mask - 1 : want);
-            ok &= a.line.buf != nullptr;
+            dsp::ColdAllpass& a = echoAp_[k];
+            a = coldAp_[kRing[k] >> 3][kRing[k] & 7]; // (checked above)
+            a.length = uint32_t(df::kEchoApSeconds[k] * sampleRate); // each under its ring's length less 4, at any rate
         }
         echoMaxD_ = float(erLine_.mask) - 4.0f - df::kEchoModSamples - 2.0f;
+#if defined(IV_FIXED_VOICINGS) && defined(__GNUC__) && !defined(__clang__)
+        // the module's 48 kHz: folded when built (GCC's constant maths), no expf calls here
+        constexpr float glide = 1.0f - __builtin_expf(-1.0f / (df::kEchoGlideS * 48000.0f));
+        constexpr float hp = 1.0f - __builtin_expf(-6.2831853f * df::kEchoHpHz / 48000.0f);
+        echoGlideK_ = glide;
+        echoHpK_ = hp;
+#else
         echoGlideK_ = 1.0f - std::exp(-1.0f / (df::kEchoGlideS * sampleRate));
         echoHpK_ = 1.0f - std::exp(-6.2831853f * df::kEchoHpHz / sampleRate);
+#endif
         echoLfoInc_ = df::kEchoModHz / sampleRate;
-        echoLfo_ = echoLp_ = echoHp_ = 0.0f;
+        echoLfo_ = 0.0f; // (the filters: reset()'s coldClear)
         echoLift_ = 1.0f; // the wet's lift as prepared (wetLiftNow_'s start)
     }
     return ok;
@@ -1749,10 +1724,7 @@ IV_LEAN_PROCESS void Engine::process(const float* inL, const float* inR, float* 
             // DIFFUSE (the cold build; the prototype's v2, the same operations in the same order): above 0.5 the short chain then
             // the cloud chain mixed in; below it Moorer's echoes of the predelayed input, into the tank and (below) the wet.
             if (cloudRun_) coldCloud(pl, pr);
-            if (erRun_) {
-                if (echoOn_) coldEchoLoop(pl, pr, dryL, dryR, i); // version 3 (renders/diffuse3)
-                else coldEchoes(pl, pr, dryL, dryR, i);
-            }
+            if (erRun_) coldEchoLoop(pl, pr, dryL, dryR, i); // version 3, the melting echoes
 #endif
 #if IV_DIFFUSE_PROTO
             if (diffuse_ >= 0.0f && diffuseV_ < 2) { // renders/diffuse: the second chain (coefficient 0 up to DIFFUSE 0.5: a plain ~17 ms delay)
@@ -1923,7 +1895,7 @@ IV_LEAN_PROCESS void Engine::process(const float* inL, const float* inR, float* 
         // tanks have their own gains for it, and the old echoes were shut there): echoLift_ follows it over ~40 ms instead.
         float echoK = 1.0f;
 #if !defined(IV_MODE_PROFILE)
-        if (echoOn_ && erRun_) {
+        if (erRun_) {
             echoLift_ += 0.0005f * float(n) * (wetLiftNow_ - echoLift_);
             echoK = echoLift_ / wetLiftNow_;
         } else {
@@ -1957,9 +1929,11 @@ IV_LEAN_PROCESS void Engine::process(const float* inL, const float* inR, float* 
                 wr += kErOut * chunkGain_[i] * erR_[i];
             }
 #elif IV_COLD_DIFFUSE
+#ifndef IV_FIXED_VOICINGS
             if (echoSolo_) wl = wr = 0.0f; // version 3's measures: the echo loop alone
-            if (erRun_) { // the early echoes heard, shut with the tank's input (a freeze, a flip)
-                const float k = echoOn_ ? voicing::diffuse::kEchoOut * echoK : voicing::diffuse::kErOut * chunkGain_[i]; // v3: rings out
+#endif
+            if (erRun_) { // the echoes heard (not shut by a freeze or a flip: what is in the loop rings out)
+                const float k = echoOut_ * echoK;
                 wl += k * erL_[i];
                 wr += k * erR_[i];
             }
@@ -2193,9 +2167,7 @@ IV_MORPH_COLD void Engine::morphFlip(int to, int n)
     for (auto& d : diffuseCloud_) d.clear();
     erLine_.clear();
 #elif IV_COLD_DIFFUSE
-    for (auto& d : coldExtra_) d.clear();
-    for (auto& d : coldCloud_) d.clear();
-    if (!echoOn_) erLine_.clear(); // version 3: what is in the echo loop rings on through the change (its input was shut)
+    coldClear(false); // (the echo loop rings on through the change: its input was shut)
 #endif
 }
 

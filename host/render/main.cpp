@@ -190,7 +190,14 @@ bool buildEngine(iv::Engine& engine, float sampleRate, int block, const std::str
         }
         engine.reset();
         std::fprintf(stderr, "iv_render: IV_DIFFUSE_ECHO %d: %s\n", std::atoi(de),
-                     std::atoi(de) == 2 ? "version 3, the echo loop alone (measures)" : std::atoi(de) != 0 ? "version 3, echoes that melt below DIFFUSE 0.5" : "the test build's Moorer echoes");
+                     std::atoi(de) == 2 ? "version 3, the echo loop alone (measures)" : "version 3, echoes that melt below DIFFUSE 0.5 (always on now)");
+    }
+    if (const char* el = std::getenv("IV_ECHO_LEFT")) { // tuning: "fb,out", the loop gain and the wet's level at DIFFUSE 0
+        float fb = -1.0f, out = -1.0f;
+        std::sscanf(el, "%f,%f", &fb, &out);
+        engine.setEchoLeftPrototype(fb, out);
+        engine.reset();
+        std::fprintf(stderr, "iv_render: IV_ECHO_LEFT: loop gain %.3f, wet %.3f at DIFFUSE 0\n", fb, out);
     }
 #else
     if (const char* df = std::getenv("IV_DIFFUSE")) { // renders/diffuse: DIFFUSE 0..1 (0.5 as built), off when unset
