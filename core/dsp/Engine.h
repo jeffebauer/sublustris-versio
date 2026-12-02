@@ -543,6 +543,7 @@ private:
     float echoFb_ IV_ZI, echoFbStep_ IV_ZI;                        // the loop's gain per pass: now, per sample
     float echoLpK_ IV_ZI, echoLp_ IV_ZI, echoHp_ IV_ZI;            // the per-pass damping: low-pass coefficient and states
     float echoLfo_ IV_ZI;                                          // the read's slow wobble, phase 0..1
+    float echoLift_ IV_ZI;                                         // the wet's lift as the echoes hear it (no jump at a flip)
     float echoGlideK_ IV_ZI, echoHpK_ IV_ZI, echoLfoInc_ IV_ZI, echoMaxD_ IV_ZI; // prepare()'s constants
     void  coldEchoLoop(float& pl, float& pr, float dryL, float dryR, int i);
     void  coldEchoClear();

@@ -1894,6 +1894,19 @@ IV_LEAN_PROCESS void Engine::process(const float* inL, const float* inR, float* 
         transport_.control(n, transportAmt_, transportOn_); // MOTION's tape transport (returns at once when out)
         const bool transportLive = !transport_.idle();
         float wetSum = 0.0f; // the tanks' health (below)
+#if IV_COLD_DIFFUSE
+        // Version 3: the echoes ride the wet's lift (below) but not its jump at a SPACE change's handover (morphFlip's snap; the
+        // tanks have their own gains for it, and the old echoes were shut there): echoLift_ follows it over ~40 ms instead.
+        float echoK = 1.0f;
+#if !defined(IV_MODE_PROFILE)
+        if (echoOn_ && erRun_) {
+            echoLift_ += 0.0005f * float(n) * (wetLiftNow_ - echoLift_);
+            echoK = echoLift_ / wetLiftNow_;
+        } else {
+            echoLift_ = wetLiftNow_;
+        }
+#endif
+#endif
         for (int i = 0; i < n; ++i) {
             // DECAY's level make-up (v1.0.28) on the forward wet and the twin, a ~40 ms glide.
             decayGainNow_ += 0.0005f * (decayGain_ - decayGainNow_);
@@ -1922,7 +1935,7 @@ IV_LEAN_PROCESS void Engine::process(const float* inL, const float* inR, float* 
 #elif IV_COLD_DIFFUSE
             if (echoSolo_) wl = wr = 0.0f; // version 3's measures: the echo loop alone
             if (erRun_) { // the early echoes heard, shut with the tank's input (a freeze, a flip)
-                const float k = echoOn_ ? voicing::diffuse::kEchoOut : voicing::diffuse::kErOut * chunkGain_[i]; // v3: rings out
+                const float k = echoOn_ ? voicing::diffuse::kEchoOut * echoK : voicing::diffuse::kErOut * chunkGain_[i]; // v3: rings out
                 wl += k * erL_[i];
                 wr += k * erR_[i];
             }
