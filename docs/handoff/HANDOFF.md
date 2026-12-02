@@ -25,8 +25,8 @@ Start with `/session-start`.
 
 **Git:**
 - **main:** at the handoff commit, docs only since `97a01b4`: TASKS, research notes, the lap log and this handoff.
-- **Pushed:** origin/main is at `f8df4b5`.
-- **Not pushed:** the 12 commits after it, including this handoff (`git log origin/main..main`). None touches `site/`, so a push is a backup, not a redeploy.
+- **Pushed:** origin/main is at `0c57edd` (the wrap commit, 3 Dec, the owner's OK); only this line's fix-up after it is local.
+- **Not pushed:** this one-line fix-up only (`git log origin/main..main`).
 
 ## Start here
 
