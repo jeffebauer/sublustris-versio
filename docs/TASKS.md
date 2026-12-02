@@ -1,6 +1,6 @@
 # Owner tasks
 
-**Last updated:** 1 Dec 2026: v1.0.86 is released (Latest) and the site shows it; your next steps are a Modwiggler post (`dist/v1.0.86-modwiggler-post.txt`), and playing v1.0.86 in Ableton (installed; the clean-up is done).
+**Last updated:** 2 Dec 2026: v1.0.86 is released and installed in Ableton; your next steps are the two Modwiggler posts in `dist/` (the update and the DIFFUSE reply), then the DIFFUSE page (`renders/diffuse`, being built).
 **Plugin installed:** `917cc37` (v1.0.86, the released build), 1 Dec 2026; AU check passed. Rescan in Ableton (Option-click Rescan).
 
 ## To do
@@ -22,6 +22,7 @@
 
 ### Decide
 - [ ] **Post the v1.0.86 update on Modwiggler** (drafted in BBCode: `dist/v1.0.86-modwiggler-post.txt`; thanks lfad by name).
+- [ ] **Reply on Modwiggler about DIFFUSE** (drafted in BBCode: `dist/v1.0.86-modwiggler-diffuse-reply.txt`; it says a DIFFUSE prototype is being tried, no promises).
 - [ ] **Three leftover branches** (no worktrees; say if they can go): `claude/rack-levels` (the 29 Oct HALL/CANYON level match, overtaken), `proto/lap-v1082` (v1.0.82's lap build), `proto/radio-return-ship` (shipped in v1.0.82). `claude/input-stop` stays for `input_stop2`.
 
 ### When convenient
@@ -41,6 +42,7 @@
 
 ## Waiting on Claude
 
+- **A DIFFUSE prototype** (a Modwiggler player's request, 2 Dec 2026: "replace WEAR with DIFFUSE", "ice cold reverbs"; your ask to hear it): a possible separate "cold" firmware with DIFFUSE on WEAR's knob, from clear separate reflections to an instant wash, WEAR and the Neve base off. Being prototyped on `proto/diffuse` (desktop only); page `renders/diffuse` to come, with today beside DIFFUSE 0-1 in each SPACE.
 - **[Issue 2](https://github.com/jeffebauer/sublustris-versio/issues/2)** (the SIZE blast, chriisu): they confirmed on 12 Nov it's gone on the v1.0.80 beta, and v1.0.86 is now the full release. **Ready to close with a thank-you** (your OK on the reply). Still rising on the desktop, unchanged by the fix: a steady low note into a short CANYON (about 12 dB) and a big PLATE shrink on a steady 70 Hz (up to 13.7 dB).
 - **Endless PLATE drains under constant SIZE moves** (found 29 Nov, v1.0.82 the same): a minute of steady SIZE moves drains the tail about 48 dB. Harmless, but a fix belongs in PLATE's SIZE crossfade, as its own task.
 - **The output LEDs' scale** (your note, 29 Nov: endless CANYON's output LEDs sit in yellow while the inputs are green): yellow starts at −12 dBFS and amber at −6, so the LEDs could move up 6 dB without touching the sound. A question for you, once the release is out.
