@@ -1,6 +1,6 @@
 # 0065 — Diffusio: a second, cold flavour of the firmware
 
-**Status:** Accepted, 3 Dec 2026 (the owner's answers). Its sound (which low end) is still open. No SPEC change yet: the flavour ships only once it has a release.
+**Status:** Accepted, 3 Dec 2026 (the owner's answers). Low end picked 3 Dec (below). No SPEC change yet: the flavour ships only once it has a release.
 
 **Context:**
 - **The request:** a Modwiggler player (2 Dec 2026) asked to "replace WEAR with DIFFUSE": "I prefer ice cold reverbs… a nice DIFFUSE on a reverb is hard to come by".
@@ -17,7 +17,7 @@
 - **The plugin gets a flavour switch inside:** one plugin, WEAR or DIFFUSE.
   - Parameter keys stay unchanged (memory "plugin identity"), so saved sets still open.
   - The switch is an added parameter.
-- **The low end is chosen after `renders/diffuse4`:** either the test build's stone-room echoes (v2) or the melting echoes (v3), at the gaps the owner picks.
+- **The low end is the melting echoes (v3)**, picked on `renders/diffuse4` (3 Dec): SIZE fully left gives repeats 25 ms apart ("a different flavor than the flam-like slower times"), rising to about 190 ms fully right (`kEchoShortS` = 0.025, `kEchoSizeLn` = 2.03). v2's stone-room taps drop out.
 
 **Consequences:**
 - **Every Core change is checked in both flavours:**
@@ -29,4 +29,4 @@
   - `make_release.sh` builds and names the Diffusio `.bin`, and gets a Diffusio read-me;
   - the site gets a second download and a demo or two;
   - the plugin gets its switch.
-- **Not decided here:** the low end, the name's styling, and whether Diffusio keeps MOTION's radio and tape sides (the test build does).
+- **Not decided here:** the name's styling, and whether Diffusio keeps MOTION's radio and tape sides (the test build does).
