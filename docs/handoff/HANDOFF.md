@@ -1,17 +1,14 @@
 # Handoff
 
-**Written:** 1 Dec 2026, end of session 22 (28 Nov-1 Dec 2026).
+**Written:** 3 Dec 2026, end of session 23 (1-3 Dec 2026).
 
-- **v1.0.86 is released as Latest** (30 Nov, the owner's OK), from main `917cc37`: https://github.com/jeffebauer/sublustris-versio/releases/tag/v1.0.86. `v1.0.86-beta.1` came first. PR 1 (`beta/player-feedback`) is merged into main.
-- **What v1.0.86 carries since v1.0.68:**
-  - v1.0.83: the rumble and headroom fixes (ADR 0061).
-  - v1.0.84: HALL up front and bass C2 (ADR 0062).
-  - v1.0.85: the freeze let-go eases in.
-  - v1.0.86: HALL drift D (ADR 0064). The floor runs at a quarter pace, with an onset ease; it was the owner's pick on all 9 cards of `renders/hall_motion2`.
-- **Lapped clean on the module:** 47 lines, worst 98.2 %, 0 late blocks (`docs/research/m3-v1086-lap47.log`). The owner listened at the rack: "flashed and sounding good".
-- **The site shows v1.0.86** (`site/src/data/release.json`, updated by hand), with the demos re-rendered on it. The drone is now 09, and the guitar is 10 with WEAR up and back (the owner's pick on `renders/demos_v1086`).
-- **A Modwiggler post is drafted** in BBCode: `dist/v1.0.86-modwiggler-post.txt`. The owner posts it.
-- **TASKS is tidied for the release**, with a new memory: "full release steps".
+- **DIFFUSE, a Modwiggler player's request** ("replace WEAR with DIFFUSE… ice cold reverbs"), went from an idea to a test firmware on the owner's module. Everything is on unpushed `proto/` branches; nothing changed in the shipped sound.
+  - Five listening pages: `renders/diffuse`, `diffuse_demos`, `diffuse2`, `diffuse3`, `diffuse4`.
+  - The cold test build: `dist/diffuse-test-bec5c54/`. It lapped clean, and the owner flashed it and is playing it.
+  - The owner is "really enjoying" v3's melting echoes (`renders/diffuse3`). They asked for closer gaps, which is `renders/diffuse4`, waiting for their picks.
+- **The Modwiggler reply is posted** (DIFFUSE, plus custom panels and a call for interest). The v1.0.86 update post went out earlier.
+- **Custom panel research** (the owner's, from Dia) is saved in `docs/research/custom-panels-2026-12-02.md`.
+- **Session start:** a clean-up (~8 GB, the old worktrees removed), and v1.0.86 installed in Ableton.
 
 Start with `/session-start`.
 
@@ -19,77 +16,97 @@ Start with `/session-start`.
 
 | Milestone | State |
 |---|---|
-| Spec | v1.0.86 on `main` (ADRs through 0064). No beta branch differs from main; no open PRs |
+| Spec | v1.0.86 on `main` (ADRs through 0064). No `beta/` branches, no open PRs |
 | M0 | Passed (25 Oct) |
 | M1/M4-M8 | Built and listened |
 | M2 | Plugin installed `917cc37` (v1.0.86), 1 Dec; AU check passed |
-| M3 | v1.0.86 lapped clean (47 lines, worst 98.2 %, 0 late); the module runs the v1.0.86 lap build `dist/lap47-v1.0.86-1ebefdc/` (unsure whether the owner reflashed the release build since; same sound) |
-| M9 | v1.0.86 Latest (30 Nov); newest pre-release `v1.0.86-beta.1` |
+| M3 | The module runs the cold DIFFUSE test build `bec5c54` (not a release). Its lap was clean: 54 lines, worst 98.2 %, 0 late (`docs/research/m3-diffuse-test-bec5c54-lap.log`). v1.0.86 lapped clean before (47 lines, 98.2 %) |
+| M9 | v1.0.86 is Latest (30 Nov) |
 
 **Git:**
-- **Pushed:** main is at `97a01b4`, and origin/main has it.
-- **Not pushed:** this wrap's commit (TASKS and the handoff) is committed on main but not pushed.
-- **`beta/player-feedback`:** merged; on GitHub only (the local branch was removed 1 Dec).
+- **main:** at the handoff commit, docs only since `97a01b4`: TASKS, research notes, the lap log and this handoff.
+- **Pushed:** origin/main is at `f8df4b5`.
+- **Not pushed:** the 12 commits after it, including this handoff (`git log origin/main..main`). None touches `site/`, so a push is a backup, not a redeploy.
 
 ## Start here
 
-**Close [issue 2](https://github.com/jeffebauer/sublustris-versio/issues/2) with a thank-you to chriisu.** The full release has shipped, but the reply needs the owner's OK on its text.
+**Wait for the owner's notes on `renders/diffuse4`.** It tests closer echo gaps: 25 / 35 / 45 / 60 ms at DIFFUSE 0, plus 25 and 45 ms at 0.15, with the same melt.
+- Their answers set SIZE's echo range. The agent's suggestion: 25 ms fully left to 190 ms fully right (`kEchoShortS` = 0.025, `kEchoSizeLn` = 2.03), which is two constants.
+- Then, if they want it on the module, a v3 cold firmware. **It's ~1.4 KB over the flash budget as built**: 114,500 B with v2's taps and v3 both compiled in, against 112,640.
+  - A port drops v2's Moorer taps (part of the cost).
+  - It still needs ~1.4 KB found elsewhere first: memory "flash-libm-costs"; libDaisy built for size is an unpulled lever.
+  - ITCM has 456 B left.
+  - Lap it like `bec5c54`.
 
 Then, in order:
-1. **Clean-up done** (1 Dec, the owner's OK): pages, lap builds, build folders, scratch, and all 22 old worktrees and their branches (backup `dist/branches-backup-2026-12-01.bundle`). 26 GB free. Three leftover branches wait on the owner (TASKS).
-   - Archive the session's nested sessions, if any are still listed.
-2. **v1.0.86 is installed in Ableton** (1 Dec, `917cc37`, AU check passed): nothing to do.
-3. **Later items in "Waiting on Claude"** (`docs/TASKS.md`):
-   - Endless PLATE drains under SIZE moves.
-   - The output LEDs' scale question.
-   - The "juddery" CANYON note.
-   - Plateau's two untried suggestions.
-   - The housekeeping list.
+1. The open questions from `renders/diffuse3`: louder or longer repeats fully left? Bounce left and right (double the echo memory)?
+2. The owner's feel notes on the test build at the rack. HALL with SIZE past noon has a fade-in as DIFFUSE passes noon.
+3. Watch the Modwiggler thread for panel interest and replies (screenshots; reddit is blocked in the pane).
+4. Issue 2's thank-you reply (the owner's OK on the text).
+5. The later items in TASKS' "Waiting on Claude".
 
 ## Waiting on Jesse
 
-- Posting the Modwiggler update (`dist/v1.0.86-modwiggler-post.txt`). An open question: add a thank-you for danishchairs and dubsackdude?
-- Whether to push this wrap's commit. It's docs only, so the site doesn't rebuild.
-- Issue 2's reply.
-- The rest is in `docs/TASKS.md` ("To do").
+- Picks and notes on `renders/diffuse4`. The earlier DIFFUSE pages are references; none of them needs picks now.
+- How the test build feels at the rack.
+- Pushing main's docs commits.
+- Whether to delete the earlier DIFFUSE pages (2.3 GB across `diffuse`, `diffuse_demos` and `diffuse2`; disk is at 14 GB free).
+- Issue 2's reply; the three leftover branches (TASKS).
 
 ## In flight
 
-**Nothing running.** Every subagent this session finished, and each was reviewed and re-gated.
+**Nothing running.** All three agents finished. I reviewed each and re-ran SAME and the release `cmp` myself.
 
-No worktrees. Local branches besides main: `claude/input-stop` (kept for `input_stop2`), and `claude/rack-levels`, `proto/lap-v1082`, `proto/radio-return-ship` (overtaken; their removal waits on the owner).
+Branches and worktrees kept on purpose (prototypes, never pushed):
 
-The untracked `hardcopy.0` in the main checkout is a GNU screen hardcopy of a lap log, from 30 Nov 08:24. It's local only and not committed.
+| Branch | Worktree | Tip | What it holds |
+|---|---|---|---|
+| `proto/diffuse` | `.claude/worktrees/diffuse` | `56ab2cf` | v1/v2, desktop hooks `IV_DIFFUSE`, `IV_DIFFUSE_V=2`, `IV_COLD`; `build-base/` is the reference renderer |
+| `proto/diffuse-fw` | `.claude/worktrees/diffuse-fw` | `ceac711` | The cold firmware (`COLD_DIFFUSE=1` / `IV_COLD_DIFFUSE`); `build-cold/` renders exactly what the module runs |
+| `proto/diffuse-echo` | `.claude/worktrees/diffuse-echo` | `3ce5522` | v3 melting echoes (`IV_DIFFUSE_ECHO=1`, `IV_ECHO_MS`), the newest; a v3 firmware continues here |
 
-The page server runs on port 8766 and serves main's `renders/`. The Mac's address is now http://192.168.1.30:8766/ (the IP changed on 30 Nov).
+Each branch is built on the one before it. Research for all of it: `docs/research/diffuse-2026-12-02.md`, on the branches only, not on main.
+
+Older leftovers: `claude/input-stop` (kept for `input_stop2`), `claude/rack-levels` and `proto/lap-v1082` (waiting on the owner's OK to remove).
+
+The untracked `hardcopy.0` is a GNU screen hardcopy from 30 Nov, local only. The page server is on port 8766 serving main's `renders/` (http://192.168.1.30:8766/).
 
 ## Will bite
 
-- **Flash:** the release is 112,596 B, so only **44 B** are left. The profile build is 127,280 B (97 %).
-  - Any Core change needs bytes freed first (memory "flash-libm-costs").
-  - The lever not yet pulled is libDaisy built for size.
-- **The HALL↔CANYON flip statistic doubled in v1.0.86's tests,** with no clicks. Demo 02's wet came out 1-2 dB louder; the site is level-matched.
-- **`tools/make_release.sh --publish` doesn't edit the site.** Update `site/src/data/release.json` by hand (memory "full release steps").
-- **`LIBDAISY_DIR` goes on the make command line in worktrees,** and firmware sizes need a deleted `firmware/build`.
+- **Flash:**
+  - The release has **44 B** left.
+  - The cold test build is 112,428 B (212 B left).
+  - v3 is 1.4 KB over (see Start here).
+  - D2 SRAM in the cold build is 98.7 % full; the echo line and the cloud share one block.
+- **CPU:** the cold build's worst lap line is 98.2 %: PLATE→CANYON flips at DIFFUSE fully right, the same as v1.0.86's worst.
+- **Checking cold SAME:** compare the cold renderers with `IV_DIFFUSE_ECHO` **unset**. With it set, the DIFFUSE-0 cases differ by design: 46 of 60 differ.
+- **Disk:** 14 GB free. Each DIFFUSE page is 0.4-0.7 GB.
+- **Site demo sources** for pages are built in two runs (`01 03 06 07 08 10 09`, then `02 05`; `docs/minisite/tools/demos/build_sources.py`). They were in this session's scratchpad, which is gone next session: rebuild them before reusing.
+- **`screen -L` flushes late:** an old timestamp right after a lap starts isn't a fault (memory "watching-a-lap").
 
 ## Gates
 
-**main, at `97a01b4`:**
-- **ctest:** "100% tests passed out of 32" (`build/ctest.log`, 30 Nov 18:36). It ran after the merges. The only commit since, `97a01b4`, changes no code (release.json and TASKS).
-- **Firmware:** a clean `make -C firmware all-variants`, run on 1 Dec.
+- **main:** no code has changed since `97a01b4`; only docs since.
+  - ctest: "100% tests passed out of 32" (`build/ctest.log`, 30 Nov).
+  - Firmware (1 Dec, unchanged since):
 
-  | Variant | Bytes | Share | Limit |
-  |---|---|---|---|
-  | release | 112,596 B | 44 B left | 112,640 B budget |
-  | m0test | 83,556 B | 63 % | 131,072 B |
-  | profile | 127,280 B | 97 % | 131,072 B |
+    | Variant | Bytes | Left |
+    |---|---|---|
+    | release | 112,596 B | 44 B under the 112,640 budget |
+    | m0test | 83,556 B | |
+    | profile | 127,280 B | of 131,072 |
 
-  The release is byte-identical to the published v1.0.86 firmware.
-- **Plugin installed:** `917cc37` (v1.0.86, 1 Dec, AU check passed); main is v1.0.86 too (docs-only commits since).
+    Each prototype worktree's release `.bin` was re-built and `cmp`-identical to `dist/release/v1.0.86-917cc37/`, most recently in `diffuse-echo` at `af040bf` (3 Dec).
+- **Prototype branches** (my re-runs):
+  - SAME 60/60 normal against `build-base` at `56ab2cf`, `bec5c54`, `af040bf` and `3ce5522`.
+  - Cold with the hook unset against `build-cold`: SAME 60/60 at `af040bf` and `3ce5522`.
+  - ctest 100 % of 31 (plugin off) in each.
+- **Plugin installed:** `917cc37` (v1.0.86), which matches main's sound.
 
 ## Where to look
 
-- `docs/TASKS.md`: "To do" and "Waiting on Claude"
-- `docs/adr/0064-hall-slow-drift.md`
-- `SPEC.md`'s changelog, v1.0.83-v1.0.86
-- `docs/research/m3-v1086-lap47.log`
+- `docs/TASKS.md`: "Last updated", the DIFFUSE item in "Waiting on Claude".
+- `.claude/worktrees/diffuse-echo/docs/research/diffuse-2026-12-02.md`: v1, v2, the firmware build, v3 and the closer gaps.
+- `renders/diffuse4/README.txt` and `_verify.txt`.
+- `dist/diffuse-test-bec5c54/README.txt`.
+- `docs/research/m3-diffuse-test-bec5c54-lap.log`.

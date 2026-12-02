@@ -1,6 +1,6 @@
 # Owner tasks
 
-**Last updated:** 2 Dec 2026: v1.0.86 is released and installed in Ableton; your next step is the closer-echoes page (`renders/diffuse4`: listen, pick, paste notes; you enjoyed `renders/diffuse3`), with the DIFFUSE test build on your module, alongside the v2 page (`renders/diffuse2`), then the two Modwiggler posts in `dist/`.
+**Last updated:** 3 Dec 2026: your next step is the closer-echoes page (`renders/diffuse4`: listen, pick, paste notes), with the DIFFUSE test build on your module.
 **Plugin installed:** `917cc37` (v1.0.86, the released build), 1 Dec 2026; AU check passed. Rescan in Ableton (Option-click Rescan).
 
 ## To do
