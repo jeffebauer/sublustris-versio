@@ -764,7 +764,7 @@ IV_SIZE_OPT void Engine::applySpace(bool snap, int n, bool snapInput) // once pe
         const float hallDiff = hallInLoop_ * std::fmax(0.0f, 1.0f - hallSize_ / voicing::kHallInLoopUntilSize);
 #ifndef IV_FIXED_VOICINGS
         if (diffuse_ >= 0.0f) { // renders/diffuse: DIFFUSE over the in-loop amount (a frozen CANYON still goes to at least full)
-            const float dm = diffuseLoopAmount(diff, diffuse_), dh = diffuseLoopAmount(hallDiff, diffuse_);
+            const float dm = diffuseLoopAmount(diff, diffuse_, diffuseFdnTop()), dh = diffuseLoopAmount(hallDiff, diffuse_, diffuseFdnTop());
             fdn_.setInLoopDiffusion(massive ? std::fmax(dm, dm + freezeMix_ * (1.0f - dm)) : dh);
         } else
 #endif
@@ -849,9 +849,9 @@ IV_SIZE_OPT void Engine::applySpace(bool snap, int n, bool snapInput) // once pe
         // HALL's lows keep their own in-loop diffusion at every SIZE, and sit louder to hold their level (v1.0.76, ADR 0052).
 #ifndef IV_FIXED_VOICINGS
         if (diffuse_ >= 0.0f) { // renders/diffuse: the still lows' in-loop amount follows DIFFUSE too
-            const float dm = diffuseLoopAmount(diff, diffuse_);
+            const float dm = diffuseLoopAmount(diff, diffuse_, diffuseFdnTop());
             lowFdn_.setInLoopDiffusion(massive ? std::fmax(dm, dm + freezeMix_ * (1.0f - dm))
-                                               : diffuseLoopAmount(voicing::kHallLowsInLoopDiffusion, diffuse_));
+                                               : diffuseLoopAmount(voicing::kHallLowsInLoopDiffusion, diffuse_, diffuseFdnTop()));
         } else
 #endif
         lowFdn_.setInLoopDiffusion(massive ? diff + freezeMix_ * (1.0f - diff) : voicing::kHallLowsInLoopDiffusion);
@@ -1062,11 +1062,10 @@ IV_SIZE_OPT bool Engine::eraChanged(int which, const dsp::EraMix& m)
 #ifndef IV_FIXED_VOICINGS
 // PROTOTYPE (renders/diffuse; docs/research/diffuse-2026-12-02.md): DIFFUSE 0..1, 0.5 as built. Below 0.5 each amount
 // falls towards none (the input diffusers to 0: clear reflections; the loop's to a quarter, so the tanks don't turn to bare
-// combs); above it each rises to its top (every allpass coefficient 0.8 at most, well inside stability), and a second chain
+// combs); above it each rises to its top (input allpasses 0.8, the loop 0.7 by default: well inside stability), and a second chain
 // of four input allpasses comes in (0 -> 0.7).
 namespace {
 constexpr float kDiffuseInputTop = 0.8f;                         // the input diffusers' coefficient at DIFFUSE 1
-constexpr float kDiffuseLoopTop = 0.8f / voicing::kInLoopCoeff;  // the FDNs' in-loop amount at DIFFUSE 1 (coefficient 0.8)
 constexpr float kDiffuseExtraTop = 0.7f;                         // the second chain's coefficient at DIFFUSE 1
 constexpr float kDiffuseExtraSeconds[4] = {0.0017f, 0.0026f, 0.0053f, 0.0071f};
 } // namespace
@@ -1078,16 +1077,17 @@ float Engine::diffuseInputCoeff(float asBuilt, float d)
 
 float Engine::diffuseLoopAmount(float asBuilt, float d, float top)
 {
-    if (top <= 0.0f) top = kDiffuseLoopTop;
+    if (top < asBuilt) top = asBuilt; // the top never lowers what's built
     return d <= 0.5f ? asBuilt * (0.25f + 1.5f * d) : asBuilt + (top - asBuilt) * (2.0f * d - 1.0f);
 }
 
-void Engine::setDiffusePrototype(float amount)
+void Engine::setDiffusePrototype(float amount, float loopTop)
 {
+    diffuseLoopTop_ = loopTop;
     diffuse_ = amount < 0.0f ? -1.0f : (amount > 1.0f ? 1.0f : amount);
     if (diffuse_ < 0.0f) return;
     const float d = diffuse_;
-    plate_.setDecayDiffusion(diffuseLoopAmount(0.70f, d, 0.80f), diffuseLoopAmount(0.50f, d, 0.70f));
+    plate_.setDecayDiffusion(diffuseLoopAmount(0.70f, d, loopTop), diffuseLoopAmount(0.50f, d, loopTop - 0.1f));
     diffuseExtraCoeff_ = d <= 0.5f ? 0.0f : kDiffuseExtraTop * (2.0f * d - 1.0f);
 #if !defined(IV_NO_HEAP)
     size_t n = 0;

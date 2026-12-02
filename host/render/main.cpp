@@ -178,8 +178,10 @@ bool buildEngine(iv::Engine& engine, float sampleRate, int block, const std::str
     if (const char* hd = std::getenv("IV_HALL_DIFFUSION")) engine.setHallInLoopDiffusion(float(std::atof(hd)));
     if (const char* di = std::getenv("IV_DIFF_INDEPENDENT")) engine.setDiffuserIndependent(std::atoi(di) != 0);
     if (const char* df = std::getenv("IV_DIFFUSE")) { // renders/diffuse: DIFFUSE 0..1 (0.5 as built), off when unset
-        engine.setDiffusePrototype(float(std::atof(df)));
-        std::fprintf(stderr, "iv_render: IV_DIFFUSE %.3f\n", std::atof(df));
+        const char* lt = std::getenv("IV_DIFFUSE_LOOP_TOP"); // the in-loop coefficient at DIFFUSE 1 (default: as built)
+        const float top = lt ? float(std::atof(lt)) : iv::Engine::kDiffuseLoopTopDefault;
+        engine.setDiffusePrototype(float(std::atof(df)), top);
+        std::fprintf(stderr, "iv_render: IV_DIFFUSE %.3f (loop top %.2f)\n", std::atof(df), top);
     }
     if (const char* co = std::getenv("IV_COLD")) { // renders/diffuse: WEAR 0 and the Neve bypassed
         engine.setColdPrototype(std::atoi(co) != 0);

@@ -141,13 +141,17 @@ public:
     // input diffusion and the in-loop diffusion of PLATE, HALL and CANYON together; 0.5 is as built, 0 clear early
     // reflections, 1 an instant wash (every coefficient <= 0.8). Below 0 (the default): off, the shipped sound to the bit.
     // Set after prepare(), before the render.
-    void  setDiffusePrototype(float amount);
+    // loopTop: the in-loop allpasses' coefficient at DIFFUSE 1 (PLATE's decay diffusion 1, 2 at loopTop, loopTop - 0.1;
+    // the FDNs' at loopTop); never under what's built, so a low loopTop leaves the loop as built above DIFFUSE 0.5.
+    void  setDiffusePrototype(float amount, float loopTop = kDiffuseLoopTopDefault);
+    static constexpr float kDiffuseLoopTopDefault = 0.7f; // renders/diffuse: 0.8 lengthened tails ~10-20 %
     // PROTOTYPE (renders/diffuse, IV_COLD): the cold firmware's base: WEAR at 0 whatever its knob and the Neve bypassed
     // (no even harmonics in the loop, no x0.7 on the highs' T60, no make-up); the safety soft clip stays.
     void  setColdPrototype(bool on) { cold_ = on; }
-    // DIFFUSE's curves (renders/diffuse): an amount as built (at DIFFUSE 0.5) at DIFFUSE d; top <= 0: the FDNs' (0.8 / kInLoopCoeff).
+    // DIFFUSE's curves (renders/diffuse): an amount as built (at DIFFUSE 0.5) at DIFFUSE d, rising to top (never under it) above 0.5.
     static float diffuseInputCoeff(float asBuilt, float d);
-    static float diffuseLoopAmount(float asBuilt, float d, float top = 0.0f);
+    static float diffuseLoopAmount(float asBuilt, float d, float top);
+    float diffuseFdnTop() const { return diffuseLoopTop_ / voicing::kInLoopCoeff; }
     // PROTOTYPE (renders/radio_return): the wear's level hold as MOTION's radio band leaves (EraTexture::setReturnPrototype).
     void  setRadioReturnPrototype(int mode) { texture_.setReturnPrototype(mode); }
 #endif
@@ -448,7 +452,7 @@ private:
     float hallInLoop_ = voicing::kHallInLoopDiffusion; // setHallInLoopDiffusion overrides it (renders/hall_diffusion)
     // setDiffusePrototype / setColdPrototype (renders/diffuse): diffuse_ < 0 is off. Above 0.5 a second chain of four
     // allpasses follows the input diffusers (its own memory, desktop only), in the path whenever DIFFUSE is set.
-    float diffuse_ = -1.0f;
+    float diffuse_ = -1.0f, diffuseLoopTop_ = kDiffuseLoopTopDefault;
     bool  cold_ = false;
     float diffuseExtraCoeff_ = 0.0f;
     dsp::Arena diffuseArena_;
