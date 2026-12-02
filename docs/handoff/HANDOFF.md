@@ -14,6 +14,9 @@
 
 Start with `/session-start`.
 
+**Update, 3 Dec (session 24, overnight):** the owner picked 25 ms as the fastest gap on `renders/diffuse4`, a top end longer than 190 ms (300 ms), louder and longer repeats fully left, and no ping-pong (ADR 0065). The **Diffusio test firmware is ready: `dist/diffusio-test-bc794e8/`** (`proto/diffusio-fw`, worktree `.claude/worktrees/diffusio-fw`, tip `b3d696a` = `bc794e8` plus its research section). Cold release 112,612 B (28 B left), cold profile 128,084 B; the echo line in half floats. I rebuilt it clean: byte-identical to dist (the profile differs only in its commit label), the normal release identical to v1.0.86. **Start here instead:** the owner flashes it, plays it and laps it; their answers to the three questions in TASKS' DIFFUSE item. The section below is from session 23.
+
+
 ## Where things stand
 
 | Milestone | State |
