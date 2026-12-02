@@ -151,3 +151,78 @@ those named for v3 (the radio band's hold, the cold build's WEAR remnants), not 
 - D or A in BLOOM: should a long swell keep the repeats clear for longer? Strong enough at 60 %, or should it go further
   (past DIFFUSE 0's crispness)?
 - B / C and D are independent (NATURAL vs BLOOM): either, both or neither.
+
+## B in firmware (proto/diffusio-fw2, 3 Dec 2026)
+
+The owner picked B on all five NATURAL cards (ADR 0066); "just B for now", so D stays a desktop hook. The cold build's own
+path now: in NATURAL, while the echoes run, the loop reads the input before the predelay and its tank copy joins the input
+there (Engine.cpp `echoFirst_`). Ideas 2 and 3 aren't compiled into the firmware; the desktop hook keeps `IV_DEPTH_IDEA` 1
+(as built, B), 0 (bc794e8's routing, A) and 3 (B and BLOOM holding the melt, D); `make COLD_DIFFUSE=1 DEPTH_IDEA=3` measures D.
+Test firmware: `dist/diffusio-test-e93fa5a/` (built from e93fa5a).
+
+**One fix the page didn't need: ONSET switches.** Moved at once with the ONSET switch (as the prototype did), the loop's input
+jumped by the predelay's length and its tank copy stepped into SHIMMER's recorder: test_soak_regressions' ONSET checks
+failed at up to x48 the steady sound's sharpest step (MASSIVE BLOOM -> NATURAL) and SHIMMER coming in at x34. The route now
+follows the swell's ONSET (`swellOnset_`), so it moves at the swell's silent point (the existing ONSET dip, 50 ms out and in),
+and the loop's input and tank copy dip with it (`1 - onsetDip_`: exactly 1 otherwise, so the steady sound keeps its bits).
+The echoes and their wet copy ring on through the switch.
+
+**Flash** (cold release, against 112,640 B; `nm` against bc794e8's cold ELF):
+
+| | cold release | budget | ITCM |
+|---|---|---|---|
+| bc794e8 | 112,612 B | 28 left | 62,712 |
+| B as the prototype compiled it (`DEPTH_IDEA=1`) | 112,692 (+80) | 52 over | 62,784 |
+| B's clean path (process +98 to +110, applySpace +16) | 112,724 (+112) | 84 over | 62,832 |
+| ERA sent once: no per-chunk ERA in the cold build | 112,516 (-208) | 124 left | 62,648 |
+| the ONSET dip (coldEchoLoop +20; the route test smaller) | **112,532** | **108 left** | **62,664** |
+| D on top (`DEPTH_IDEA=3`, a measure) | 112,644 (+112) | 4 over | 62,664 |
+
+Where the bytes came from: the cold build's Neve share is 0 every chunk, so each tank's ERA never changed after its first
+send. Its per-chunk plumbing went (applySpace -156: the loopEra and twin's tEra sums, the three `eraChanged` tests, the four
+`setEra` and `setExtraRate(0)` calls; `eraChanged` -68; `memcmp` -32 and its veneer -8); `prepare()` now sends each tank its
+ERA once (+76: only the 40 Hz mean follower's coefficient, which nothing resets after). Same bits: on bc794e8's routing
+(`IV_DEPTH_IDEA=0`) the cold Renderer is SAME 140/140 against bc794e8's. Net against bc794e8: -80 B. No new libm calls (cosf
+expf log10f logf powf sinf sqrtf, as bc794e8). RAM unchanged (.bss 502,500, DTCM 93,664, D2 258,280: `echoFirst_` sits in the
+cold flags' padding). Cold profile 128,196 B (+112: the lap's NATURAL lines). Normal release 112,596 B, cmp-identical to
+v1.0.86; normal profile 127,900 as before.
+
+**Checks** (`tools/pages/diffusio_fw2_checks.py`; the identity runs: same_render's cases, each also at DIFFUSE 0 and 0.25):
+- The cold Renderer against proto/diffusio-depth's `IV_DEPTH_IDEA=1`: SAME 140/140 (none of those cases switches ONSET).
+  BLOOM and SHIMMER (every case at DIFFUSE 0 and 0.25) against bc794e8's: SAME 159/159; D (`IV_DEPTH_IDEA=3`) against the
+  prototype's there: SAME 159/159. Normal build: SAME 60/60 against proto/diffusio-fw, ctest 100 % of 31.
+- Cold ctest: 10 of 31 fail, the same ten as bc794e8's cold build (density, era, fdn, golden, massive, motion, output,
+  plate_freeze, plate_xfade, twin_level: tests that assume the normal build). Inside them, new failing lines: test_massive's
+  "SHIMMER at TIME 0 is the plain reverb" (B by design: NATURAL's echo copy now passes the input diffusers), two more of
+  test_twin_level's v1.0.41 level lines (MASSIVE, HALL), one more of test_density's MASSIVE SIZE 1 crossings (reads nan with
+  the echoes moved), test_era's SPACE 1 "turned down" (+9.9 dB against +9.0). Lines that pass now: test_era's "grit's start"
+  in both spaces (15.6 / 14.6 -> 6.7 / 5.6 dB), plate_freeze's PLATE full SIZE click. test_soak_regressions passes: ONSET
+  bursts x0.89-1.19 (bc794e8 x0.82-1.11), SHIMMER coming in x2.3-2.5 (x2.4-2.6).
+- ONSET switched every 4 s (NATURAL -> BLOOM -> SHIMMER -> NATURAL -> SHIMMER -> BLOOM -> NATURAL) with the echoes ringing,
+  chord / hits / held tones, PLATE / HALL / CANYON, SIZE 0 and noon: every switch within +2.1 dB of bc794e8's (the closest:
+  NATURAL -> SHIMMER on hits in PLATE, 8.1 against 6.0 dB, 11 dB under the wet); the worst frame anywhere 9.4 dB, as today.
+- SPACE flips in NATURAL with the echoes (the same six flips, SIZE 0 / noon / 1): within +1.6 dB of bc794e8's, but CANYON ->
+  HALL at SIZE 1 on the chord: 25.7 dB, 40 dB under the wet, against 21.5 dB, 45 under. It is the morph's own click (the same
+  millisecond, 39 ms into the flip; absent from the echo wet alone), less covered: in B the echoes' tank copy fades with the
+  flip, in A it kept feeding the tank. A scan of CANYON's flips at SIZE 0.75 / 0.9 / 1 x DEPTH 0 / 0.3 / 0.6 / 1 (chord, held
+  tones): bc794e8's frames reach 24.1 dB (the loudest 29-33 dB under the wet), B's 25.8 dB (29 under), setting by setting
+  either way (some 20 dB quieter, some up to ~9 dB louder, those mostly 45-60 dB under the wet).
+- Sweeps in NATURAL at DIFFUSE 0: DEPTH 0 -> 1 -> 0 at SIZE 0 the worst of nine 8.5 dB (today 10.2), at noon 9.3 (10.0); SIZE
+  0 -> 1 -> 0 at DEPTH 0.6 8.8 (8.2); the closest to today's +0.2 dB.
+- Ten-minute endless holds and freezes in NATURAL (DEPTH 0.75, DIFFUSE 0, SIZE 0 and noon, PLATE / HALL / CANYON): all twelve
+  within 0.25 dB, none growing.
+
+**CPU (estimate; the lap decides).** B moves the echo loop earlier in the sample in NATURAL; per sample it adds a branch, two
+multiplies for the loop's input and the dip's subtract and two multiplies inside the loop (every ONSET): a few cycles of
+the 10k a sample, under 0.1 %. bc794e8's lap never ran NATURAL (its lines are S1 / S2), so the profile build's lap has 14 more
+lines at DF0 in NATURAL (68 lines, ~17 min): the four other directions at +50 / +220 ms, the owner's gesture (CANYON <-> PLATE,
+FREEZE, SIZE swept) and the heavy CANYON <-> PLATE flips. NATURAL rests SHIMMER's recorder (~1.1-1.4 % of the module), so its
+lines should land about a point under the SHIMMER lines at the same flips: ~97.5-98 % for the gesture (bc794e8's worst,
+98.9 %, was the SHIMMER gesture PLATE -> CANYON at DF0), which should stay within a tenth or two.
+
+**Open (for the owner):**
+- Switching ONSET while the echoes ring, what you play into them dips for ~0.1 s (with the swell's own dip); the echoes
+  already ringing carry on. Does that feel right, or should new playing reach the echoes straight through the switch?
+- Flipping SPACE out of CANYON at big SIZE, the faint tick that today's builds already have can come through a little
+  clearer in NATURAL with the echoes (they no longer feed the reverb through the flip). Worth a listen at SIZE fully right.
+- D (BLOOM holding the melt) is 4 B over the budget on top of this build: ~20 B more to find before it can join.
