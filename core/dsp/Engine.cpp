@@ -1282,8 +1282,14 @@ IV_FLASH_OS void Engine::coldDiffuseControl(bool snap, int n)
         const float sr = sampleRate_;
         float apSum = 0.0f;
         for (const auto& a : echoAp_) apSum += float(a.length);
+#ifndef IV_FIXED_VOICINGS
+        const float spacing = echoSpacingS_ > 0.0f ? echoSpacingS_ // renders/diffuse4: fixed, over SIZE's
+                                                   : df::kEchoShortS * std::exp(df::kEchoSizeLn * smoothed(ParamId::Size));
+#else
         const float spacing = df::kEchoShortS * std::exp(df::kEchoSizeLn * smoothed(ParamId::Size));
-        echoTarget_ = std::fmin(echoMaxD_, std::fmax(4.0f, spacing * sr - apSum));
+#endif
+        // the line's least: the cubic read's 2 samples under the wobble's reach (SIZE's spacings never come near it)
+        echoTarget_ = std::fmin(echoMaxD_, std::fmax(2.0f + df::kEchoModSamples, spacing * sr - apSum));
         const float g = df::kEchoApAt0 + b * (df::kEchoApAt5 - df::kEchoApAt0);
         for (auto& a : echoAp_) a.coeff = g;
         const float gs = df::kEchoSideAt0 + b * (df::kEchoSideAt5 - df::kEchoSideAt0);
@@ -1300,6 +1306,23 @@ IV_FLASH_OS void Engine::coldDiffuseControl(bool snap, int n)
         }
     }
 }
+
+#ifndef IV_FIXED_VOICINGS
+float Engine::setEchoSpacingPrototype(float seconds)
+{
+    namespace df = voicing::diffuse;
+    echoSpacingS_ = seconds > 0.0f ? seconds : 0.0f;
+    float full = 0.0f;
+    for (float s : df::kEchoApSeconds) full += float(uint32_t(s * sampleRate_));
+    const float room = echoSpacingS_ * sampleRate_ - (2.0f + df::kEchoModSamples); // what the diffuser may take
+    const float scale = echoSpacingS_ > 0.0f && room < full ? (room > 4.0f ? room / full : 4.0f / full) : 1.0f;
+    for (int k = 0; k < 4; ++k) {
+        const uint32_t want = uint32_t(float(uint32_t(df::kEchoApSeconds[k] * sampleRate_)) * scale);
+        echoAp_[k].length = want < 1 ? 1 : (want > echoAp_[k].line.mask - 1 ? echoAp_[k].line.mask - 1 : want);
+    }
+    return scale;
+}
+#endif
 
 // Version 3: forget what the loop holds, and the short chain's view of the same rings (it reads them as its own).
 IV_FLASH_OS void Engine::coldEchoClear()

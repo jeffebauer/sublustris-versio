@@ -183,6 +183,11 @@ bool buildEngine(iv::Engine& engine, float sampleRate, int block, const std::str
         std::fprintf(stderr, "iv_render: IV_DIFFUSE / IV_COLD ignored in the cold build: set the era key instead\n");
     if (const char* de = std::getenv("IV_DIFFUSE_ECHO")) { // renders/diffuse3: below DIFFUSE 0.5, echoes that melt (version 3)
         engine.setDiffuseEchoPrototype(std::atoi(de) != 0, std::atoi(de) == 2); // 2: the loop alone (measures)
+        if (const char* em = std::getenv("IV_ECHO_MS")) { // renders/diffuse4: the echoes' spacing in ms, over SIZE's
+            const float sc = engine.setEchoSpacingPrototype(float(std::atof(em)) * 0.001f);
+            std::fprintf(stderr, "iv_render: IV_ECHO_MS %.1f: the echoes %.1f ms apart (SIZE's spacing overridden), the diffuser's lengths x%.3f\n",
+                         std::atof(em), std::atof(em), sc);
+        }
         engine.reset();
         std::fprintf(stderr, "iv_render: IV_DIFFUSE_ECHO %d: %s\n", std::atoi(de),
                      std::atoi(de) == 2 ? "version 3, the echo loop alone (measures)" : std::atoi(de) != 0 ? "version 3, echoes that melt below DIFFUSE 0.5" : "the test build's Moorer echoes");

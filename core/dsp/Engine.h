@@ -187,6 +187,12 @@ public:
     // (a feedback echo through a diffuser, SIZE its spacing) instead of Moorer's taps. Off: the test build as it is.
     // solo (measures only): the wet is the echo loop's alone, the tank muted.
     void setDiffuseEchoPrototype(bool on, bool solo = false) { echoOn_ = on; echoSolo_ = on && solo; }
+#ifndef IV_FIXED_VOICINGS
+    // PROTOTYPE (renders/diffuse4): the echoes' spacing fixed at seconds (over SIZE's); 0: SIZE's. The diffuser keeps its
+    // lengths while it fits (down to its 1,170 samples plus the line's least, 24.75 ms at 48 kHz); under that its four
+    // lengths scale down together. Returns the scale (1: the same smear per pass). Call after prepare().
+    float setEchoSpacingPrototype(float seconds);
+#endif
 #endif
 #ifndef IV_FIXED_VOICINGS
     // PROTOTYPE (renders/fit_cpu's D, held back: "reduce the early reflections to 1 instead of 3 if
@@ -545,6 +551,9 @@ private:
     float echoLfo_ IV_ZI;                                          // the read's slow wobble, phase 0..1
     float echoLift_ IV_ZI;                                         // the wet's lift as the echoes hear it (no jump at a flip)
     float echoGlideK_ IV_ZI, echoHpK_ IV_ZI, echoLfoInc_ IV_ZI, echoMaxD_ IV_ZI; // prepare()'s constants
+#ifndef IV_FIXED_VOICINGS
+    float echoSpacingS_ IV_ZI; // setEchoSpacingPrototype (renders/diffuse4): 0 = SIZE's
+#endif
     void  coldEchoLoop(float& pl, float& pr, float dryL, float dryR, int i);
     void  coldEchoClear();
 #endif
