@@ -2350,7 +2350,11 @@ void RunMorphLap(float fs)
         {
             const MorphLine& c = k;
 #endif
+#if defined(IV_COLD_DIFFUSE) && IV_COLD_DIFFUSE
             RunMorphLine(c, fs, worst, late, c.noon ? "ATFLIP" : (c.onset ? "SHIMMER" : "NATURAL"));
+#else
+            RunMorphLine(c, fs, worst, late, c.noon ? "ATFLIP" : "SHIMMER");
+#endif
             ++lines;
         }
     }
