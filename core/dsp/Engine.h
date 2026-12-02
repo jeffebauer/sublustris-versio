@@ -183,6 +183,10 @@ public:
 #if IV_COLD_DIFFUSE
     // The cold build: DIFFUSE now (WEAR's knob, glided; tests).
     float coldDiffuse() const { return coldD_; }
+    // PROTOTYPE (renders/diffuse3, docs/research/diffuse-2026-12-02.md "Version 3"): below DIFFUSE 0.5, echoes that melt
+    // (a feedback echo through a diffuser, SIZE its spacing) instead of Moorer's taps. Off: the test build as it is.
+    // solo (measures only): the wet is the echo loop's alone, the tank muted.
+    void setDiffuseEchoPrototype(bool on, bool solo = false) { echoOn_ = on; echoSolo_ = on && solo; }
 #endif
 #ifndef IV_FIXED_VOICINGS
     // PROTOTYPE (renders/fit_cpu's D, held back: "reduce the early reflections to 1 instead of 3 if
@@ -528,6 +532,20 @@ private:
     void  coldCloud(float& pl, float& pr);
     void  coldEchoes(float& pl, float& pr, float dryL, float dryR, int i);
     bool  coldDiffusePrepare(float sampleRate);
+    // Version 3 (setDiffuseEchoPrototype): one feedback echo loop below 0.5. erLine_ is its line (SIZE sets the spacing,
+    // glided); each pass runs through a four-stage Schroeder diffuser (echoAp_, coefficient rising toward noon: each repeat
+    // blurrier than the last), a gentle low-pass and low cut, and feeds the tank and the wet; two single-allpass
+    // decorrelators (echoSide_) widen the wet as the repeats blur. The allpasses' rings are the short chain's (coldExtra_,
+    // DTCM): that chain runs only above 0.5, the echoes only below.
+    bool        echoOn_ IV_ZI, echoSolo_ IV_ZI;
+    dsp::Allpass echoAp_[4], echoSide_[2];
+    float echoDelay_ IV_ZI, echoSmooth_ IV_ZI, echoTarget_ IV_ZI; // the line's delay (samples): now, glided target, target
+    float echoFb_ IV_ZI, echoFbStep_ IV_ZI;                        // the loop's gain per pass: now, per sample
+    float echoLpK_ IV_ZI, echoLp_ IV_ZI, echoHp_ IV_ZI;            // the per-pass damping: low-pass coefficient and states
+    float echoLfo_ IV_ZI;                                          // the read's slow wobble, phase 0..1
+    float echoGlideK_ IV_ZI, echoHpK_ IV_ZI, echoLfoInc_ IV_ZI, echoMaxD_ IV_ZI; // prepare()'s constants
+    void  coldEchoLoop(float& pl, float& pr, float dryL, float dryR, int i);
+    void  coldEchoClear();
 #endif
 
     // Freeze (ADR 0009–0011). Button and gate edges this block, by offset.

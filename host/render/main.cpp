@@ -181,6 +181,12 @@ bool buildEngine(iv::Engine& engine, float sampleRate, int block, const std::str
     std::fprintf(stderr, "iv_render: cold build (IV_COLD_DIFFUSE): the era key is DIFFUSE, WEAR and the Neve are out\n");
     if (std::getenv("IV_DIFFUSE") || std::getenv("IV_COLD"))
         std::fprintf(stderr, "iv_render: IV_DIFFUSE / IV_COLD ignored in the cold build: set the era key instead\n");
+    if (const char* de = std::getenv("IV_DIFFUSE_ECHO")) { // renders/diffuse3: below DIFFUSE 0.5, echoes that melt (version 3)
+        engine.setDiffuseEchoPrototype(std::atoi(de) != 0, std::atoi(de) == 2); // 2: the loop alone (measures)
+        engine.reset();
+        std::fprintf(stderr, "iv_render: IV_DIFFUSE_ECHO %d: %s\n", std::atoi(de),
+                     std::atoi(de) == 2 ? "version 3, the echo loop alone (measures)" : std::atoi(de) != 0 ? "version 3, echoes that melt below DIFFUSE 0.5" : "the test build's Moorer echoes");
+    }
 #else
     if (const char* df = std::getenv("IV_DIFFUSE")) { // renders/diffuse: DIFFUSE 0..1 (0.5 as built), off when unset
         const char* lt = std::getenv("IV_DIFFUSE_LOOP_TOP"); // the in-loop coefficient at DIFFUSE 1 (default: as built)

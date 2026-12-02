@@ -31,6 +31,28 @@ constexpr float kHallJoinAt = 0.53f, kHallLeaveAt = 0.51f;
 // eight write heads (one position a sample, all in step) fall on different cache sets.
 constexpr size_t kRingPadFloats = 128;
 
+// Version 3 (PROTOTYPE, renders/diffuse3; docs/research/diffuse-2026-12-02.md "Version 3: echoes that melt"): below 0.5 one
+// feedback echo loop (Gardner 1992's allpass loop, Valhalla Delay's diffusion inside the repeats) instead of Moorer's taps.
+// e = 1 - 2 d: 1 at DIFFUSE 0, 0 at noon. The spacing (the line plus the diffuser's lengths) follows SIZE, kEchoShortS at 0
+// to kEchoLongS at 1, exponentially; the line glides there (kEchoGlideS, at most kEchoMaxRate samples a sample: a smooth
+// pitch swoop of under a semitone). Each pass: the line, four allpasses (kEchoApSeconds, longest first, Schroeder's order)
+// at kEchoApAt0 .. kEchoApAt5 (DIFFUSE 0 .. noon), a one-pole low-pass kEchoLpAt0 .. kEchoLpAt5 Hz, a one-pole low cut
+// kEchoHpHz, x the loop gain kEchoFbAt0 .. kEchoFbAt5. Its level into the tank and the wet: 1 - (1 - e)^2 (= erWeight_).
+constexpr float kEchoShortS = 0.060f, kEchoLongS = 0.190f;
+constexpr float kEchoGlideS = 0.10f, kEchoMaxRate = 0.05f;
+constexpr float kEchoSizeLn = 1.1526795f; // ln(kEchoLongS / kEchoShortS) (no std::log in the firmware: flash)
+// The in-loop allpasses and the two decorrelators, in samples at 48 kHz (primes), each fitting a ring of the short chain
+// (coldExtra_: left 128 / 128 / 512 / 512, right 128 / 256 / 512 / 512 floats).
+constexpr float kEchoApSeconds[4] = {467.0f / 48000.0f, 353.0f / 48000.0f, 241.0f / 48000.0f, 109.0f / 48000.0f};
+constexpr float kEchoSideSeconds[2] = {307.0f / 48000.0f, 421.0f / 48000.0f};
+constexpr float kEchoApAt0 = 0.15f, kEchoApAt5 = 0.70f;
+constexpr float kEchoSideAt0 = 0.15f, kEchoSideAt5 = 0.65f;
+constexpr float kEchoFbAt0 = 0.65f, kEchoFbAt5 = 0.40f;
+constexpr float kEchoLpAt0 = 6000.0f, kEchoLpAt5 = 3000.0f, kEchoHpHz = 50.0f;
+constexpr float kEchoLpLn = -0.6931472f; // ln(kEchoLpAt5 / kEchoLpAt0)
+constexpr float kEchoModSamples = 16.0f, kEchoModHz = 0.6f; // the read's wobble (~3 cents): no fixed comb
+constexpr float kEchoTank = 0.5f, kEchoOut = 0.7f;
+
 constexpr size_t pow2(size_t n)
 {
     size_t p = 1;
