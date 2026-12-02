@@ -10,6 +10,8 @@
 - **Custom panel research** (the owner's, from Dia) is saved in `docs/research/custom-panels-2026-12-02.md`.
 - **Session start:** a clean-up (~8 GB, the old worktrees removed), and v1.0.86 installed in Ableton.
 
+- **ADR 0065 (3 Dec): the cold flavour is Diffusio.** One codebase behind `COLD_DIFFUSE`, its own release schedule (betas first), a WEAR/DIFFUSE switch inside the plugin; the low end chosen after `renders/diffuse4`.
+
 Start with `/session-start`.
 
 ## Where things stand
@@ -26,7 +28,7 @@ Start with `/session-start`.
 **Git:**
 - **main:** at the handoff commit, docs only since `97a01b4`: TASKS, research notes, the lap log and this handoff.
 - **Pushed:** origin/main is at `0c57edd` (the wrap commit, 3 Dec, the owner's OK); only this line's fix-up after it is local.
-- **Not pushed:** this one-line fix-up only (`git log origin/main..main`).
+- **Not pushed:** the handoff fix-up, ADR 0065 (Diffusio) with its TASKS line, and this note (`git log origin/main..main`); docs only.
 
 ## Start here
 
@@ -55,7 +57,7 @@ Then, in order:
 
 ## In flight
 
-**Nothing running.** All three agents finished. I reviewed each and re-ran SAME and the release `cmp` myself.
+**Nothing doing work.** Three stale wait loops from the old bass-fix checks (they match their own command line in `pgrep`, so they never end) may still show in the app's Background tasks; they only sleep, and the owner can stop them there. All three DIFFUSE agents finished. I reviewed each and re-ran SAME and the release `cmp` myself.
 
 Branches and worktrees kept on purpose (prototypes, never pushed):
 
