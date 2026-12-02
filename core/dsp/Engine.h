@@ -372,14 +372,14 @@ private:
     bool  cloudRun_ IV_ZI, erRun_ IV_ZI;                     // this chunk
     bool  hallJoin_ IV_ZI; // HALL above SIZE noon: DIFFUSE's in-loop diffusion in (voicing::diffuse::kHallJoinAt)
     dsp::HalfLine erLine_;
-    float echoDelay_ IV_ZI, echoSmooth_ IV_ZI, echoTarget_ IV_ZI; // the line's delay (samples): now, glided target, target
+    float echoDelay_ IV_ZI, echoVel_ IV_ZI, echoTarget_ IV_ZI; // the line's delay (samples): now, its glide's speed, target
     float echoSpacing_ IV_ZI;                                      // the spacing it follows (s), held inside kEchoHysteresis
     float echoFb_ IV_ZI, echoFbStep_ IV_ZI;                        // the loop's gain per pass: now, per sample
     float echoOut_ IV_ZI;                                          // the wet's level (kEchoOutAt0 .. kEchoOutAt5), this chunk
     float echoLpK_ IV_ZI, echoLp_ IV_ZI, echoHp_ IV_ZI;            // the per-pass damping: low-pass coefficient and states
     float echoLfo_ IV_ZI;                                          // the read's slow wobble, phase 0..1
     float echoLift_ IV_ZI;                                         // the wet's lift as the echoes hear it (no jump at a flip)
-    float echoGlideK_ IV_ZI, echoHpK_ IV_ZI, echoLfoInc_ IV_ZI, echoMaxD_ IV_ZI; // prepare()'s constants
+    float echoVelK_ IV_ZI, echoFollowK_ IV_ZI, echoHpK_ IV_ZI, echoLfoInc_ IV_ZI, echoMaxD_ IV_ZI; // prepare()'s constants
 #endif
 
     dsp::Arena large_, fast_;

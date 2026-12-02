@@ -1286,7 +1286,8 @@ IV_FLASH_OS void Engine::coldDiffuseControl(bool snap, int n)
     const float fb = fb0 + b * (df::kEchoFbAt5 - fb0);
     echoOut_ = out0 + b * (df::kEchoOutAt5 - out0);
     if (snap) {
-        echoDelay_ = echoSmooth_ = echoTarget_;
+        echoDelay_ = echoTarget_;
+        echoVel_ = 0.0f;
         echoFb_ = fb;
     }
     echoFbStep_ = (fb - echoFb_) * inv;
@@ -1329,9 +1330,11 @@ IV_NOINLINE IV_SIZE_OPT void Engine::coldEchoLoop(float& pl, float& pr, float dr
     namespace df = voicing::diffuse;
     erWeight_ += erStep_;
     echoFb_ += echoFbStep_;
-    echoSmooth_ += echoGlideK_ * (echoTarget_ - echoSmooth_);
-    const float dv = echoSmooth_ - echoDelay_; // at most kEchoMaxRate samples a sample: under a semitone of swoop
-    echoDelay_ += std::fmin(df::kEchoMaxRate, std::fmax(-df::kEchoMaxRate, dv));
+    // a critically damped glide: the wanted speed (the gap left over kEchoFollowS, at most kEchoMaxRate samples a sample:
+    // under a semitone of swoop) smoothed over kEchoVelS, so the speed never jumps when the limit lets go (no click)
+    const float vt = std::fmin(df::kEchoMaxRate, std::fmax(-df::kEchoMaxRate, (echoTarget_ - echoDelay_) * echoFollowK_));
+    echoVel_ += echoVelK_ * (vt - echoVel_);
+    echoDelay_ += echoVel_;
     echoLfo_ += echoLfoInc_;
     if (echoLfo_ >= 1.0f) echoLfo_ -= 1.0f;
     const float p = echoLfo_ < 0.5f ? echoLfo_ : echoLfo_ - 0.5f;
@@ -1412,12 +1415,15 @@ IV_FLASH_OS bool Engine::coldDiffusePrepare(float sampleRate)
         echoMaxD_ = float(erLine_.mask) - 4.0f - df::kEchoModSamples - 2.0f;
 #if defined(IV_FIXED_VOICINGS) && defined(__GNUC__) && !defined(__clang__)
         // the module's 48 kHz: folded when built (GCC's constant maths), no expf calls here
-        constexpr float glide = 1.0f - __builtin_expf(-1.0f / (df::kEchoGlideS * 48000.0f));
+        constexpr float glide = 1.0f - __builtin_expf(-1.0f / (df::kEchoVelS * 48000.0f));
+        constexpr float follow = 1.0f / (df::kEchoFollowS * 48000.0f);
         constexpr float hp = 1.0f - __builtin_expf(-6.2831853f * df::kEchoHpHz / 48000.0f);
-        echoGlideK_ = glide;
+        echoVelK_ = glide;
+        echoFollowK_ = follow;
         echoHpK_ = hp;
 #else
-        echoGlideK_ = 1.0f - std::exp(-1.0f / (df::kEchoGlideS * sampleRate));
+        echoVelK_ = 1.0f - std::exp(-1.0f / (df::kEchoVelS * sampleRate));
+        echoFollowK_ = 1.0f / (df::kEchoFollowS * sampleRate);
         echoHpK_ = 1.0f - std::exp(-6.2831853f * df::kEchoHpHz / sampleRate);
 #endif
         echoLfoInc_ = df::kEchoModHz / sampleRate;
