@@ -71,16 +71,20 @@ RELEASE_LATE_LIGHT ?= 0
 #                 knob is DIFFUSE, WEAR's chain (tape, breath, grain, hiss, crackle) and the Neve compiled out (core/dsp/SizeOpt.h
 #                 IV_COLD_DIFFUSE; -cold: sublustris_versio-cold.bin, sublustris_versio_profile-cold.bin). Not a release.
 #                 -mfp16-format=ieee: its echo line holds half floats (core/dsp/HalfLine.h; VCVTB, no library code).
+#   DEPTH_IDEA=1|2|3 (with COLD_DIFFUSE=1; a measure, not a firmware to flash): one of DEPTH's prototype ideas with the
+#                 melting echoes compiled in (core/dsp/Engine.cpp IV_DEPTH_IDEA_FW; docs/research/diffusio-depth-2026-12-03.md),
+#                 to count its bytes (-d<n>).
 SIZE_GROUPS ?=
 COLD_DIFFUSE ?=
+DEPTH_IDEA ?=
 LEAN ?= 1
 AUDIO_DIRECT ?= 1
 SDRAM_REFRESH ?= 1
 CTL_O3 ?=
 CANDIDATE ?=
 SIZESPIKE ?=
-TRIAL_TAG = $(if $(filter 1,$(COLD_DIFFUSE)),-cold)$(if $(SIZE_GROUPS),-g$(SIZE_GROUPS))$(if $(CTL_O3),-ctlo3)$(if $(filter 1,$(LEAN)),,-nolean)$(if $(filter 0,$(HAL_OS)),-nohalos)
-TRIAL_DEFS =$(if $(filter 1,$(COLD_DIFFUSE)), -DIV_COLD_DIFFUSE=1 -mfp16-format=ieee)$(if $(SIZE_GROUPS), -DIV_SIZE_GROUPS=$(SIZE_GROUPS))$(if $(CTL_O3), -DIV_CTL_O3)$(if $(filter 1,$(LEAN)), -DIV_LEAN_LOOPS)$(if $(CANDIDATE), -DIV_PROFILE_CANDIDATE=1)$(if $(SIZESPIKE), -DIV_PROFILE_SIZESPIKE=$(SIZESPIKE))
+TRIAL_TAG = $(if $(filter 1,$(COLD_DIFFUSE)),-cold$(if $(DEPTH_IDEA),-d$(DEPTH_IDEA)))$(if $(SIZE_GROUPS),-g$(SIZE_GROUPS))$(if $(CTL_O3),-ctlo3)$(if $(filter 1,$(LEAN)),,-nolean)$(if $(filter 0,$(HAL_OS)),-nohalos)
+TRIAL_DEFS =$(if $(filter 1,$(COLD_DIFFUSE)), -DIV_COLD_DIFFUSE=1 -mfp16-format=ieee$(if $(DEPTH_IDEA), -DIV_DEPTH_IDEA_FW=$(DEPTH_IDEA)))$(if $(SIZE_GROUPS), -DIV_SIZE_GROUPS=$(SIZE_GROUPS))$(if $(CTL_O3), -DIV_CTL_O3)$(if $(filter 1,$(LEAN)), -DIV_LEAN_LOOPS)$(if $(CANDIDATE), -DIV_PROFILE_CANDIDATE=1)$(if $(SIZESPIKE), -DIV_PROFILE_SIZESPIKE=$(SIZESPIKE))
 # AUDIO_DIRECT and SDRAM_REFRESH are release only, so their tags and defines live with release's (not TRIAL_*:
 # all-variants names the profile .bin from the release-mode make, and m0test / profile keep libDaisy's AudioHandle
 # and refresh; the audit lap times both refresh rates itself).

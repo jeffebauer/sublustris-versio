@@ -27,6 +27,14 @@ namespace iv {
 #define IV_DIFFUSE_PROTO 0
 #endif
 
+// DEPTH's ideas with the melting echoes (renders/diffusio_depth, setDepthIdeaPrototype): the desktop's hook, or one idea
+// compiled into a cold firmware (IV_DEPTH_IDEA_FW=1..3) to measure its bytes and time. Unset: the code isn't there.
+#if IV_COLD_DIFFUSE && !defined(IV_FIXED_VOICINGS)
+#define IV_DEPTH_IDEA depthIdea_
+#elif IV_COLD_DIFFUSE && defined(IV_DEPTH_IDEA_FW)
+#define IV_DEPTH_IDEA IV_DEPTH_IDEA_FW
+#endif
+
 // The profile build has no wet lift (Engine.h).
 #if !defined(IV_MODE_PROFILE)
 #define IV_IF_LIFT(x) x
@@ -1061,6 +1069,22 @@ IV_SIZE_OPT void Engine::applySpace(bool snap, int n, bool snapInput) // once pe
     shimmerTarget_ = attack == 2 && !frozen ? 1.0f : 0.0f;
     shimmerArmed_ = attack == 2; // the recorder: recording while SHIMMER is selected (frozen too)
 
+#ifdef IV_DEPTH_IDEA
+    // Ideas 1 and 2 (NATURAL, the echoes running): the echoes read the input before the predelay (process), so they start at
+    // once and DEPTH only holds back the reverb.
+    echoFirst_ = (IV_DEPTH_IDEA == 1 || IV_DEPTH_IDEA == 2) && attack == 0 && erRun_;
+    if (IV_DEPTH_IDEA == 2 && echoFirst_) {
+        // Idea 2: the predelay locked to the echo rhythm. The reverb enters on the n-th repeat, n the nearest whole number of
+        // gaps to DEPTH's own predelay (CANYON's SIZE part included), held unless DEPTH moves 0.15 of a gap past the halfway
+        // point (a knob's noise never flips it). The gap is where the echoes are heading (echoSpacing_, SIZE's, held still
+        // inside 0.1 %): a SIZE move lands the predelay there by the usual crossfade once SIZE rests, while the repeats glide.
+        const float gap = echoSpacing_;
+        const float r = predelay / gap;
+        if (snap || std::fabs(r - depthN_) > 0.65f) depthN_ = std::floor(r + 0.5f);
+        const float most = std::floor((voicing::kPredelayMaxSeconds - 0.01f) / gap);
+        predelay = gap * (depthN_ < most ? depthN_ : most);
+    }
+#endif
     const float pd = predelay * sampleRate_;
     if (snap) predelayNow_ = pd;
     predelayTarget_ = pd;
@@ -1277,13 +1301,25 @@ IV_FLASH_OS void Engine::coldDiffuseControl(bool snap, int n)
     if (snap || std::fabs(spacing - echoSpacing_) > df::kEchoHysteresis * echoSpacing_) echoSpacing_ = spacing;
     // the line's least: the cubic read's 2 samples under the wobble's reach (SIZE's 25 ms leaves 30: the diffuser fits whole)
     echoTarget_ = std::fmin(echoMaxD_, std::fmax(2.0f + df::kEchoModSamples, echoSpacing_ * sr - apSum));
-    const float g = df::kEchoApAt0 + b * (df::kEchoApAt5 - df::kEchoApAt0);
-    const float gs = df::kEchoSideAt0 + b * (df::kEchoSideAt5 - df::kEchoSideAt0);
+    float bm = b; // the melt's b: DIFFUSE's, or (idea 3, BLOOM) eased toward DIFFUSE 0's by a long DEPTH
+#ifdef IV_DEPTH_IDEA
+    if (IV_DEPTH_IDEA == 3) {
+        // A long swell keeps the repeats clearer for longer: the blur, damping and loop gain move toward DIFFUSE 0's by
+        // kDepthHold x DEPTH (DEPTH is the swell's length on a log scale, 0.12-4 s), so DIFFUSE still sets the melt and the
+        // echoes' level (erWeight_, echoOut_ keep DIFFUSE's b). Glided over 0.1 s (an ONSET change mustn't step the loop).
+        constexpr float kDepthHold = 0.6f;
+        const float hold = normalisedToSwitch(smoothed(ParamId::Attack)) == 1 ? kDepthHold * smoothed(ParamId::Time) : 0.0f;
+        echoHold_ = snap ? hold : echoHold_ + blockK(0.1f, n) * (hold - echoHold_);
+        bm = b * (1.0f - echoHold_);
+    }
+#endif
+    const float g = df::kEchoApAt0 + bm * (df::kEchoApAt5 - df::kEchoApAt0);
+    const float gs = df::kEchoSideAt0 + bm * (df::kEchoSideAt5 - df::kEchoSideAt0);
 #pragma GCC unroll 1
     for (int k = 0; k < 6; ++k) echoAp_[k].coeff = k < 4 ? g : gs;
-    const float fc = df::kEchoLpAt0 * std::exp(df::kEchoLpLn * b);
+    const float fc = df::kEchoLpAt0 * std::exp(df::kEchoLpLn * bm);
     echoLpK_ = 1.0f - std::exp(-6.2831853f * fc / sr);
-    const float fb = fb0 + b * (df::kEchoFbAt5 - fb0);
+    const float fb = fb0 + bm * (df::kEchoFbAt5 - fb0);
     echoOut_ = out0 + b * (df::kEchoOutAt5 - out0);
     if (snap) {
         echoDelay_ = echoTarget_;
@@ -1704,9 +1740,25 @@ IV_LEAN_PROCESS void Engine::process(const float* inL, const float* inR, float* 
             // The wet's input without its DC (v1.0.58): at endless DECAY the loop's gain at DC is 1, so it built up.
             const float l = inputDc(0, inL[start + i]), r = inputDc(1, inR[start + i]);
             inputPower_ += 0.002f * (0.5f * (l * l + r * r) - inputPower_); // ~10 ms follower
-            predelay_[0].write(l);
-            predelay_[1].write(r);
-            float pl = l, pr = r;
+#ifdef IV_DEPTH_IDEA
+            // Ideas 1 and 2 (NATURAL): the echo loop hears the input itself (faded with a flip, as the predelayed input is),
+            // so the repeats start at once at SIZE's gap; their tank copy joins the input in the predelay, so the reverb (of
+            // the dry and of every repeat) arrives DEPTH later than each: the echoes play alone for DEPTH, then the reverb
+            // catches them. Their wet copy (erL_ / erR_) is heard as ever.
+            const bool echoFirst = (IV_DEPTH_IDEA == 1 || IV_DEPTH_IDEA == 2) && echoFirst_; // (idea 3 alone: none of this)
+            float lw = l, rw = r; // what the predelay holds
+            if (echoFirst) {
+                float el = 0.0f, er = 0.0f;
+                coldEchoLoop(el, er, flipGain_ * l, flipGain_ * r, i);
+                lw = l + el;
+                rw = r + er;
+            }
+#else
+            const float lw = l, rw = r;
+#endif
+            predelay_[0].write(lw);
+            predelay_[1].write(rw);
+            float pl = lw, pr = rw;
             if (predelayNow_ >= 2.0f) {
                 pl = predelay_[0].readCubic(predelayNow_);
                 pr = predelay_[1].readCubic(predelayNow_);
@@ -1715,7 +1767,7 @@ IV_LEAN_PROCESS void Engine::process(const float* inL, const float* inR, float* 
                 pl += t * (predelay_[0].readCubic(2.0f) - pl);
                 pr += t * (predelay_[1].readCubic(2.0f) - pr);
             }
-            if (pdXfLeft_ > 0) predelayCrossfade(l, r, pl, pr);
+            if (pdXfLeft_ > 0) predelayCrossfade(lw, rw, pl, pr);
             pl *= flipGain_; // a SPACE flip fades the input side too (the predelay jumps at its silent point)
             pr *= flipGain_;
 #if IV_DIFFUSE_PROTO
@@ -1730,7 +1782,11 @@ IV_LEAN_PROCESS void Engine::process(const float* inL, const float* inR, float* 
             // DIFFUSE (the cold build; the prototype's v2, the same operations in the same order): above 0.5 the short chain then
             // the cloud chain mixed in; below it Moorer's echoes of the predelayed input, into the tank and (below) the wet.
             if (cloudRun_) coldCloud(pl, pr);
+#ifdef IV_DEPTH_IDEA
+            if (erRun_ && !echoFirst) coldEchoLoop(pl, pr, dryL, dryR, i); // version 3, the melting echoes
+#else
             if (erRun_) coldEchoLoop(pl, pr, dryL, dryR, i); // version 3, the melting echoes
+#endif
 #endif
 #if IV_DIFFUSE_PROTO
             if (diffuse_ >= 0.0f && diffuseV_ < 2) { // renders/diffuse: the second chain (coefficient 0 up to DIFFUSE 0.5: a plain ~17 ms delay)

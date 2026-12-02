@@ -194,6 +194,11 @@ public:
     // lengths while it fits (down to its 1,170 samples plus the line's least, 24.75 ms at 48 kHz); under that its four
     // lengths scale down together. Returns the scale (1: the same smear per pass). Call after prepare().
     float setEchoSpacingPrototype(float seconds);
+    // PROTOTYPE (renders/diffusio_depth; docs/research/diffusio-depth-2026-12-03.md): how DEPTH plays with the echoes.
+    // 0 as built; 1 NATURAL: the echoes read the input before the predelay (they start at once), their tank copy joins the
+    // input in the predelay, so DEPTH only holds back the reverb; 2: 1, and the predelay snaps to a whole number of echo gaps;
+    // 3 BLOOM: a long DEPTH slows the melt (the loop's blur, damping and gain eased toward DIFFUSE 0's). Call after prepare().
+    void setDepthIdeaPrototype(int idea) { depthIdea_ = idea < 0 || idea > 3 ? 0 : idea; }
 #endif
 #endif
 #ifndef IV_FIXED_VOICINGS
@@ -561,6 +566,13 @@ private:
     bool  echoSolo_ = false;
     float echoSpacingS_ = 0.0f; // setEchoSpacingPrototype (renders/diffuse4): 0 = SIZE's
     float echoFb0_ = -1.0f, echoOut0_ = -1.0f; // setEchoLeftPrototype
+    int   depthIdea_ = 0;                      // setDepthIdeaPrototype (0: as built)
+#endif
+#if !defined(IV_FIXED_VOICINGS) || defined(IV_DEPTH_IDEA_FW)
+    // DEPTH's ideas (setDepthIdeaPrototype; IV_DEPTH_IDEA_FW: one compiled into a firmware, to measure its bytes)
+    bool  echoFirst_ = false; // ideas 1, 2 in NATURAL: the echoes before the predelay, this chunk
+    float depthN_ = 0.0f;     // idea 2: the repeat the reverb enters on (held: a knob's noise never flips it)
+    float echoHold_ = 0.0f;   // idea 3: how far the melt is eased toward DIFFUSE 0's (glided)
 #endif
     void  coldEchoLoop(float& pl, float& pr, float dryL, float dryR, int i);
     void  coldClear(bool echoes);

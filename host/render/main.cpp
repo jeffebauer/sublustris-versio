@@ -199,6 +199,15 @@ bool buildEngine(iv::Engine& engine, float sampleRate, int block, const std::str
         engine.reset();
         std::fprintf(stderr, "iv_render: IV_ECHO_LEFT: loop gain %.3f, wet %.3f at DIFFUSE 0\n", fb, out);
     }
+    if (const char* di = std::getenv("IV_DEPTH_IDEA")) { // renders/diffusio_depth: how DEPTH plays with the echoes
+        static const char* const kIdea[4] = {"as built", "NATURAL: echoes first, then the reverb (DEPTH holds back only the reverb)",
+                                             "NATURAL: echoes first, the predelay locked to the echo rhythm",
+                                             "BLOOM: a long DEPTH slows the melt"};
+        const int idea = std::atoi(di);
+        engine.setDepthIdeaPrototype(idea);
+        engine.reset();
+        std::fprintf(stderr, "iv_render: IV_DEPTH_IDEA %d: %s\n", idea, kIdea[idea < 0 || idea > 3 ? 0 : idea]);
+    }
 #else
     if (const char* df = std::getenv("IV_DIFFUSE")) { // renders/diffuse: DIFFUSE 0..1 (0.5 as built), off when unset
         const char* lt = std::getenv("IV_DIFFUSE_LOOP_TOP"); // the in-loop coefficient at DIFFUSE 1 (default: as built)
