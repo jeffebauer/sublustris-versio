@@ -143,15 +143,24 @@ public:
     // Set after prepare(), before the render.
     // loopTop: the in-loop allpasses' coefficient at DIFFUSE 1 (PLATE's decay diffusion 1, 2 at loopTop, loopTop - 0.1;
     // the FDNs' at loopTop); never under what's built, so a low loopTop leaves the loop as built above DIFFUSE 0.5.
-    void  setDiffusePrototype(float amount, float loopTop = kDiffuseLoopTopDefault);
+    // version 2 (renders/diffuse2, IV_DIFFUSE_V=2): both ends pushed harder. Below 0.5: Moorer's seven-tap early echoes
+    // (x2) fade in towards 0, into the tank and the wet; the loop's diffusion falls to loopMin of today's; MOTION's tank
+    // modulation to 50 %. Above 0.5: a cloud chain (the short one at 0.7, then 26-8 ms at 0.65) mixed in (Clouds' diffuser), bypassed up to 0.5.
+    // loopMin < 0: the version's own (v1 0.25, v2 kDiffuseV2LoopMin).
+    void  setDiffusePrototype(float amount, float loopTop = kDiffuseLoopTopDefault, int version = 1, float loopMin = -1.0f);
     static constexpr float kDiffuseLoopTopDefault = 0.7f; // renders/diffuse: 0.8 lengthened tails ~10-20 %
+    void  setDiffuseEarlyGain(float g) { erGain_ = g; } // before setDiffusePrototype (v2's early echoes x g)
+    void  setDiffuseCloudScale(float k) { cloudScale_ = k; } // before setDiffusePrototype (v2's cloud lengths x k)
+    static constexpr float kDiffuseV2LoopMin = 0.1f;     // renders/diffuse2: the loop's diffusion at DIFFUSE 0, x today's
     // PROTOTYPE (renders/diffuse, IV_COLD): the cold firmware's base: WEAR at 0 whatever its knob and the Neve bypassed
     // (no even harmonics in the loop, no x0.7 on the highs' T60, no make-up); the safety soft clip stays.
     void  setColdPrototype(bool on) { cold_ = on; }
     // DIFFUSE's curves (renders/diffuse): an amount as built (at DIFFUSE 0.5) at DIFFUSE d, rising to top (never under it) above 0.5.
     static float diffuseInputCoeff(float asBuilt, float d);
-    static float diffuseLoopAmount(float asBuilt, float d, float top);
+    static float diffuseLoopAmount(float asBuilt, float d, float top, float lo = 0.25f);
     float diffuseFdnTop() const { return diffuseLoopTop_ / voicing::kInLoopCoeff; }
+    // MOTION's tank modulation under DIFFUSE (v2: 50 % at 0 (30 % rang: +3 dB on HALL's tallest tail peak), full from 0.5; exactly 1 otherwise).
+    float diffuseModK() const { return diffuseV_ >= 2 && diffuse_ >= 0.0f && diffuse_ < 0.5f ? 0.5f + diffuse_ : 1.0f; }
     // PROTOTYPE (renders/radio_return): the wear's level hold as MOTION's radio band leaves (EraTexture::setReturnPrototype).
     void  setRadioReturnPrototype(int mode) { texture_.setReturnPrototype(mode); }
 #endif
@@ -457,6 +466,19 @@ private:
     float diffuseExtraCoeff_ = 0.0f;
     dsp::Arena diffuseArena_;
     dsp::Diffuser<4> diffuseExtra_[2];
+    // v2 (renders/diffuse2): diffuseV_ 2 selects it. cloudMix_: the cloud chain's share (Clouds' diffuser: dry against
+    // diffused), 0 up to DIFFUSE 0.5 (the chain bypassed: noon is today's to the bit, cold aside); erWeight_: the early
+    // echoes' level (1 at DIFFUSE 0, 0 from 0.5); erLine_ the input's mid, erL_/erR_ the chunk's echoes for the wet.
+    int   diffuseV_ = 1;
+    float diffuseLoopMin_ = 0.25f, cloudMix_ = 0.0f, erWeight_ = 0.0f;
+    dsp::Diffuser<4> diffuseCloud_[2];
+    float erGain_ = 1.0f, cloudScale_ = 1.0f; // setDiffuseEarlyGain / setDiffuseCloudScale (tuning hooks)
+    dsp::DelayLine erLine_;
+    float erL_[kChunk] = {}, erR_[kChunk] = {};
+    float diffuseInL_ = 0.0f, diffuseInR_ = 0.0f;
+    static constexpr float kErTank = 0.5f; // the early echoes' share into the tank
+    static constexpr float kErOut = 0.5f;  // and into the wet
+    void diffuseEarly(float l, float r, float& el, float& er);
 #if !defined(IV_NO_HEAP)
     std::vector<float> diffuseMem_;
 #endif

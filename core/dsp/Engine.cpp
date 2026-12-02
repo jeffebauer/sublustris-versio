@@ -286,6 +286,8 @@ IV_SIZE_OPT void Engine::reset()
     for (auto& d : diffuser_) d.clear();
 #ifndef IV_FIXED_VOICINGS
     for (auto& d : diffuseExtra_) d.clear();
+    for (auto& d : diffuseCloud_) d.clear();
+    erLine_.clear();
 #endif
     activeSpace_ = normalisedToSwitch(values_[static_cast<size_t>(ParamId::Space)]);
     setEarlyTapsForSpace();
@@ -735,7 +737,11 @@ IV_SIZE_OPT void Engine::applySpace(bool snap, int n, bool snapInput) // once pe
         plate_.setLongDelayMod(1.0f - modStill);
         // A frozen PLATE's chorus and floor glide out too, so a held chord stays pure (v1.0.22, the
         // DSP audit's A3; it kept 0.15 of the chorus and slowly shimmered out of tune).
+#ifndef IV_FIXED_VOICINGS
+        plate_.setModScale(modScale_ * diffuseModK() * (1.0f - modStill)); // renders/diffuse2: less smear at low DIFFUSE (x1 otherwise)
+#else
         plate_.setModScale(modScale_ * (1.0f - modStill));
+#endif
         plate_.setHoldDb(holdDb);
         plate_.setAir(voicing::kAirPlateDbPerSecond / 60.0f); // v1.0.25
         plate_.setEndlessTop(endlessTop);
@@ -764,7 +770,7 @@ IV_SIZE_OPT void Engine::applySpace(bool snap, int n, bool snapInput) // once pe
         const float hallDiff = hallInLoop_ * std::fmax(0.0f, 1.0f - hallSize_ / voicing::kHallInLoopUntilSize);
 #ifndef IV_FIXED_VOICINGS
         if (diffuse_ >= 0.0f) { // renders/diffuse: DIFFUSE over the in-loop amount (a frozen CANYON still goes to at least full)
-            const float dm = diffuseLoopAmount(diff, diffuse_, diffuseFdnTop()), dh = diffuseLoopAmount(hallDiff, diffuse_, diffuseFdnTop());
+            const float dm = diffuseLoopAmount(diff, diffuse_, diffuseFdnTop(), diffuseLoopMin_), dh = diffuseLoopAmount(hallDiff, diffuse_, diffuseFdnTop(), diffuseLoopMin_);
             fdn_.setInLoopDiffusion(massive ? std::fmax(dm, dm + freezeMix_ * (1.0f - dm)) : dh);
         } else
 #endif
@@ -839,7 +845,11 @@ IV_SIZE_OPT void Engine::applySpace(bool snap, int n, bool snapInput) // once pe
         }
         fdn_.setFloorPace(massive ? voicing::kMassiveFloorPace - 1.0f : voicing::kHallFloorPace - 1.0f,
                           onsetCalm_ * onsetCalm_ * (3.0f - 2.0f * onsetCalm_));
+#ifndef IV_FIXED_VOICINGS
+        fdn_.setModDepth(modScale_ * diffuseModK() * floorScale * (1.0f - modStill)); // renders/diffuse2 (x1 otherwise)
+#else
         fdn_.setModDepth(modScale_ * floorScale * (1.0f - modStill));
+#endif
         // Still lows: the low tank follows, unmodulated.
         lowFdn_.setDecayRate(rampRate);
         lowFdn_.setHighT60Ratio(rampHigh);
@@ -849,9 +859,9 @@ IV_SIZE_OPT void Engine::applySpace(bool snap, int n, bool snapInput) // once pe
         // HALL's lows keep their own in-loop diffusion at every SIZE, and sit louder to hold their level (v1.0.76, ADR 0052).
 #ifndef IV_FIXED_VOICINGS
         if (diffuse_ >= 0.0f) { // renders/diffuse: the still lows' in-loop amount follows DIFFUSE too
-            const float dm = diffuseLoopAmount(diff, diffuse_, diffuseFdnTop());
+            const float dm = diffuseLoopAmount(diff, diffuse_, diffuseFdnTop(), diffuseLoopMin_);
             lowFdn_.setInLoopDiffusion(massive ? std::fmax(dm, dm + freezeMix_ * (1.0f - dm))
-                                               : diffuseLoopAmount(voicing::kHallLowsInLoopDiffusion, diffuse_, diffuseFdnTop()));
+                                               : diffuseLoopAmount(voicing::kHallLowsInLoopDiffusion, diffuse_, diffuseFdnTop(), diffuseLoopMin_));
         } else
 #endif
         lowFdn_.setInLoopDiffusion(massive ? diff + freezeMix_ * (1.0f - diff) : voicing::kHallLowsInLoopDiffusion);
@@ -1068,6 +1078,19 @@ namespace {
 constexpr float kDiffuseInputTop = 0.8f;                         // the input diffusers' coefficient at DIFFUSE 1
 constexpr float kDiffuseExtraTop = 0.7f;                         // the second chain's coefficient at DIFFUSE 1
 constexpr float kDiffuseExtraSeconds[4] = {0.0017f, 0.0026f, 0.0053f, 0.0071f};
+// v2 (renders/diffuse2). The cloud chain: Schroeder's series allpasses (JAES 1962: incommensurate delays, each shorter than
+// the one before, gains about 0.7), here 26-8 ms (1249 / 839 / 563 / 379 samples at 48 kHz, primes) at 0.65, after the
+// short chain (v1's, at 0.7) for density. A click's envelope then peaks ~105 ms in (HALL; today 33 ms); a 43-13 ms set
+// peaked at ~165-215 ms, past the 50-100 ms bloom asked for. The right side x1.071 as the input diffusers.
+constexpr float kCloudSeconds[4] = {1249.0f / 48000.0f, 839.0f / 48000.0f, 563.0f / 48000.0f, 379.0f / 48000.0f};
+constexpr float kCloudCoeff = 0.65f;
+// The early echoes: Moorer's seven-tap FIR (About this Reverberation Business, CMJ 1979, Table 3; found by trial so it
+// doesn't colour as a comb), its six reflections at twice his times (a hard room's discrete echoes, 40-160 ms) and his
+// gains; each panned to one side, alternating. They feed the tank (his Fig. 12: the reverberator hears the early echoes)
+// and the wet.
+constexpr float kErSeconds[6] = {0.0398f, 0.0708f, 0.0778f, 0.0828f, 0.1398f, 0.1592f};
+constexpr float kErGain[6]    = {1.02f, 0.818f, 0.635f, 0.719f, 0.267f, 0.242f};
+constexpr float kErPan[6]     = {-0.7f, 0.6f, -0.3f, 0.8f, -0.6f, 0.5f}; // -1 left .. 1 right
 } // namespace
 
 float Engine::diffuseInputCoeff(float asBuilt, float d)
@@ -1075,33 +1098,59 @@ float Engine::diffuseInputCoeff(float asBuilt, float d)
     return d <= 0.5f ? asBuilt * (2.0f * d) : asBuilt + (kDiffuseInputTop - asBuilt) * (2.0f * d - 1.0f);
 }
 
-float Engine::diffuseLoopAmount(float asBuilt, float d, float top)
+float Engine::diffuseLoopAmount(float asBuilt, float d, float top, float lo)
 {
     if (top < asBuilt) top = asBuilt; // the top never lowers what's built
-    return d <= 0.5f ? asBuilt * (0.25f + 1.5f * d) : asBuilt + (top - asBuilt) * (2.0f * d - 1.0f);
+    return d <= 0.5f ? asBuilt * (lo + (1.0f - lo) * (2.0f * d)) : asBuilt + (top - asBuilt) * (2.0f * d - 1.0f);
 }
 
-void Engine::setDiffusePrototype(float amount, float loopTop)
+void Engine::setDiffusePrototype(float amount, float loopTop, int version, float loopMin)
 {
     diffuseLoopTop_ = loopTop;
+    diffuseV_ = version;
+    diffuseLoopMin_ = loopMin >= 0.0f ? loopMin : (version >= 2 ? kDiffuseV2LoopMin : 0.25f);
     diffuse_ = amount < 0.0f ? -1.0f : (amount > 1.0f ? 1.0f : amount);
     if (diffuse_ < 0.0f) return;
     const float d = diffuse_;
-    plate_.setDecayDiffusion(diffuseLoopAmount(0.70f, d, loopTop), diffuseLoopAmount(0.50f, d, loopTop - 0.1f));
-    diffuseExtraCoeff_ = d <= 0.5f ? 0.0f : kDiffuseExtraTop * (2.0f * d - 1.0f);
+    plate_.setDecayDiffusion(diffuseLoopAmount(0.70f, d, loopTop, diffuseLoopMin_),
+                             diffuseLoopAmount(0.50f, d, loopTop - 0.1f, diffuseLoopMin_));
+    // v2: the short chain at v1's top (0.7) for density, then the cloud chain for the bloom, mixed in together above 0.5.
+    const bool v2 = version >= 2;
+    diffuseExtraCoeff_ = v2 ? kDiffuseExtraTop : (d <= 0.5f ? 0.0f : kDiffuseExtraTop * (2.0f * d - 1.0f));
+    cloudMix_ = v2 && d > 0.5f ? 2.0f * d - 1.0f : 0.0f;
+    erWeight_ = v2 && d < 0.5f ? (1.0f - 2.0f * d) * erGain_ : 0.0f;
 #if !defined(IV_NO_HEAP)
     size_t n = 0;
     for (int c = 0; c < 2; ++c)
-        for (float s : kDiffuseExtraSeconds)
-            n += dsp::nextPow2(size_t(s * (c ? voicing::kDiffuserRightScale : 1.0f) * sampleRate_) + 4);
+        for (int k = 0; k < 4; ++k) {
+            const float r = c ? voicing::kDiffuserRightScale : 1.0f;
+            n += dsp::nextPow2(size_t(kDiffuseExtraSeconds[k] * r * sampleRate_) + 4);
+            n += dsp::nextPow2(size_t(kCloudSeconds[k] * cloudScale_ * r * sampleRate_) + 4);
+        }
+    n += dsp::nextPow2(size_t(kErSeconds[5] * sampleRate_) + 8);
     diffuseMem_.assign(n, 0.0f);
     diffuseArena_.reset(diffuseMem_.data(), n);
     for (int c = 0; c < 2; ++c)
         for (int k = 0; k < 4; ++k) {
-            const float s = kDiffuseExtraSeconds[k] * (c ? voicing::kDiffuserRightScale : 1.0f);
-            diffuseExtra_[c].stage[k].init(diffuseArena_, uint32_t(s * sampleRate_), diffuseExtraCoeff_);
+            const float r = c ? voicing::kDiffuserRightScale : 1.0f;
+            diffuseExtra_[c].stage[k].init(diffuseArena_, uint32_t(kDiffuseExtraSeconds[k] * r * sampleRate_), diffuseExtraCoeff_);
+            diffuseCloud_[c].stage[k].init(diffuseArena_, uint32_t(kCloudSeconds[k] * cloudScale_ * r * sampleRate_), kCloudCoeff);
         }
+    erLine_.init(diffuseArena_, size_t(kErSeconds[5] * sampleRate_) + 4);
 #endif
+}
+
+// v2's early echoes for one sample (renders/diffuse2): the input's mid into the line, Moorer's taps panned out.
+void Engine::diffuseEarly(float l, float r, float& el, float& er)
+{
+    erLine_.write(0.5f * (l + r));
+    el = er = 0.0f;
+    for (int k = 0; k < 6; ++k) {
+        const float v = kErGain[k] * erLine_.ago(uint32_t(kErSeconds[k] * sampleRate_));
+        const float p = 0.5f * (kErPan[k] + 1.0f); // equal power
+        el += v * std::sqrt(1.0f - p);
+        er += v * std::sqrt(p);
+    }
 }
 
 // PROTOTYPE (setDiffuserIndependent): lengths of their own for the right side, each shorter
@@ -1387,12 +1436,31 @@ IV_LEAN_PROCESS void Engine::process(const float* inL, const float* inR, float* 
             if (pdXfLeft_ > 0) predelayCrossfade(l, r, pl, pr);
             pl *= flipGain_; // a SPACE flip fades the input side too (the predelay jumps at its silent point)
             pr *= flipGain_;
+#ifndef IV_FIXED_VOICINGS
+            diffuseInL_ = pl; // renders/diffuse2: the early echoes read the input before any diffusion
+            diffuseInR_ = pr;
+#endif
             pl = diffuser_[0].process(pl);
             pr = diffuser_[1].process(pr);
 #ifndef IV_FIXED_VOICINGS
-            if (diffuse_ >= 0.0f) { // renders/diffuse: the second chain (coefficient 0 up to DIFFUSE 0.5: a plain ~17 ms delay)
+            if (diffuse_ >= 0.0f && diffuseV_ < 2) { // renders/diffuse: the second chain (coefficient 0 up to DIFFUSE 0.5: a plain ~17 ms delay)
                 pl = diffuseExtra_[0].process(pl);
                 pr = diffuseExtra_[1].process(pr);
+            }
+            if (diffuseV_ >= 2) { // renders/diffuse2
+                if (cloudMix_ > 0.0f) { // the cloud chain mixed in (bypassed up to DIFFUSE 0.5)
+                    pl += cloudMix_ * (diffuseCloud_[0].process(diffuseExtra_[0].process(pl)) - pl);
+                    pr += cloudMix_ * (diffuseCloud_[1].process(diffuseExtra_[1].process(pr)) - pr);
+                }
+                erL_[i] = erR_[i] = 0.0f;
+                if (erWeight_ > 0.0f) { // the early echoes of the predelayed input, into the tank and (below) the wet
+                    float el, er;
+                    diffuseEarly(diffuseInL_, diffuseInR_, el, er);
+                    erL_[i] = erWeight_ * el;
+                    erR_[i] = erWeight_ * er;
+                    pl += kErTank * erL_[i];
+                    pr += kErTank * erR_[i];
+                }
             }
 #endif
             prof::mark(prof::kInput);
@@ -1556,6 +1624,12 @@ IV_LEAN_PROCESS void Engine::process(const float* inL, const float* inR, float* 
             // A SPACE change: the input side dips as ever (its jumps stay unheard), the tank's sound doesn't; a twin still fading does.
             float wl = fl + tl * flipGain_;
             float wr = fr + tr * flipGain_;
+#ifndef IV_FIXED_VOICINGS
+            if (erWeight_ > 0.0f) { // renders/diffuse2: the early echoes heard, shut with the tank's input (a freeze, a flip)
+                wl += kErOut * chunkGain_[i] * erL_[i];
+                wr += kErOut * chunkGain_[i] * erR_[i];
+            }
+#endif
             wl *= eraMakeup_;
             wr *= eraMakeup_;
             wetL_[i] = wl;
@@ -1782,6 +1856,8 @@ IV_MORPH_COLD void Engine::morphFlip(int to, int n)
     for (auto& d : diffuser_) d.clear();
 #ifndef IV_FIXED_VOICINGS
     for (auto& d : diffuseExtra_) d.clear();
+    for (auto& d : diffuseCloud_) d.clear();
+    erLine_.clear();
 #endif
 }
 

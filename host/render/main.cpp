@@ -180,8 +180,20 @@ bool buildEngine(iv::Engine& engine, float sampleRate, int block, const std::str
     if (const char* df = std::getenv("IV_DIFFUSE")) { // renders/diffuse: DIFFUSE 0..1 (0.5 as built), off when unset
         const char* lt = std::getenv("IV_DIFFUSE_LOOP_TOP"); // the in-loop coefficient at DIFFUSE 1 (default: as built)
         const float top = lt ? float(std::atof(lt)) : iv::Engine::kDiffuseLoopTopDefault;
-        engine.setDiffusePrototype(float(std::atof(df)), top);
+        const char* dv = std::getenv("IV_DIFFUSE_V");        // renders/diffuse2: 2 = both ends pushed harder (default 1)
+        const char* lm = std::getenv("IV_DIFFUSE_LOOP_MIN"); // the loop's diffusion at DIFFUSE 0, x today's (default: the version's)
+        const int ver = dv ? std::atoi(dv) : 1;
+        if (const char* cs = std::getenv("IV_DIFFUSE_CLOUD_SCALE")) { // v2's cloud chain lengths x k (tuning)
+            engine.setDiffuseCloudScale(float(std::atof(cs)));
+            std::fprintf(stderr, "iv_render: IV_DIFFUSE_CLOUD_SCALE %s\n", cs);
+        }
+        if (const char* eg = std::getenv("IV_DIFFUSE_ER_GAIN")) { // v2's early echoes x g (tuning)
+            engine.setDiffuseEarlyGain(float(std::atof(eg)));
+            std::fprintf(stderr, "iv_render: IV_DIFFUSE_ER_GAIN %s\n", eg);
+        }
+        engine.setDiffusePrototype(float(std::atof(df)), top, ver, lm ? float(std::atof(lm)) : -1.0f);
         std::fprintf(stderr, "iv_render: IV_DIFFUSE %.3f (loop top %.2f)\n", std::atof(df), top);
+        std::fprintf(stderr, "iv_render: IV_DIFFUSE_V %d%s%s\n", ver, lm ? ", IV_DIFFUSE_LOOP_MIN " : "", lm ? lm : "");
     }
     if (const char* co = std::getenv("IV_COLD")) { // renders/diffuse: WEAR 0 and the Neve bypassed
         engine.setColdPrototype(std::atoi(co) != 0);
