@@ -17,7 +17,7 @@
 - **The plugin gets a flavour switch inside:** one plugin, WEAR or DIFFUSE.
   - Parameter keys stay unchanged (memory "plugin identity"), so saved sets still open.
   - The switch is an added parameter.
-- **The low end is the melting echoes (v3)**, picked on `renders/diffuse4` (3 Dec): SIZE fully left gives repeats 25 ms apart ("a different flavor than the flam-like slower times"), rising to about 190 ms fully right (`kEchoShortS` = 0.025, `kEchoSizeLn` = 2.03). v2's stone-room taps drop out.
+- **The low end is the melting echoes (v3)**, picked on `renders/diffuse4` (3 Dec): SIZE fully left gives repeats 25 ms apart ("a different flavor than the flam-like slower times"), rising to about 300 ms fully right (the owner preferred longer than the pages' 190 ms; the echo line is stored more compactly or moved to SDRAM to fit). Fully left, the repeats are a bit louder and last longer than on the pages; no ping-pong for now (it doubles the echo memory). v2's stone-room taps drop out.
 
 **Consequences:**
 - **Every Core change is checked in both flavours:**
