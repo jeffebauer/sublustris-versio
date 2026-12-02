@@ -71,9 +71,9 @@ RELEASE_LATE_LIGHT ?= 0
 #                 knob is DIFFUSE, WEAR's chain (tape, breath, grain, hiss, crackle) and the Neve compiled out (core/dsp/SizeOpt.h
 #                 IV_COLD_DIFFUSE; -cold: sublustris_versio-cold.bin, sublustris_versio_profile-cold.bin). Not a release.
 #                 -mfp16-format=ieee: its echo line holds half floats (core/dsp/HalfLine.h; VCVTB, no library code).
-#   DEPTH_IDEA=1|2|3 (with COLD_DIFFUSE=1; a measure, not a firmware to flash): one of DEPTH's prototype ideas with the
-#                 melting echoes compiled in (core/dsp/Engine.cpp IV_DEPTH_IDEA_FW; docs/research/diffusio-depth-2026-12-03.md),
-#                 to count its bytes (-d<n>).
+#   DEPTH_IDEA=3 (with COLD_DIFFUSE=1; a measure, not a firmware to flash): ADR 0066's BLOOM idea (D, the swell holds the
+#                 melt) compiled in on top of the cold build's echoes first (B, built in since proto/diffusio-fw2), to count
+#                 its bytes (-d3; core/dsp/Engine.cpp IV_DEPTH_IDEA_FW; docs/research/diffusio-depth-2026-12-03.md).
 SIZE_GROUPS ?=
 COLD_DIFFUSE ?=
 DEPTH_IDEA ?=

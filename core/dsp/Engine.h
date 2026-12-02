@@ -194,11 +194,12 @@ public:
     // lengths while it fits (down to its 1,170 samples plus the line's least, 24.75 ms at 48 kHz); under that its four
     // lengths scale down together. Returns the scale (1: the same smear per pass). Call after prepare().
     float setEchoSpacingPrototype(float seconds);
-    // PROTOTYPE (renders/diffusio_depth; docs/research/diffusio-depth-2026-12-03.md): how DEPTH plays with the echoes.
-    // 0 as built; 1 NATURAL: the echoes read the input before the predelay (they start at once), their tank copy joins the
-    // input in the predelay, so DEPTH only holds back the reverb; 2: 1, and the predelay snaps to a whole number of echo gaps;
-    // 3 BLOOM: a long DEPTH slows the melt (the loop's blur, damping and gain eased toward DIFFUSE 0's). Call after prepare().
-    void setDepthIdeaPrototype(int idea) { depthIdea_ = idea < 0 || idea > 3 ? 0 : idea; }
+    // PROTOTYPE (renders/diffusio_depth; docs/research/diffusio-depth-2026-12-03.md, ADR 0066): how DEPTH plays with the echoes.
+    // 1 as built (B: in NATURAL the echoes read the input before the predelay, so they start at once, and DEPTH only holds
+    // back the reverb); 0 bc794e8's routing (A: the echoes after the predelay); 3 B, and in BLOOM a long DEPTH slows the
+    // melt (D: the loop's blur, damping and gain eased toward DIFFUSE 0's; picked, not yet in a firmware). Idea 2 (the
+    // predelay on the echoes' beat) was dropped: proto/diffusio-depth 1dd928e has it. Call after prepare().
+    void setDepthIdeaPrototype(int idea) { depthIdea_ = idea == 0 || idea == 3 ? idea : 1; }
 #endif
 #endif
 #ifndef IV_FIXED_VOICINGS
@@ -375,6 +376,7 @@ private:
     float cloudMix_ IV_ZI, cloudTo_ IV_ZI, cloudStep_ IV_ZI; // the cloud's share: now, at the chunk's end, per sample
     float erWeight_ IV_ZI, erTo_ IV_ZI, erStep_ IV_ZI;       // the echoes' level: the same
     bool  cloudRun_ IV_ZI, erRun_ IV_ZI;                     // this chunk
+    bool  echoFirst_ IV_ZI; // NATURAL, the echoes running (this chunk): they read the input before the predelay (ADR 0066)
     bool  hallJoin_ IV_ZI; // HALL above SIZE noon: DIFFUSE's in-loop diffusion in (voicing::diffuse::kHallJoinAt)
     dsp::HalfLine erLine_;
     float echoDelay_ IV_ZI, echoVel_ IV_ZI, echoTarget_ IV_ZI; // the line's delay (samples): now, its glide's speed, target
@@ -566,13 +568,10 @@ private:
     bool  echoSolo_ = false;
     float echoSpacingS_ = 0.0f; // setEchoSpacingPrototype (renders/diffuse4): 0 = SIZE's
     float echoFb0_ = -1.0f, echoOut0_ = -1.0f; // setEchoLeftPrototype
-    int   depthIdea_ = 0;                      // setDepthIdeaPrototype (0: as built)
+    int   depthIdea_ = 1;                      // setDepthIdeaPrototype (1: as built)
 #endif
-#if !defined(IV_FIXED_VOICINGS) || defined(IV_DEPTH_IDEA_FW)
-    // DEPTH's ideas (setDepthIdeaPrototype; IV_DEPTH_IDEA_FW: one compiled into a firmware, to measure its bytes)
-    bool  echoFirst_ = false; // ideas 1, 2 in NATURAL: the echoes before the predelay, this chunk
-    float depthN_ = 0.0f;     // idea 2: the repeat the reverb enters on (held: a knob's noise never flips it)
-    float echoHold_ = 0.0f;   // idea 3: how far the melt is eased toward DIFFUSE 0's (glided)
+#if !defined(IV_FIXED_VOICINGS) || IV_DEPTH_IDEA_FW == 3
+    float echoHold_ = 0.0f; // idea 3 (setDepthIdeaPrototype; IV_DEPTH_IDEA_FW=3, its bytes): the melt eased toward DIFFUSE 0's (glided)
 #endif
     void  coldEchoLoop(float& pl, float& pr, float dryL, float dryR, int i);
     void  coldClear(bool echoes);

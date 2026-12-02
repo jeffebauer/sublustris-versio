@@ -27,12 +27,13 @@ namespace iv {
 #define IV_DIFFUSE_PROTO 0
 #endif
 
-// DEPTH's ideas with the melting echoes (renders/diffusio_depth, setDepthIdeaPrototype): the desktop's hook, or one idea
-// compiled into a cold firmware (IV_DEPTH_IDEA_FW=1..3) to measure its bytes and time. Unset: the code isn't there.
+// The cold build's DEPTH with the melting echoes (ADR 0066): echoes first in NATURAL (B) is how it's built, on the desktop and
+// the module. BLOOM holding the melt (D, idea 3; picked, not yet in a firmware) is the desktop's hook (setDepthIdeaPrototype
+// 3), or compiled into a cold firmware (IV_DEPTH_IDEA_FW=3) to measure its bytes and time. Unset: its code isn't there.
 #if IV_COLD_DIFFUSE && !defined(IV_FIXED_VOICINGS)
-#define IV_DEPTH_IDEA depthIdea_
-#elif IV_COLD_DIFFUSE && defined(IV_DEPTH_IDEA_FW)
-#define IV_DEPTH_IDEA IV_DEPTH_IDEA_FW
+#define IV_DEPTH_HOLD (depthIdea_ == 3)
+#elif IV_COLD_DIFFUSE && defined(IV_DEPTH_IDEA_FW) && IV_DEPTH_IDEA_FW == 3
+#define IV_DEPTH_HOLD 1
 #endif
 
 // The profile build has no wet lift (Engine.h).
@@ -268,6 +269,15 @@ IV_SIZE_OPT void Engine::prepare(float sampleRate, int maxBlockSize)
         }
 #if IV_COLD_DIFFUSE
     ready_ &= coldDiffusePrepare(sampleRate); // the cold build's DIFFUSE (coldDiffuseControl)
+    // The tanks' ERA, once: the Neve's share is 0 in the cold build, so only its mean's 40 Hz follower is set (as the first
+    // chunk's send did; a tank never ran before its first send, and nothing reset that follower's coefficient after it).
+    {
+        const dsp::EraMix none{};
+        plate_.setEra(none);
+        fdn_.setEra(none);
+        lowFdn_.setEra(none);
+        twinPlate_.setEra(none);
+    }
 #endif
     gesture_.prepare(sampleRate);
     tilt_.prepare(sampleRate);
@@ -942,6 +952,10 @@ IV_SIZE_OPT void Engine::applySpace(bool snap, int n, bool snapInput) // once pe
               || !texture_.settled(); // every stage out: runs on (the hold alone) until its gain is back at 1
         texture_.set(t, sampleRate_, n);
     }
+#if IV_COLD_DIFFUSE
+    // Cold: the Neve bypassed (LoopEra::saturate leaves its term out too). Its share was 0 every chunk, so each tank's ERA
+    // never changed after the first send: prepare() sends it once to every tank (flash), and no tape compression (below).
+#else
     const float keep = 1.0f - freezeMix_;
     // Neve's even harmonics add energy in proportion to the level: harmless
     // while DECAY loses energy, a runaway in a lossless loop (measured: the
@@ -950,9 +964,7 @@ IV_SIZE_OPT void Engine::applySpace(bool snap, int n, bool snapInput) // once pe
     dsp::EraMix loopEra;
     loopEra.even = voicing::kNeveEven;
     loopEra.even *= keep * (1.0f - gw);
-#if IV_COLD_DIFFUSE
-    loopEra.even = 0.0f; // cold: the Neve bypassed (LoopEra::saturate leaves its term out too)
-#elif IV_DIFFUSE_PROTO
+#if IV_DIFFUSE_PROTO
     if (cold_) loopEra.even = 0.0f; // cold (renders/diffuse): the Neve bypassed
 #endif
     // Past a 2.3 s tail the x² share falls as (2.3 s / T60)^2 (v1.0.84, ADR 0062; renders/bass_fix's C2): its difference
@@ -961,6 +973,7 @@ IV_SIZE_OPT void Engine::applySpace(bool snap, int n, bool snapInput) // once pe
         const float k = std::fmin(voicing::kNeveEvenTRefSeconds * rateFin, 1.0f); // rateFin: 1 / T60 (s); (x 1 x 1: the same bits)
         loopEra.even *= k * k;
     }
+#endif
     const dsp::DriftAmounts drift = map::driftAmounts(smoothed(ParamId::Drift));
     // MOTION's left side: the tape transport on the wet (v1.0.46); off it, the transport glides out and rests.
     transportOn_ = smoothed(ParamId::Drift) < voicing::kDriftDeadLo;
@@ -972,11 +985,16 @@ IV_SIZE_OPT void Engine::applySpace(bool snap, int n, bool snapInput) // once pe
     const float tankNowDb = activeSpace_ == 0 ? plate_.fastLevelDb() : fdn_.fastLevelDb();
     const float over = std::fmin(tankLevelDb(), tankNowDb) - voicing::kCompressThresholdDb;
 #if IV_COLD_DIFFUSE
+    // the cold build: no tape (wear.compress 0), so no extra loss (each tank's extraRate_ stays at its 0); its ERA: prepare()
     (void)over;
-    const float compress = 0.0f; // the cold build: no tape (wear.compress 0)
+    if (plate) {
+        plate_.setDrift(drift);
+    } else {
+        fdn_.setDrift(drift);
+        lowFdn_.setDrift(dsp::DriftAmounts{}); // still: no wow or flutter
+    }
 #else
     const float compress = over > 0.0f ? keep * wear.compress * voicing::kCompressRatePerDb * over : 0.0f;
-#endif
     if (plate) {
         if (eraChanged(EraSentPlate, loopEra)) plate_.setEra(loopEra);
         plate_.setDrift(drift);
@@ -991,6 +1009,7 @@ IV_SIZE_OPT void Engine::applySpace(bool snap, int n, bool snapInput) // once pe
         lowFdn_.setDrift(dsp::DriftAmounts{}); // still: no wow or flutter
         lowFdn_.setExtraRate(compress);
     }
+#endif
     // The wet's level after the chain's own hold: the Neve base's, and the band's ~0.7 dB on music (LUFS against the
     // Neve base, HALL and MASSIVE: the skank, keys, the full mix's send; v1.0.42), now following it on MOTION.
 #if IV_COLD_DIFFUSE
@@ -1069,21 +1088,17 @@ IV_SIZE_OPT void Engine::applySpace(bool snap, int n, bool snapInput) // once pe
     shimmerTarget_ = attack == 2 && !frozen ? 1.0f : 0.0f;
     shimmerArmed_ = attack == 2; // the recorder: recording while SHIMMER is selected (frozen too)
 
-#ifdef IV_DEPTH_IDEA
-    // Ideas 1 and 2 (NATURAL, the echoes running): the echoes read the input before the predelay (process), so they start at
-    // once and DEPTH only holds back the reverb.
-    echoFirst_ = (IV_DEPTH_IDEA == 1 || IV_DEPTH_IDEA == 2) && attack == 0 && erRun_;
-    if (IV_DEPTH_IDEA == 2 && echoFirst_) {
-        // Idea 2: the predelay locked to the echo rhythm. The reverb enters on the n-th repeat, n the nearest whole number of
-        // gaps to DEPTH's own predelay (CANYON's SIZE part included), held unless DEPTH moves 0.15 of a gap past the halfway
-        // point (a knob's noise never flips it). The gap is where the echoes are heading (echoSpacing_, SIZE's, held still
-        // inside 0.1 %): a SIZE move lands the predelay there by the usual crossfade once SIZE rests, while the repeats glide.
-        const float gap = echoSpacing_;
-        const float r = predelay / gap;
-        if (snap || std::fabs(r - depthN_) > 0.65f) depthN_ = std::floor(r + 0.5f);
-        const float most = std::floor((voicing::kPredelayMaxSeconds - 0.01f) / gap);
-        predelay = gap * (depthN_ < most ? depthN_ : most);
-    }
+#if IV_COLD_DIFFUSE
+    // ADR 0066 (B): in NATURAL, while the echoes run, they read the input before the predelay (process), so they answer at
+    // once at SIZE's gap and DEPTH only holds back the reverb. (Desktop: setDepthIdeaPrototype(0), bc794e8's routing.) The
+    // route follows the swell's ONSET, so an ONSET change moves it at the swell's silent point (onsetDip_ at 1), where the
+    // tank's input is out; the loop's input and tank copy dip with it (coldEchoLoop). Moved at once with ONSET, the loop's
+    // input jumped by the predelay's length: up to x48 the steady sound's sharpest step (test_soak_regressions).
+#ifdef IV_FIXED_VOICINGS
+    echoFirst_ = swellOnset_ == 0 && erRun_;
+#else
+    echoFirst_ = depthIdea_ != 0 && swellOnset_ == 0 && erRun_;
+#endif
 #endif
     const float pd = predelay * sampleRate_;
     if (snap) predelayNow_ = pd;
@@ -1108,20 +1123,22 @@ IV_SIZE_OPT void Engine::applySpace(bool snap, int n, bool snapInput) // once pe
         const float tT60 = activeSpace_ == 1 ? map::hallT60Scale(tSize) : 1.0f;
         const float tankRate = decayRate(tDecay, tSize) / tT60;
         const float tRate = std::fmax(tankRate, 1.0f / voicing::kTwinMaxT60);
+#if !IV_COLD_DIFFUSE // (cold: the Neve's share 0, sent once in prepare())
         dsp::EraMix tEra;
         tEra.even = voicing::kNeveEven;
         tEra.even *= 1.0f - map::governorWeight(tDecay);
-#if IV_COLD_DIFFUSE
-        tEra.even = 0.0f;
-#elif IV_DIFFUSE_PROTO
+#if IV_DIFFUSE_PROTO
         if (cold_) tEra.even = 0.0f;
+#endif
 #endif
         if (plate) {
             twinPlate_.setScale(map::plateScale(tSize), snap);
             twinPlate_.setDecayRate(tRate);
             twinPlate_.setHighT60Ratio(toneRatio);
             twinPlate_.setGovernor(0.0f);
+#if !IV_COLD_DIFFUSE
             if (eraChanged(EraSentTwinPlate, tEra)) twinPlate_.setEra(tEra);
+#endif
             twinPlate_.setDrift(drift);
         } else { // HALL and MASSIVE: the small room (v1.0.43) plays SIZE, DECAY and TONE, as the twin tank did
             room_.set(tSize, tRate, massive ? map::massiveHighRatio(toneRatio, tDecay) : toneRatio);
@@ -1301,9 +1318,9 @@ IV_FLASH_OS void Engine::coldDiffuseControl(bool snap, int n)
     if (snap || std::fabs(spacing - echoSpacing_) > df::kEchoHysteresis * echoSpacing_) echoSpacing_ = spacing;
     // the line's least: the cubic read's 2 samples under the wobble's reach (SIZE's 25 ms leaves 30: the diffuser fits whole)
     echoTarget_ = std::fmin(echoMaxD_, std::fmax(2.0f + df::kEchoModSamples, echoSpacing_ * sr - apSum));
+#ifdef IV_DEPTH_HOLD
     float bm = b; // the melt's b: DIFFUSE's, or (idea 3, BLOOM) eased toward DIFFUSE 0's by a long DEPTH
-#ifdef IV_DEPTH_IDEA
-    if (IV_DEPTH_IDEA == 3) {
+    if (IV_DEPTH_HOLD) {
         // A long swell keeps the repeats clearer for longer: the blur, damping and loop gain move toward DIFFUSE 0's by
         // kDepthHold x DEPTH (DEPTH is the swell's length on a log scale, 0.12-4 s), so DIFFUSE still sets the melt and the
         // echoes' level (erWeight_, echoOut_ keep DIFFUSE's b). Glided over 0.1 s (an ONSET change mustn't step the loop).
@@ -1312,6 +1329,8 @@ IV_FLASH_OS void Engine::coldDiffuseControl(bool snap, int n)
         echoHold_ = snap ? hold : echoHold_ + blockK(0.1f, n) * (hold - echoHold_);
         bm = b * (1.0f - echoHold_);
     }
+#else
+    const float bm = b;
 #endif
     const float g = df::kEchoApAt0 + bm * (df::kEchoApAt5 - df::kEchoApAt0);
     const float gs = df::kEchoSideAt0 + bm * (df::kEchoSideAt5 - df::kEchoSideAt0);
@@ -1381,14 +1400,18 @@ IV_NOINLINE IV_SIZE_OPT void Engine::coldEchoLoop(float& pl, float& pr, float dr
     echoLp_ += echoLpK_ * (v - echoLp_);
     echoHp_ += echoHpK_ * (echoLp_ - echoHp_);
     const float o = echoLp_ - echoHp_;
-    erLine_.write(tankIn_ * 0.5f * (dryL + dryR) + echoFb_ * o);
+    // The loop's input and its tank copy dip with an ONSET change (the swell's dip; 1 - 0, exactly 1, otherwise): the route
+    // moves at their silent point (applySpace). Undipped, the copy stepped into SHIMMER's recorder (x34 a steady tone's step).
+    const float og = 1.0f - onsetDip_;
+    erLine_.write(og * tankIn_ * 0.5f * (dryL + dryR) + echoFb_ * o);
     float w[2];
 #pragma GCC unroll 1
     for (int c = 0; c < 2; ++c) w[c] = erWeight_ * coldAllpass(echoAp_[4 + c], o);
     erL_[i] = w[0];
     erR_[i] = w[1];
-    pl += df::kEchoTank * w[0];
-    pr += df::kEchoTank * w[1];
+    const float t = og * df::kEchoTank;
+    pl += t * w[0];
+    pr += t * w[1];
 }
 
 // Per sample, out of line (ITCM is full: one compact copy, its loops not unrolled), the two sides side by side.
@@ -1740,19 +1763,14 @@ IV_LEAN_PROCESS void Engine::process(const float* inL, const float* inR, float* 
             // The wet's input without its DC (v1.0.58): at endless DECAY the loop's gain at DC is 1, so it built up.
             const float l = inputDc(0, inL[start + i]), r = inputDc(1, inR[start + i]);
             inputPower_ += 0.002f * (0.5f * (l * l + r * r) - inputPower_); // ~10 ms follower
-#ifdef IV_DEPTH_IDEA
-            // Ideas 1 and 2 (NATURAL): the echo loop hears the input itself (faded with a flip, as the predelayed input is),
-            // so the repeats start at once at SIZE's gap; their tank copy joins the input in the predelay, so the reverb (of
-            // the dry and of every repeat) arrives DEPTH later than each: the echoes play alone for DEPTH, then the reverb
-            // catches them. Their wet copy (erL_ / erR_) is heard as ever.
-            const bool echoFirst = (IV_DEPTH_IDEA == 1 || IV_DEPTH_IDEA == 2) && echoFirst_; // (idea 3 alone: none of this)
+#if IV_COLD_DIFFUSE
+            // Echoes first (ADR 0066, B; NATURAL): the echo loop hears the input itself (faded with a flip, as the predelayed
+            // input is), so the repeats start at once at SIZE's gap; their tank copy joins the input in the predelay, so the
+            // reverb (of the dry and of every repeat) arrives DEPTH later than each: the echoes play alone for DEPTH, then the
+            // reverb catches them. Their wet copy (erL_ / erR_) is heard as ever. BLOOM and SHIMMER: the loop below, as before.
+            const bool echoFirst = echoFirst_;
             float lw = l, rw = r; // what the predelay holds
-            if (echoFirst) {
-                float el = 0.0f, er = 0.0f;
-                coldEchoLoop(el, er, flipGain_ * l, flipGain_ * r, i);
-                lw = l + el;
-                rw = r + er;
-            }
+            if (echoFirst) coldEchoLoop(lw, rw, flipGain_ * l, flipGain_ * r, i); // lw = l + its tank copy
 #else
             const float lw = l, rw = r;
 #endif
@@ -1782,11 +1800,7 @@ IV_LEAN_PROCESS void Engine::process(const float* inL, const float* inR, float* 
             // DIFFUSE (the cold build; the prototype's v2, the same operations in the same order): above 0.5 the short chain then
             // the cloud chain mixed in; below it Moorer's echoes of the predelayed input, into the tank and (below) the wet.
             if (cloudRun_) coldCloud(pl, pr);
-#ifdef IV_DEPTH_IDEA
-            if (erRun_ && !echoFirst) coldEchoLoop(pl, pr, dryL, dryR, i); // version 3, the melting echoes
-#else
-            if (erRun_) coldEchoLoop(pl, pr, dryL, dryR, i); // version 3, the melting echoes
-#endif
+            if (erRun_ && !echoFirst) coldEchoLoop(pl, pr, dryL, dryR, i); // version 3, the melting echoes (B: above, in NATURAL)
 #endif
 #if IV_DIFFUSE_PROTO
             if (diffuse_ >= 0.0f && diffuseV_ < 2) { // renders/diffuse: the second chain (coefficient 0 up to DIFFUSE 0.5: a plain ~17 ms delay)

@@ -200,13 +200,15 @@ bool buildEngine(iv::Engine& engine, float sampleRate, int block, const std::str
         std::fprintf(stderr, "iv_render: IV_ECHO_LEFT: loop gain %.3f, wet %.3f at DIFFUSE 0\n", fb, out);
     }
     if (const char* di = std::getenv("IV_DEPTH_IDEA")) { // renders/diffusio_depth: how DEPTH plays with the echoes
-        static const char* const kIdea[4] = {"as built", "NATURAL: echoes first, then the reverb (DEPTH holds back only the reverb)",
-                                             "NATURAL: echoes first, the predelay locked to the echo rhythm",
-                                             "BLOOM: a long DEPTH slows the melt"};
-        const int idea = std::atoi(di);
+        // 1 as built (B, echoes first in NATURAL); 0 bc794e8's routing (A); 3 B and BLOOM's swell slowing the melt (D).
+        // Idea 2 was dropped (proto/diffusio-depth 1dd928e has it): anything else reads as 1.
+        const int idea = std::atoi(di) == 0 || std::atoi(di) == 3 ? std::atoi(di) : 1;
+        static const char* const kIdea[4] = {"A: bc794e8's routing (the echoes after the predelay)",
+                                             "as built (B: NATURAL's echoes first, DEPTH holds back only the reverb)", "",
+                                             "B, and BLOOM: a long DEPTH slows the melt (D)"};
         engine.setDepthIdeaPrototype(idea);
         engine.reset();
-        std::fprintf(stderr, "iv_render: IV_DEPTH_IDEA %d: %s\n", idea, kIdea[idea < 0 || idea > 3 ? 0 : idea]);
+        std::fprintf(stderr, "iv_render: IV_DEPTH_IDEA %d: %s\n", idea, kIdea[idea]);
     }
 #else
     if (const char* df = std::getenv("IV_DIFFUSE")) { // renders/diffuse: DIFFUSE 0..1 (0.5 as built), off when unset

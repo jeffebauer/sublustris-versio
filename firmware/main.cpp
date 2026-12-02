@@ -2271,9 +2271,11 @@ void RunMorphLap(float fs)
 #if defined(IV_COLD_DIFFUSE) && IV_COLD_DIFFUSE
     // The cold test build (DIFFUSE on WEAR's knob, docs/research/diffuse-2026-12-02.md): v1.0.86's lap with DIFFUSE at its two
     // costly ends instead of WEAR 0.5 / 1.0: the grid at DF1 (the cloud's 16 allpasses), the other directions at DF0 (the
-    // echoes), the gesture and the controls at both. DF on each line is DIFFUSE.
+    // echoes), the gesture and the controls at both. DF on each line is DIFFUSE. Since proto/diffusio-fw2 (ADR 0066, echoes
+    // first in NATURAL: the echo loop runs before the predelay there) the same flips in NATURAL (S0) at DF0 too: the other
+    // directions at +50 and +220 ms, the owner's gesture, the controls (14 lines more).
 #define IV_LAP_TAG "[COLD]"
-    static const char kHi[] = "SPACE START (S, 54 lines, ~13 min; cold test build, DIFFUSE on WEAR's knob, on v1.0.86: ATFLIP grid at DF1, others at DF0; the owner's gesture and controls at DF1 and DF0) " IV_LAP_TAG "\r\n";
+    static const char kHi[] = "SPACE START (S, 68 lines, ~17 min; cold test build, DIFFUSE on WEAR's knob, on v1.0.86: ATFLIP grid at DF1, others at DF0; the owner's gesture and controls at DF1 and DF0; NATURAL (S0) echoes first at DF0) " IV_LAP_TAG "\r\n";
     constexpr float kD1 = 1.0f, kD2 = 0.0f;
 #else
 #define IV_LAP_TAG "[V1086]"
@@ -2304,6 +2306,14 @@ void RunMorphLap(float fs)
             RunMorphLine(c, fs, worst, late, "ATFLIP");
             ++lines;
         }
+#if defined(IV_COLD_DIFFUSE) && IV_COLD_DIFFUSE
+    for (const auto& d : kOther) // NATURAL, the echoes first (ADR 0066): at +50 and +220 ms
+        for (uint16_t at : {uint16_t(50), uint16_t(220)}) {
+            const MorphLine c = {d[0], d[1], -8, 0, 0.0f, at, 120, 5000};
+            RunMorphLine(c, fs, worst, late, "ATFLIP");
+            ++lines;
+        }
+#endif
     // 3. The owner's whole gesture: CANYON -> PLATE and back, FREEZE at +100 ms, the unfreeze 0.5 s later, SIZE swept end to end
     // in 0.2 s 50 ms after it (0 -> 1, 1 -> 0). SHIMMER. The window runs through the change the unfreeze lets go and SIZE's.
     static const MorphLine kGesture[] = {
@@ -2312,9 +2322,10 @@ void RunMorphLap(float fs)
     };
     for (const MorphLine& g : kGesture) {
 #if defined(IV_COLD_DIFFUSE) && IV_COLD_DIFFUSE
-        for (float df : {1.0f, 0.0f}) {
+        for (int v = 0; v < 3; ++v) { // DF1, DF0, and DF0 in NATURAL (the echoes first)
             MorphLine c = g;
-            c.wear = df;
+            c.wear = v ? 0.0f : 1.0f;
+            if (v == 2) c.onset = 0;
 #else
         {
             const MorphLine& c = g;
@@ -2331,14 +2342,15 @@ void RunMorphLap(float fs)
     };
     for (const MorphLine& k : kControl) {
 #if defined(IV_COLD_DIFFUSE) && IV_COLD_DIFFUSE
-        for (float df : {1.0f, 0.0f}) {
+        for (int v = 0; v < (k.noon ? 2 : 3); ++v) { // DF1, DF0, and (the flips) DF0 in NATURAL (the echoes first)
             MorphLine c = k;
-            c.wear = df;
+            c.wear = v ? 0.0f : 1.0f;
+            if (v == 2) c.onset = 0;
 #else
         {
             const MorphLine& c = k;
 #endif
-            RunMorphLine(c, fs, worst, late, c.noon ? "ATFLIP" : "SHIMMER");
+            RunMorphLine(c, fs, worst, late, c.noon ? "ATFLIP" : (c.onset ? "SHIMMER" : "NATURAL"));
             ++lines;
         }
     }
