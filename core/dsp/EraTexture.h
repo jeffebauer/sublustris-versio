@@ -92,6 +92,7 @@ public:
     IV_SIZE_OPT void set(const TexMix& m, float sr, int n)
     {
         m_ = m;
+#if !IV_COLD_DIFFUSE // the cold build (WEAR's knob is DIFFUSE): the tape, breath and grain compiled out (their weights are 0); MOTION's band stays
         if (m.tapeW > 0.0f && (!sameBits(m.tapeT, tapeT_) || !sameBits(sr, sr_))) {
             tapeT_ = m.tapeT;
             gEmph_ = dbGain(tex::kTapeEmphDb * m.tapeT);
@@ -121,6 +122,7 @@ public:
                 gExpStep_[c] = (std::fmax(envZ_[c], 1e-4f) * (1.0f / 0.126f) - gExp_[c]) * inv;
             }
         }
+#endif
         // (CPU save 2, 28 Oct 2026: what follows a setting or the chunk's length alone is worked out again only when
         // that moves; the same expressions, so the same bits.)
         const bool srMoved = !sameBits(sr, sr_);
@@ -134,6 +136,7 @@ public:
             memoBandHz_[slot] = -1.0f;
             if (srMoved) memoN_[slot ^ 1] = 0;
         }
+#if !IV_COLD_DIFFUSE
         if (m.grainW > 0.0f) { // the step follows the level a block late (~5 ms), worked out once a block
             if (!sameBits(m.grainT, grainT_)) {
                 grainT_ = m.grainT;
@@ -148,6 +151,7 @@ public:
                 invQ_[c] = 1.0f / q_[c];
             }
         }
+#endif
         if (m.bandW > 0.0f) {
             const float t = m.bandT;
             if (!sameBits(t, bandT_) || !sameBits(sr, sr_)) {
@@ -242,6 +246,7 @@ public:
         // Stage by stage, both sides in each (CPU save 2, 28 Oct 2026): side by side, the M7 overlaps the two
         // sides' dependent chains; a side's whole chain at a time, each stage waited on the last's result. The
         // same operations for each side, the breath's noise drawn left then right as before: the same bits.
+#if !IV_COLD_DIFFUSE
         if (m_.tapeW > 0.0f) {
             const float t0 = tape(x[0], 0), t1 = tape(x[1], 1);
             x[0] += m_.tapeW * (t0 - x[0]);
@@ -257,6 +262,7 @@ public:
                 gSum_[c] += std::fabs(x[c]);
                 x[c] += m_.grainW * (float(int32_t(x[c] * invQ_[c])) * q_[c] - x[c]);
             }
+#endif
         if (m_.bandW > 0.0f) {
             const float b0 = band(x[0], 0), b1 = band(x[1], 1);
             x[0] += m_.bandW * (b0 - x[0]);

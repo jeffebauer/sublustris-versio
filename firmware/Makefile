@@ -67,15 +67,19 @@ RELEASE_LATE_LIGHT ?= 0
 #                 (8192 rows in 64 ms: FMC_SDRTR COUNT 761), not libDaisy's (COUNT 2054, 168 ms a pass); main.cpp
 #                 IV_SDRAM_REFRESH (review2/neutral, 29 Oct 2026; the same samples, +16 B). The SIZESPIKE=5 lap's
 #                 REFRESH line times it. SDRAM_REFRESH=0 builds release at libDaisy's rate (-norefresh).
+#   COLD_DIFFUSE=1 the cold test build (docs/research/diffuse-2026-12-02.md "Firmware test build"; release and profile): WEAR's
+#                 knob is DIFFUSE, WEAR's chain (tape, breath, grain, hiss, crackle) and the Neve compiled out (core/dsp/SizeOpt.h
+#                 IV_COLD_DIFFUSE; -cold: sublustris_versio-cold.bin, sublustris_versio_profile-cold.bin). Not a release.
 SIZE_GROUPS ?=
+COLD_DIFFUSE ?=
 LEAN ?= 1
 AUDIO_DIRECT ?= 1
 SDRAM_REFRESH ?= 1
 CTL_O3 ?=
 CANDIDATE ?=
 SIZESPIKE ?=
-TRIAL_TAG = $(if $(SIZE_GROUPS),-g$(SIZE_GROUPS))$(if $(CTL_O3),-ctlo3)$(if $(filter 1,$(LEAN)),,-nolean)$(if $(filter 0,$(HAL_OS)),-nohalos)
-TRIAL_DEFS =$(if $(SIZE_GROUPS), -DIV_SIZE_GROUPS=$(SIZE_GROUPS))$(if $(CTL_O3), -DIV_CTL_O3)$(if $(filter 1,$(LEAN)), -DIV_LEAN_LOOPS)$(if $(CANDIDATE), -DIV_PROFILE_CANDIDATE=1)$(if $(SIZESPIKE), -DIV_PROFILE_SIZESPIKE=$(SIZESPIKE))
+TRIAL_TAG = $(if $(filter 1,$(COLD_DIFFUSE)),-cold)$(if $(SIZE_GROUPS),-g$(SIZE_GROUPS))$(if $(CTL_O3),-ctlo3)$(if $(filter 1,$(LEAN)),,-nolean)$(if $(filter 0,$(HAL_OS)),-nohalos)
+TRIAL_DEFS =$(if $(filter 1,$(COLD_DIFFUSE)), -DIV_COLD_DIFFUSE=1)$(if $(SIZE_GROUPS), -DIV_SIZE_GROUPS=$(SIZE_GROUPS))$(if $(CTL_O3), -DIV_CTL_O3)$(if $(filter 1,$(LEAN)), -DIV_LEAN_LOOPS)$(if $(CANDIDATE), -DIV_PROFILE_CANDIDATE=1)$(if $(SIZESPIKE), -DIV_PROFILE_SIZESPIKE=$(SIZESPIKE))
 # AUDIO_DIRECT and SDRAM_REFRESH are release only, so their tags and defines live with release's (not TRIAL_*:
 # all-variants names the profile .bin from the release-mode make, and m0test / profile keep libDaisy's AudioHandle
 # and refresh; the audit lap times both refresh rates itself).
@@ -89,6 +93,10 @@ else ifeq ($(MODE),profile)
   TARGET    = sublustris_versio_profile$(PROFILE_TAG)
   MODE_DEFS = -DIV_MODE_PROFILE -DIV_PROFILE_HOOKS -DIV_PROFILE_FZ=$(PROFILE_FZ) \
               -DIV_PROFILE_SDRAM_TIGHT=$(PROFILE_SDRAM_TIGHT) -DIV_ITCM=$(PROFILE_ITCM)
+  # The boot BUILD line's short sha (main.cpp; profile only, so release's bytes don't move). -dirty: firmware/ or core/
+  # differ from HEAD. make doesn't track flags: delete firmware/build before a build that's handed over.
+  IV_SHA := $(shell git rev-parse --short=7 HEAD 2>/dev/null)$(shell git diff --quiet HEAD -- . ../core 2>/dev/null || echo -dirty)
+  MODE_DEFS += -DIV_BUILD_SHA=\"$(IV_SHA)\"
   ifeq ($(PROFILE_ITCM),1)
     LDSCRIPT = STM32H750IB_flash_itcm.lds
   endif

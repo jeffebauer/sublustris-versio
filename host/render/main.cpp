@@ -177,6 +177,11 @@ bool buildEngine(iv::Engine& engine, float sampleRate, int block, const std::str
 #ifndef IV_FIXED_VOICINGS // the prototype hooks (a build with the firmware's defines renders the firmware's maths)
     if (const char* hd = std::getenv("IV_HALL_DIFFUSION")) engine.setHallInLoopDiffusion(float(std::atof(hd)));
     if (const char* di = std::getenv("IV_DIFF_INDEPENDENT")) engine.setDiffuserIndependent(std::atoi(di) != 0);
+#if IV_COLD_DIFFUSE // the cold test build (firmware COLD_DIFFUSE=1): DIFFUSE is WEAR's knob, the key "era" (--set / --auto)
+    std::fprintf(stderr, "iv_render: cold build (IV_COLD_DIFFUSE): the era key is DIFFUSE, WEAR and the Neve are out\n");
+    if (std::getenv("IV_DIFFUSE") || std::getenv("IV_COLD"))
+        std::fprintf(stderr, "iv_render: IV_DIFFUSE / IV_COLD ignored in the cold build: set the era key instead\n");
+#else
     if (const char* df = std::getenv("IV_DIFFUSE")) { // renders/diffuse: DIFFUSE 0..1 (0.5 as built), off when unset
         const char* lt = std::getenv("IV_DIFFUSE_LOOP_TOP"); // the in-loop coefficient at DIFFUSE 1 (default: as built)
         const float top = lt ? float(std::atof(lt)) : iv::Engine::kDiffuseLoopTopDefault;
@@ -199,6 +204,7 @@ bool buildEngine(iv::Engine& engine, float sampleRate, int block, const std::str
         engine.setColdPrototype(std::atoi(co) != 0);
         std::fprintf(stderr, "iv_render: IV_COLD %d\n", std::atoi(co));
     }
+#endif
     if (const char* sl = std::getenv("IV_STILL_LOWS")) engine.setStillLows(std::atoi(sl) != 0);
     if (const char* ms = std::getenv("IV_MOD_SCALE")) engine.setModulationScale(float(std::atof(ms)));
     if (const char* dm = std::getenv("IV_DECAY_MAKEUP")) engine.setDecayMakeup(float(std::atof(dm)));

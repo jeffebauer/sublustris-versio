@@ -33,6 +33,9 @@
 #include "params/GestureReader.h"
 #include "params/ParamSpec.h"
 #include "params/SpaceVoicing.h"
+#if IV_COLD_DIFFUSE
+#include "params/DiffuseVoicing.h"
+#endif
 
 #include <array>
 #include <cmath>
@@ -84,7 +87,12 @@ public:
     static constexpr size_t d2Floats(float sampleRate)
     {
         return dsp::Shimmer::ringFloats(sampleRate) + dsp::TwinRoom::memoryFloats(0.5f * sampleRate)
-             + 2 * (dsp::Arena::kSkewLines - 1) * dsp::Arena::kLineFloats;
+             + 2 * (dsp::Arena::kSkewLines - 1) * dsp::Arena::kLineFloats
+#if IV_COLD_DIFFUSE
+             // the cold build: the cloud's rings or the echoes' line, one block (voicing::diffuse::blockFloats), one slice
+             + voicing::diffuse::blockFloats(sampleRate, voicing::kDiffuserRightScale) + (dsp::Arena::kSkewLines - 1) * dsp::Arena::kLineFloats
+#endif
+            ;
     }
     static constexpr size_t fastFloats(float sampleRate)
     {
@@ -93,6 +101,9 @@ public:
             for (int c = 0; c < 2; ++c)
                 for (float s : voicing::kDiffuserSeconds)
                     n += dsp::nextPow2(size_t(s * (c ? voicing::kDiffuserRightScale : 1.0f) * (twin ? 1.13f : 1.0f) * sampleRate) + 4);
+#if IV_COLD_DIFFUSE
+        n += voicing::diffuse::extraFloats(sampleRate, voicing::kDiffuserRightScale); // the cold build's short chain
+#endif
         return n;
     }
 
@@ -137,6 +148,7 @@ public:
     // Test/demo override of HALL's in-loop diffusion amount (default kHallInLoopDiffusion, v1.0.17;
     // 0..1 × kInLoopCoeff, fading out by SIZE noon).
     void  setHallInLoopDiffusion(float a) { hallInLoop_ = a; }
+#if !IV_COLD_DIFFUSE // (the cold build reads DIFFUSE from WEAR's knob instead: coldDiffuseControl)
     // PROTOTYPE (renders/diffuse, IV_DIFFUSE; docs/research/diffuse-2026-12-02.md): one DIFFUSE amount 0..1 over the
     // input diffusion and the in-loop diffusion of PLATE, HALL and CANYON together; 0.5 is as built, 0 clear early
     // reflections, 1 an instant wash (every coefficient <= 0.8). Below 0 (the default): off, the shipped sound to the bit.
@@ -155,14 +167,22 @@ public:
     // PROTOTYPE (renders/diffuse, IV_COLD): the cold firmware's base: WEAR at 0 whatever its knob and the Neve bypassed
     // (no even harmonics in the loop, no x0.7 on the highs' T60, no make-up); the safety soft clip stays.
     void  setColdPrototype(bool on) { cold_ = on; }
-    // DIFFUSE's curves (renders/diffuse): an amount as built (at DIFFUSE 0.5) at DIFFUSE d, rising to top (never under it) above 0.5.
-    static float diffuseInputCoeff(float asBuilt, float d);
-    static float diffuseLoopAmount(float asBuilt, float d, float top, float lo = 0.25f);
     float diffuseFdnTop() const { return diffuseLoopTop_ / voicing::kInLoopCoeff; }
     // MOTION's tank modulation under DIFFUSE (v2: 50 % at 0 (30 % rang: +3 dB on HALL's tallest tail peak), full from 0.5; exactly 1 otherwise).
     float diffuseModK() const { return diffuseV_ >= 2 && diffuse_ >= 0.0f && diffuse_ < 0.5f ? 0.5f + diffuse_ : 1.0f; }
+#endif
     // PROTOTYPE (renders/radio_return): the wear's level hold as MOTION's radio band leaves (EraTexture::setReturnPrototype).
     void  setRadioReturnPrototype(int mode) { texture_.setReturnPrototype(mode); }
+#endif
+#if !defined(IV_FIXED_VOICINGS) || IV_COLD_DIFFUSE
+    // DIFFUSE's curves (renders/diffuse; the cold build's too): an amount as built (at DIFFUSE 0.5) at DIFFUSE d, rising to
+    // top (never under it) above 0.5; below it the input's falls to 0, the loop's to lo x as built.
+    static float diffuseInputCoeff(float asBuilt, float d);
+    static float diffuseLoopAmount(float asBuilt, float d, float top, float lo = 0.25f);
+#endif
+#if IV_COLD_DIFFUSE
+    // The cold build: DIFFUSE now (WEAR's knob, glided; tests).
+    float coldDiffuse() const { return coldD_; }
 #endif
 #ifndef IV_FIXED_VOICINGS
     // PROTOTYPE (renders/fit_cpu's D, held back: "reduce the early reflections to 1 instead of 3 if
@@ -459,6 +479,7 @@ private:
     float diffMotionNow_ IV_ZI, diffMotionPhase_ IV_ZI; // the PLATE's wandering input allpass, samples
 #ifndef IV_FIXED_VOICINGS
     float hallInLoop_ = voicing::kHallInLoopDiffusion; // setHallInLoopDiffusion overrides it (renders/hall_diffusion)
+#if !IV_COLD_DIFFUSE
     // setDiffusePrototype / setColdPrototype (renders/diffuse): diffuse_ < 0 is off. Above 0.5 a second chain of four
     // allpasses follows the input diffusers (its own memory, desktop only), in the path whenever DIFFUSE is set.
     float diffuse_ = -1.0f, diffuseLoopTop_ = kDiffuseLoopTopDefault;
@@ -482,8 +503,31 @@ private:
 #if !defined(IV_NO_HEAP)
     std::vector<float> diffuseMem_;
 #endif
+#endif // !IV_COLD_DIFFUSE
 #else
     static constexpr float hallInLoop_ = voicing::kHallInLoopDiffusion;
+#endif
+#if IV_COLD_DIFFUSE
+    // The cold test build (docs/research/diffuse-2026-12-02.md, "Firmware test build"): WEAR's knob is DIFFUSE, v2 of the
+    // prototype on a live knob. coldD_: DIFFUSE this chunk (ERA's own 60 ms glide). Every amount follows it once a chunk;
+    // the two input-side mixes (the cloud's, the echoes') also ramp sample by sample across the chunk (from where the last
+    // chunk ended to this one's: cloudMix_ += cloudStep_, ...). The short chain's rings in fast_ (DTCM); the cloud's rings
+    // and the echoes' line share one block in d2_ (D2 SRAM): the echoes run only below 0.5, the cloud only above, and one
+    // waits for the other's ramp to reach 0 (a chunk at most); the one that stops is cleared (lazily: DelayLine::clear).
+    float coldD_ IV_ZI;
+    dsp::Diffuser<4> coldExtra_[2], coldCloud_[2];
+    dsp::DelayLine   erLine_;
+    uint32_t         erAgo_[6] IV_ZI;                    // the taps, samples
+    float            erGainL_[6] IV_ZI, erGainR_[6] IV_ZI; // gain x equal-power pan, each tap
+    float cloudMix_ IV_ZI, cloudTo_ IV_ZI, cloudStep_ IV_ZI; // the cloud's share: now, at the chunk's end, per sample
+    float erWeight_ IV_ZI, erTo_ IV_ZI, erStep_ IV_ZI;       // the echoes' level: the same
+    bool  cloudRun_ IV_ZI, erRun_ IV_ZI;                     // this chunk
+    bool  hallJoin_ IV_ZI; // HALL above SIZE noon: DIFFUSE's in-loop diffusion in (voicing::diffuse::kHallJoinAt)
+    float erL_[kChunk] IV_ZI, erR_[kChunk] IV_ZI;            // the chunk's echoes, for the wet
+    void  coldDiffuseControl(bool snap, int n);
+    void  coldCloud(float& pl, float& pr);
+    void  coldEchoes(float& pl, float& pr, float dryL, float dryR, int i);
+    bool  coldDiffusePrepare(float sampleRate);
 #endif
 
     // Freeze (ADR 0009–0011). Button and gate edges this block, by offset.

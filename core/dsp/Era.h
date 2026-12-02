@@ -77,7 +77,12 @@ private:
     // B; until then only the x² lost its mean, at 5 Hz).
     static float saturate(float x, float ev, float ec, float& mean)
     {
+#if IV_COLD_DIFFUSE
+        (void)ev; // the cold build: the Neve bypassed (the Engine sends 0: x + 0 x² is x), the always-on soft clip alone
+        const float y = softClip(x, voicing::kSatCeiling);
+#else
         const float y = softClip(x + ev * (x * x), voicing::kSatCeiling);
+#endif
         mean += ec * ((y - x) - mean);
         return y - mean;
     }
