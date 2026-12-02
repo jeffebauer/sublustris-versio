@@ -1424,6 +1424,7 @@ IV_FLASH_OS bool Engine::coldDiffusePrepare(float sampleRate)
         echoHpK_ = 1.0f - std::exp(-6.2831853f * df::kEchoHpHz / sampleRate);
         echoLfoInc_ = df::kEchoModHz / sampleRate;
         echoLfo_ = echoLp_ = echoHp_ = 0.0f;
+        echoLift_ = 1.0f; // the wet's lift as prepared (wetLiftNow_'s start)
     }
     return ok;
 }
