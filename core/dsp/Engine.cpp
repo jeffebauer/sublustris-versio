@@ -284,6 +284,9 @@ IV_SIZE_OPT void Engine::reset()
 #endif
     for (auto& p : predelay_) p.clear();
     for (auto& d : diffuser_) d.clear();
+#ifndef IV_FIXED_VOICINGS
+    for (auto& d : diffuseExtra_) d.clear();
+#endif
     activeSpace_ = normalisedToSwitch(values_[static_cast<size_t>(ParamId::Space)]);
     setEarlyTapsForSpace();
     flipPhase_ = 0;
@@ -575,7 +578,11 @@ IV_SIZE_OPT void Engine::applySpace(bool snap, int n, bool snapInput) // once pe
 
     // Freezing: loss → 0, highs kept (ratio → 1), the governor caps paint.
     // ERA's darkening scales the high end's T60 share with TONE (Era.h).
+#ifndef IV_FIXED_VOICINGS
+    const map::EraWear wear = map::eraMix(cold_ ? 0.0f : smoothed(ParamId::Era)); // once a chunk (cold: WEAR 0, renders/diffuse)
+#else
     const map::EraWear wear = map::eraMix(smoothed(ParamId::Era)); // once a chunk
+#endif
     const float toneRatio = map::toneHighT60Ratio(tone) * voicing::kNeveHighRatio;
     const float sizeT60 = activeSpace_ == 1 ? map::hallT60Scale(hallSize_) : 1.0f;
     // Endless follows the playing (v1.0.61, ADR 0008 amendment; the owner's pick C on renders/decay_endless_match):
@@ -600,7 +607,13 @@ IV_SIZE_OPT void Engine::applySpace(bool snap, int n, bool snapInput) // once pe
                  : approach(wearKey_, target, float(n) / sampleRate_
                                               * (target > wearKey_ ? 1.0f / voicing::kCanyonWearAttackSeconds : 1.0f / voicing::kCanyonWearReleaseSeconds));
     }
+#ifndef IV_FIXED_VOICINGS
+    // Cold (renders/diffuse): PLATE's and HALL's highs without the Neve's x0.7; CANYON's own share already undoes it (as built).
+    const float spaceRatio = massive ? map::massiveHighRatio(toneRatio, decayFin)
+                                     : (cold_ ? toneRatio / voicing::kNeveHighRatio : toneRatio);
+#else
     const float spaceRatio = massive ? map::massiveHighRatio(toneRatio, decayFin) : toneRatio;
+#endif
     const float highRatio = spaceRatio + freezeMix_ * (1.0f - spaceRatio);
     // Frozen: full weight (only the pad's own hold acts, there's no floor). Not frozen: DECAY's own
     // weight at once, not glided with freezeMix_: gliding it pulled a fed pad (above the floor) down
@@ -749,6 +762,12 @@ IV_SIZE_OPT void Engine::applySpace(bool snap, int n, bool snapInput) // once pe
         // noon, so medium and large HALLs stay as they were (with it they measured ~2 dB quieter at
         // full SIZE and no less grainy).
         const float hallDiff = hallInLoop_ * std::fmax(0.0f, 1.0f - hallSize_ / voicing::kHallInLoopUntilSize);
+#ifndef IV_FIXED_VOICINGS
+        if (diffuse_ >= 0.0f) { // renders/diffuse: DIFFUSE over the in-loop amount (a frozen CANYON still goes to at least full)
+            const float dm = diffuseLoopAmount(diff, diffuse_), dh = diffuseLoopAmount(hallDiff, diffuse_);
+            fdn_.setInLoopDiffusion(massive ? std::fmax(dm, dm + freezeMix_ * (1.0f - dm)) : dh);
+        } else
+#endif
         fdn_.setInLoopDiffusion(massive ? diff + freezeMix_ * (1.0f - diff) : hallDiff);
         // HALL's allpasses scale with its mean line, so a small
         // room stays small (MASSIVE's lengths at a 0.2 s mean and up).
@@ -828,6 +847,13 @@ IV_SIZE_OPT void Engine::applySpace(bool snap, int n, bool snapInput) // once pe
         lowFdn_.setFloorDb(rampFloor);
         lowFdn_.setHoldDb(holdDb);
         // HALL's lows keep their own in-loop diffusion at every SIZE, and sit louder to hold their level (v1.0.76, ADR 0052).
+#ifndef IV_FIXED_VOICINGS
+        if (diffuse_ >= 0.0f) { // renders/diffuse: the still lows' in-loop amount follows DIFFUSE too
+            const float dm = diffuseLoopAmount(diff, diffuse_);
+            lowFdn_.setInLoopDiffusion(massive ? std::fmax(dm, dm + freezeMix_ * (1.0f - dm))
+                                               : diffuseLoopAmount(voicing::kHallLowsInLoopDiffusion, diffuse_));
+        } else
+#endif
         lowFdn_.setInLoopDiffusion(massive ? diff + freezeMix_ * (1.0f - diff) : voicing::kHallLowsInLoopDiffusion);
         // From the SIZE its lines crossfade to, not the glided hallSize_: its allpasses are in the loop at every SIZE now, so
         // still gliding after the crossfade they bent everything through them (a SIZE flick on a held note, ADR 0052).
@@ -860,6 +886,9 @@ IV_SIZE_OPT void Engine::applySpace(bool snap, int n, bool snapInput) // once pe
     dsp::EraMix loopEra;
     loopEra.even = voicing::kNeveEven;
     loopEra.even *= keep * (1.0f - gw);
+#ifndef IV_FIXED_VOICINGS
+    if (cold_) loopEra.even = 0.0f; // cold (renders/diffuse): the Neve bypassed
+#endif
     // Past a 2.3 s tail the x² share falls as (2.3 s / T60)^2 (v1.0.84, ADR 0062; renders/bass_fix's C2): its difference
     // tones pile up in the bass in proportion to how long the loop holds them, so a long tail keeps a short one's warmth.
     {
@@ -893,7 +922,11 @@ IV_SIZE_OPT void Engine::applySpace(bool snap, int n, bool snapInput) // once pe
     }
     // The wet's level after the chain's own hold: the Neve base's, and the band's ~0.7 dB on music (LUFS against the
     // Neve base, HALL and MASSIVE: the skank, keys, the full mix's send; v1.0.42), now following it on MOTION.
+#ifndef IV_FIXED_VOICINGS
+    eraMakeup_ = dsp::dbGain((cold_ ? 0.0f : voicing::kMakeupNeveDb) + 0.7f * radio.bandW);
+#else
     eraMakeup_ = dsp::dbGain(voicing::kMakeupNeveDb + 0.7f * radio.bandW);
+#endif
 
     tilt_.set(smoothed(ParamId::Tone));
 #ifndef IV_FIXED_VOICINGS
@@ -919,7 +952,12 @@ IV_SIZE_OPT void Engine::applySpace(bool snap, int n, bool snapInput) // once pe
     for (int c = 0; c < 2; ++c)
         for (int k = 0; k < 4; ++k) {
             float& g = diffuser_[c].stage[k].coeff;
+#ifndef IV_FIXED_VOICINGS
+            const float target = diffuse_ >= 0.0f ? diffuseInputCoeff(voicing::kDiffuserCoeff[k] * diffusion, diffuse_)
+                                                  : voicing::kDiffuserCoeff[k] * diffusion;
+#else
             const float target = voicing::kDiffuserCoeff[k] * diffusion;
+#endif
             g += glide * (target - g);
             if (std::fabs(target - g) < 1e-6f) g = target;
         }
@@ -978,6 +1016,9 @@ IV_SIZE_OPT void Engine::applySpace(bool snap, int n, bool snapInput) // once pe
         dsp::EraMix tEra;
         tEra.even = voicing::kNeveEven;
         tEra.even *= 1.0f - map::governorWeight(tDecay);
+#ifndef IV_FIXED_VOICINGS
+        if (cold_) tEra.even = 0.0f;
+#endif
         if (plate) {
             twinPlate_.setScale(map::plateScale(tSize), snap);
             twinPlate_.setDecayRate(tRate);
@@ -1019,6 +1060,50 @@ IV_SIZE_OPT bool Engine::eraChanged(int which, const dsp::EraMix& m)
 }
 
 #ifndef IV_FIXED_VOICINGS
+// PROTOTYPE (renders/diffuse; docs/research/diffuse-2026-12-02.md): DIFFUSE 0..1, 0.5 as built. Below 0.5 each amount
+// falls towards none (the input diffusers to 0: clear reflections; the loop's to a quarter, so the tanks don't turn to bare
+// combs); above it each rises to its top (every allpass coefficient 0.8 at most, well inside stability), and a second chain
+// of four input allpasses comes in (0 -> 0.7).
+namespace {
+constexpr float kDiffuseInputTop = 0.8f;                         // the input diffusers' coefficient at DIFFUSE 1
+constexpr float kDiffuseLoopTop = 0.8f / voicing::kInLoopCoeff;  // the FDNs' in-loop amount at DIFFUSE 1 (coefficient 0.8)
+constexpr float kDiffuseExtraTop = 0.7f;                         // the second chain's coefficient at DIFFUSE 1
+constexpr float kDiffuseExtraSeconds[4] = {0.0017f, 0.0026f, 0.0053f, 0.0071f};
+} // namespace
+
+float Engine::diffuseInputCoeff(float asBuilt, float d)
+{
+    return d <= 0.5f ? asBuilt * (2.0f * d) : asBuilt + (kDiffuseInputTop - asBuilt) * (2.0f * d - 1.0f);
+}
+
+float Engine::diffuseLoopAmount(float asBuilt, float d, float top)
+{
+    if (top <= 0.0f) top = kDiffuseLoopTop;
+    return d <= 0.5f ? asBuilt * (0.25f + 1.5f * d) : asBuilt + (top - asBuilt) * (2.0f * d - 1.0f);
+}
+
+void Engine::setDiffusePrototype(float amount)
+{
+    diffuse_ = amount < 0.0f ? -1.0f : (amount > 1.0f ? 1.0f : amount);
+    if (diffuse_ < 0.0f) return;
+    const float d = diffuse_;
+    plate_.setDecayDiffusion(diffuseLoopAmount(0.70f, d, 0.80f), diffuseLoopAmount(0.50f, d, 0.70f));
+    diffuseExtraCoeff_ = d <= 0.5f ? 0.0f : kDiffuseExtraTop * (2.0f * d - 1.0f);
+#if !defined(IV_NO_HEAP)
+    size_t n = 0;
+    for (int c = 0; c < 2; ++c)
+        for (float s : kDiffuseExtraSeconds)
+            n += dsp::nextPow2(size_t(s * (c ? voicing::kDiffuserRightScale : 1.0f) * sampleRate_) + 4);
+    diffuseMem_.assign(n, 0.0f);
+    diffuseArena_.reset(diffuseMem_.data(), n);
+    for (int c = 0; c < 2; ++c)
+        for (int k = 0; k < 4; ++k) {
+            const float s = kDiffuseExtraSeconds[k] * (c ? voicing::kDiffuserRightScale : 1.0f);
+            diffuseExtra_[c].stage[k].init(diffuseArena_, uint32_t(s * sampleRate_), diffuseExtraCoeff_);
+        }
+#endif
+}
+
 // PROTOTYPE (setDiffuserIndependent): lengths of their own for the right side, each shorter
 // than the 1.071x copy the buffers were sized for, mutually prime in samples at 48 kHz.
 void Engine::setDiffuserIndependent(bool on)
@@ -1304,6 +1389,12 @@ IV_LEAN_PROCESS void Engine::process(const float* inL, const float* inR, float* 
             pr *= flipGain_;
             pl = diffuser_[0].process(pl);
             pr = diffuser_[1].process(pr);
+#ifndef IV_FIXED_VOICINGS
+            if (diffuse_ >= 0.0f) { // renders/diffuse: the second chain (coefficient 0 up to DIFFUSE 0.5: a plain ~17 ms delay)
+                pl = diffuseExtra_[0].process(pl);
+                pr = diffuseExtra_[1].process(pr);
+            }
+#endif
             prof::mark(prof::kInput);
             // SHIMMER: the diffused input, an octave up, joins it into the tank (recording while ONSET is on
             // SHIMMER since v1.0.81, below; always until then). Its recording fades with a SPACE flip as the
@@ -1689,6 +1780,9 @@ IV_MORPH_COLD void Engine::morphFlip(int to, int n)
     swell_.reset();
     morphStopTwin();
     for (auto& d : diffuser_) d.clear();
+#ifndef IV_FIXED_VOICINGS
+    for (auto& d : diffuseExtra_) d.clear();
+#endif
 }
 
 // A freeze early in a morph, the old tank holding most of the sound: it goes back to being the tank in use, under the freeze (its

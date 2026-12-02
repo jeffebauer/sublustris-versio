@@ -11,8 +11,8 @@ namespace {
 
 using namespace plate;
 
-constexpr float kDecayDiffusion1 = 0.70f; // the modulated allpasses (drawn with inverted signs)
-constexpr float kDecayDiffusion2 = 0.50f;
+// Dattorro's decay diffusion 1 (the modulated allpasses, drawn with inverted signs) and 2: Plate's dd1_ / dd2_, 0.70 / 0.50
+// (a desktop prototype can set them, renders/diffuse).
 // The allpass sine's rates: slow, at a fifth of what they were (v1.0.74, ADR 0050): the tail sits still and rings.
 constexpr float kLfoHz[2] = {0.142f, 0.186f};
 // Output taps (his Table 2): which branch, which element, offset (samples at
@@ -500,9 +500,9 @@ IV_SIZE_OPT void Plate::processXf(const float* inL, const float* inR, float* out
             float x = in[b] + b_[1 - b].out;
             br.modNow += br.modStep;
             float d = xfRead(br.ap1, br.ap1Len + br.modNow, o.len[0] + br.modNow, br.i1, o.st[0], t, 1.0f, g[0], f);
-            const float v1 = x - kDecayDiffusion1 * d;
+            const float v1 = x - dd1_ * d;
             br.ap1.write(v1);
-            x = d + kDecayDiffusion1 * v1;
+            x = d + dd1_ * v1;
             early[b] = x;
             br.d1.write(x);
             br.longNow[0] += br.longStep[0];
@@ -511,9 +511,9 @@ IV_SIZE_OPT void Plate::processXf(const float* inL, const float* inR, float* out
             br.x1 = x;
             x = br.y1;
             d = xfRead(br.ap2, br.ap2Len, o.len[2], br.i3, o.st[2], t, 1.0f, g[2], f);
-            const float v2 = x + kDecayDiffusion2 * d;
+            const float v2 = x + dd2_ * d;
             br.ap2.write(v2);
-            x = d - kDecayDiffusion2 * v2;
+            x = d - dd2_ * v2;
             br.d2.write(x);
             br.longNow[1] += br.longStep[1];
             x = xfRead(br.d2, br.d2Len + br.longNow[1], o.len[3] + br.longNow[1], br.i4, o.st[3], t + 1, o.corr[1], g[3], f);
@@ -591,9 +591,9 @@ void Plate::process(const float* inL, const float* inR, float* outL, float* outR
                 // Modulated allpass, decay diffusion 1 (inverted signs).
                 br.modNow += br.modStep;
                 const float d1 = readAp(br.ap1, br.ap1Len + br.modNow, br.i1);
-                const float v1 = x - kDecayDiffusion1 * d1;
+                const float v1 = x - dd1_ * d1;
                 br.ap1.write(v1);
-                x = d1 + kDecayDiffusion1 * v1;
+                x = d1 + dd1_ * v1;
                 early[b] = x;
                 // Delay, then loss (DECAY + TONE, Jot).
                 br.d1.write(x);
@@ -604,9 +604,9 @@ void Plate::process(const float* inL, const float* inR, float* outL, float* outR
                 x = br.y1;
                 // Allpass, decay diffusion 2.
                 const float d2 = steady ? br.ap2.allpassFull(ap2Di[b], ap2Eta[b], br.i3) : allpassFilling(br.ap2, br.ap2Len, br.i3);
-                const float v2 = x + kDecayDiffusion2 * d2;
+                const float v2 = x + dd2_ * d2;
                 br.ap2.write(v2);
-                x = d2 - kDecayDiffusion2 * v2;
+                x = d2 - dd2_ * v2;
                 // Delay, then loss.
                 br.d2.write(x);
                 br.longNow[1] += br.longStep[1];

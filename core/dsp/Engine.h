@@ -137,6 +137,17 @@ public:
     // Test/demo override of HALL's in-loop diffusion amount (default kHallInLoopDiffusion, v1.0.17;
     // 0..1 × kInLoopCoeff, fading out by SIZE noon).
     void  setHallInLoopDiffusion(float a) { hallInLoop_ = a; }
+    // PROTOTYPE (renders/diffuse, IV_DIFFUSE; docs/research/diffuse-2026-12-02.md): one DIFFUSE amount 0..1 over the
+    // input diffusion and the in-loop diffusion of PLATE, HALL and CANYON together; 0.5 is as built, 0 clear early
+    // reflections, 1 an instant wash (every coefficient <= 0.8). Below 0 (the default): off, the shipped sound to the bit.
+    // Set after prepare(), before the render.
+    void  setDiffusePrototype(float amount);
+    // PROTOTYPE (renders/diffuse, IV_COLD): the cold firmware's base: WEAR at 0 whatever its knob and the Neve bypassed
+    // (no even harmonics in the loop, no x0.7 on the highs' T60, no make-up); the safety soft clip stays.
+    void  setColdPrototype(bool on) { cold_ = on; }
+    // DIFFUSE's curves (renders/diffuse): an amount as built (at DIFFUSE 0.5) at DIFFUSE d; top <= 0: the FDNs' (0.8 / kInLoopCoeff).
+    static float diffuseInputCoeff(float asBuilt, float d);
+    static float diffuseLoopAmount(float asBuilt, float d, float top = 0.0f);
     // PROTOTYPE (renders/radio_return): the wear's level hold as MOTION's radio band leaves (EraTexture::setReturnPrototype).
     void  setRadioReturnPrototype(int mode) { texture_.setReturnPrototype(mode); }
 #endif
@@ -435,6 +446,16 @@ private:
     float diffMotionNow_ IV_ZI, diffMotionPhase_ IV_ZI; // the PLATE's wandering input allpass, samples
 #ifndef IV_FIXED_VOICINGS
     float hallInLoop_ = voicing::kHallInLoopDiffusion; // setHallInLoopDiffusion overrides it (renders/hall_diffusion)
+    // setDiffusePrototype / setColdPrototype (renders/diffuse): diffuse_ < 0 is off. Above 0.5 a second chain of four
+    // allpasses follows the input diffusers (its own memory, desktop only), in the path whenever DIFFUSE is set.
+    float diffuse_ = -1.0f;
+    bool  cold_ = false;
+    float diffuseExtraCoeff_ = 0.0f;
+    dsp::Arena diffuseArena_;
+    dsp::Diffuser<4> diffuseExtra_[2];
+#if !defined(IV_NO_HEAP)
+    std::vector<float> diffuseMem_;
+#endif
 #else
     static constexpr float hallInLoop_ = voicing::kHallInLoopDiffusion;
 #endif

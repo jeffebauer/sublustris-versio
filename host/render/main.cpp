@@ -177,6 +177,14 @@ bool buildEngine(iv::Engine& engine, float sampleRate, int block, const std::str
 #ifndef IV_FIXED_VOICINGS // the prototype hooks (a build with the firmware's defines renders the firmware's maths)
     if (const char* hd = std::getenv("IV_HALL_DIFFUSION")) engine.setHallInLoopDiffusion(float(std::atof(hd)));
     if (const char* di = std::getenv("IV_DIFF_INDEPENDENT")) engine.setDiffuserIndependent(std::atoi(di) != 0);
+    if (const char* df = std::getenv("IV_DIFFUSE")) { // renders/diffuse: DIFFUSE 0..1 (0.5 as built), off when unset
+        engine.setDiffusePrototype(float(std::atof(df)));
+        std::fprintf(stderr, "iv_render: IV_DIFFUSE %.3f\n", std::atof(df));
+    }
+    if (const char* co = std::getenv("IV_COLD")) { // renders/diffuse: WEAR 0 and the Neve bypassed
+        engine.setColdPrototype(std::atoi(co) != 0);
+        std::fprintf(stderr, "iv_render: IV_COLD %d\n", std::atoi(co));
+    }
     if (const char* sl = std::getenv("IV_STILL_LOWS")) engine.setStillLows(std::atoi(sl) != 0);
     if (const char* ms = std::getenv("IV_MOD_SCALE")) engine.setModulationScale(float(std::atof(ms)));
     if (const char* dm = std::getenv("IV_DECAY_MAKEUP")) engine.setDecayMakeup(float(std::atof(dm)));
