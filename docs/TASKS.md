@@ -22,7 +22,7 @@
 
 ### Decide
 - [ ] **Post the v1.0.86 update on Modwiggler** (drafted in BBCode: `dist/v1.0.86-modwiggler-post.txt`; thanks lfad by name).
-- [ ] **Reply on Modwiggler about DIFFUSE** (drafted in BBCode: `dist/v1.0.86-modwiggler-diffuse-reply.txt`; it says a DIFFUSE prototype is being tried, no promises).
+- [x] **Reply on Modwiggler about DIFFUSE**: posted 2 Dec 2026 (the cold test build, the melting echoes next, custom panels and a call for interest; `dist/v1.0.86-modwiggler-diffuse-reply.txt`). Watch the thread for panel interest and replies.
 - [ ] **Three leftover branches** (no worktrees; say if they can go): `claude/rack-levels` (the 29 Oct HALL/CANYON level match, overtaken), `proto/lap-v1082` (v1.0.82's lap build), `proto/radio-return-ship` (shipped in v1.0.82). `claude/input-stop` stays for `input_stop2`.
 
 ### When convenient
