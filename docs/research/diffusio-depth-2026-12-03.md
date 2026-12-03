@@ -226,3 +226,67 @@ lines should land about a point under the SHIMMER lines at the same flips: ~97.5
 - Flipping SPACE out of CANYON at big SIZE, the faint tick that today's builds already have can come through a little
   clearer in NATURAL with the echoes (they no longer feed the reverb through the flip). Worth a listen at SIZE fully right.
 - D (BLOOM holding the melt) is 4 B over the budget on top of this build: ~20 B more to find before it can join.
+
+## D in firmware (proto/diffusio-fw3, 3 Dec 2026)
+
+The owner picked D on all three BLOOM cards (ADR 0066). It is now the cold build's own path (desktop and module), on top of
+B: in BLOOM the echo loop's melt is `b x (1 - 0.6 x DEPTH)` (Engine.cpp `IV_DEPTH_HOLD`, `echoHold_`), glided over 0.1 s, the
+echoes' level keeping DIFFUSE's own b. The desktop hook `IV_DEPTH_IDEA` keeps 1 (B alone, e93fa5a) and 0 (bc794e8's routing);
+3 (unset) is as built. The Makefile's `DEPTH_IDEA` measure is gone. Test firmware: `dist/diffusio-test-5d0c072/` (built from
+5d0c072).
+
+**The glide kept its exp.** The brief's first candidate, a fixed per-chunk step for the 0.1 s glide instead of `blockK`, came
+out larger: `blockK` is already linked (only a call and an 8 B veneer from flash), while `n / (0.1 x 48000)` costs a convert,
+a literal and a multiply (+12 B net), and a divide by the sample rate +20 B. So the glide is the prototype's, to the bit.
+
+**Flash** (cold release, against 112,640 B; `nm` against e93fa5a's cold ELF):
+
+| | cold release | budget | ITCM |
+|---|---|---|---|
+| e93fa5a (B) | 112,532 B | 108 left | 62,664 |
+| D as the prototype compiled it (`DEPTH_IDEA=3`) | 112,644 (+112) | 4 over | 62,664 |
+| `echoHold_` moved up with the cold scalars (short offsets; processTwoTanks -24, onGesture -16, applySpace -12, process +12, prepare +8; no `Engine()` initialiser) | 112,612 (-32) | 28 left | 62,640 |
+| the ONSET switch passed in (applySpace's `attack`, not the knob read again and mapped) | **112,588** (-24) | **52 left** | **62,640** |
+
+Net against e93fa5a: +56 B (coldDiffuseControl +76, the `blockK` veneer +8, the member move -28). No new libm calls (cosf
+expf log10f logf powf sinf sqrtf). RAM unchanged (.bss 502,500, DTCM 93,664, D2 258,280: `echoHold_` sits in padding). Cold
+profile 128,808 B (+612: the lap's 14 BLOOM lines). Normal release 112,596 B, cmp-identical to v1.0.86; normal profile
+127,900 as before.
+
+**Checks** (`tools/pages/diffusio_fw3_checks.py`; the identity runs: same_render's cases plus nine BLOOM DEPTH sweeps, nine
+BLOOM still cases at DEPTH 1 and three ONSET-switching cases, at DIFFUSE as built, 0, 0.15, 0.25 and 0.3):
+- Against the prototype's `IV_DEPTH_IDEA=3` (9c1cabd's cold Renderer): SAME 325/325, sweeps and switches included: D is the
+  prototype's, bit for bit.
+- Against e93fa5a's cold Renderer at DIFFUSE as built, 0, 0.25, 0.5, 0.75: SAME 301/325; the 24 that differ are BLOOM (and
+  the ONSET-switching cases) at DIFFUSE 0.25, as they should. NATURAL, SHIMMER, DIFFUSE 0 and DIFFUSE 0.5 and above: SAME.
+  With `IV_DEPTH_IDEA=1` the new Renderer equals e93fa5a's everywhere (203/203). Normal build: SAME 60/60 against
+  proto/diffusio-fw2's, ctest 100 % of 31.
+- Sweeps in BLOOM (SIZE noon, chord / hits / held tones, PLATE / HALL / CANYON), the worst 1 ms frame against e93fa5a's same
+  sweep: DEPTH 0 -> 1 -> 0 at DIFFUSE 0.15 within +0.2 dB (worst of 9 15.6 dB, e93fa5a's 15.5), at 0.3 +0.3 (9.9 against
+  9.6), at 0.45 +0.0 (8.9, 8.9); DIFFUSE 0.3 -> 0.7 -> 0.3 at DEPTH 1 within +0.5 (worst 7.0 dB, e93fa5a's 14.7). No zipper.
+- ONSET switched every 4 s (NATURAL -> BLOOM -> SHIMMER -> NATURAL -> SHIMMER -> BLOOM -> NATURAL) at DIFFUSE 0.3, DEPTH 1,
+  SIZE 0 and noon: every switch within +0.7 dB of e93fa5a's (SHIMMER -> NATURAL on hits, 5.4 against 4.7, 21 dB under the
+  wet); the worst frame anywhere 11.5 dB, e93fa5a's 11.6.
+- SPACE flips in BLOOM (DIFFUSE 0.3, DEPTH 1, SIZE 0 / noon / 1): within +1.3 dB (HALL -> CANYON on hits in PLATE at SIZE 1,
+  6.1 against 4.8, 1.7 dB under the wet: the hits' own attacks); the worst frame anywhere 7.0 dB, e93fa5a's 6.9.
+- Levels (BLOOM; PLATE / HALL / CANYON x SIZE 0 / 0.6 / 1 x DECAY 0.5 / 0.95 x DIFFUSE 0.15 / 0.3 x DEPTH 0 / 0.5 / 1; 2 s of
+  noise, then 28 s): against e93fa5a at the same settings 0-4 s +0.00 .. +1.56 dB, 4-8 s -0.34 .. +0.44 dB (clearer repeats
+  carry a little more level), never more than +0.11 dB over the louder of e93fa5a's same DIFFUSE and its DIFFUSE 0 (D's own
+  range). No tail grows: the fall from 4-8 s to 16-30 s at most 0.36 dB shallower than e93fa5a's (tails under -100 dBFS left
+  out: PLATE SIZE 1 DECAY 0.5 is gone by 16 s in both).
+- Ten-minute endless holds and freezes in BLOOM (DEPTH 1, DIFFUSE 0.3, SIZE 0 and noon, PLATE / HALL / CANYON): all twelve
+  within 0.43 dB from the first minute to the tenth (the widest CANYON's endless hold at noon, -19.8 .. -19.4 dBFS), none
+  growing.
+- Cold ctest: 10 of 31 fail, the same ten as e93fa5a's cold build (density, era, fdn, golden, massive, motion, output,
+  plate_freeze, plate_xfade, twin_level), and the whole log reads the same, line for line (no test runs BLOOM's echoes with
+  DEPTH up).
+
+**CPU (estimate; the lap decides).** D is once a chunk: two knob reads, a compare, three multiplies and `blockK` (its 16-entry
+memo scanned, ~100 cycles at worst), ~130 cycles a chunk, ~2,000 chunks a second: ~5 cycles a sample of the ~10,000, about
+0.05 %. Nothing per sample changes (the loop's coefficients are set once a chunk as before). So the BLOOM lines at DF0.3
+should land where the BLOOM lines at DF0 do (the echoes running either way). The profile build's lap has 14 more lines in
+BLOOM at DF0.3 with DEPTH fully right (82 lines, ~21 min): CANYON <-> PLATE at FREEZE +50 / +220 ms, the four other
+directions at +220 ms, the owner's gesture (4) and the two heavy CANYON <-> PLATE flips.
+
+**Open (for the owner):** is 60 % enough? At DEPTH fully right, DIFFUSE 0.3 melts about as DIFFUSE 0.15 does with DEPTH left;
+the stronger version (past DIFFUSE 0's crispness) wasn't tried.
