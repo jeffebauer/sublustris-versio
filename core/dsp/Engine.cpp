@@ -27,14 +27,15 @@ namespace iv {
 #define IV_DIFFUSE_PROTO 0
 #endif
 
-// The cold build's DEPTH with the melting echoes (ADR 0066): echoes first in NATURAL (B) is how it's built, on the desktop and
-// the module. BLOOM holding the melt (D, idea 3; picked, not yet in a firmware) is the desktop's hook (setDepthIdeaPrototype
-// 3), or compiled into a cold firmware (IV_DEPTH_IDEA_FW=3) to measure its bytes and time. Unset: its code isn't there.
+// The cold build's DEPTH with the melting echoes (ADR 0066): echoes first in NATURAL (B) and BLOOM holding the melt (D) are how
+// it's built, on the desktop and the module. The desktop keeps the older routings behind setDepthIdeaPrototype (1: B alone,
+// e93fa5a; 0: bc794e8's, neither).
 #if IV_COLD_DIFFUSE && !defined(IV_FIXED_VOICINGS)
 #define IV_DEPTH_HOLD (depthIdea_ == 3)
-#elif IV_COLD_DIFFUSE && defined(IV_DEPTH_IDEA_FW) && IV_DEPTH_IDEA_FW == 3
+#elif IV_COLD_DIFFUSE
 #define IV_DEPTH_HOLD 1
 #endif
+
 
 // The profile build has no wet lift (Engine.h).
 #if !defined(IV_MODE_PROFILE)
@@ -619,7 +620,7 @@ IV_SIZE_OPT void Engine::applySpace(bool snap, int n, bool snapInput) // once pe
     // ERA's darkening scales the high end's T60 share with TONE (Era.h).
 #if IV_COLD_DIFFUSE
     // The cold build: WEAR's knob is DIFFUSE (coldDiffuseControl), the wear at 0 (eraMix(0): every field 0).
-    coldDiffuseControl(snap && snapInput, n);
+    coldDiffuseControl(snap && snapInput, n, attack);
     const map::EraWear wear{};
 #elif IV_DIFFUSE_PROTO
     const map::EraWear wear = map::eraMix(cold_ ? 0.0f : smoothed(ParamId::Era)); // once a chunk (cold: WEAR 0, renders/diffuse)
@@ -1266,7 +1267,7 @@ void Engine::diffuseEarly(float l, float r, float& el, float& er)
 // diffusion, HALL's in-loop join (hallJoin_), and the two input-side mixes' ramps across the chunk; applySpace does the rest
 // (the input diffusers' targets, glided 50 ms more; the FDNs' in-loop amounts, which glide in the tank; MOTION's depth).
 // snap (reset): straight to the targets. Out of ITCM, in flash (a few hundred bytes once a chunk; ITCM is full).
-IV_FLASH_OS void Engine::coldDiffuseControl(bool snap, int n)
+IV_FLASH_OS void Engine::coldDiffuseControl(bool snap, int n, int attack)
 {
     namespace df = voicing::diffuse;
     const float d = coldD_ = smoothed(ParamId::Era);
@@ -1318,20 +1319,17 @@ IV_FLASH_OS void Engine::coldDiffuseControl(bool snap, int n)
     if (snap || std::fabs(spacing - echoSpacing_) > df::kEchoHysteresis * echoSpacing_) echoSpacing_ = spacing;
     // the line's least: the cubic read's 2 samples under the wobble's reach (SIZE's 25 ms leaves 30: the diffuser fits whole)
     echoTarget_ = std::fmin(echoMaxD_, std::fmax(2.0f + df::kEchoModSamples, echoSpacing_ * sr - apSum));
-#ifdef IV_DEPTH_HOLD
-    float bm = b; // the melt's b: DIFFUSE's, or (idea 3, BLOOM) eased toward DIFFUSE 0's by a long DEPTH
+    float bm = b; // the melt's b: DIFFUSE's, or (ADR 0066's D, BLOOM) eased toward DIFFUSE 0's by a long DEPTH
     if (IV_DEPTH_HOLD) {
         // A long swell keeps the repeats clearer for longer: the blur, damping and loop gain move toward DIFFUSE 0's by
         // kDepthHold x DEPTH (DEPTH is the swell's length on a log scale, 0.12-4 s), so DIFFUSE still sets the melt and the
-        // echoes' level (erWeight_, echoOut_ keep DIFFUSE's b). Glided over 0.1 s (an ONSET change mustn't step the loop).
+        // echoes' level (erWeight_, echoOut_ keep DIFFUSE's b). Glided over 0.1 s (an ONSET change mustn't step the loop),
+        // from the ONSET switch itself (applySpace's attack, passed in: cheaper than reading the knob again).
         constexpr float kDepthHold = 0.6f;
-        const float hold = normalisedToSwitch(smoothed(ParamId::Attack)) == 1 ? kDepthHold * smoothed(ParamId::Time) : 0.0f;
+        const float hold = attack == 1 ? kDepthHold * smoothed(ParamId::Time) : 0.0f;
         echoHold_ = snap ? hold : echoHold_ + blockK(0.1f, n) * (hold - echoHold_);
         bm = b * (1.0f - echoHold_);
     }
-#else
-    const float bm = b;
-#endif
     const float g = df::kEchoApAt0 + bm * (df::kEchoApAt5 - df::kEchoApAt0);
     const float gs = df::kEchoSideAt0 + bm * (df::kEchoSideAt5 - df::kEchoSideAt0);
 #pragma GCC unroll 1

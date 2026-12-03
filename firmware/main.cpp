@@ -2111,6 +2111,10 @@ struct MorphLine {
 };
 unsigned gMorphLaps = 0;
 
+#if defined(IV_COLD_DIFFUSE) && IV_COLD_DIFFUSE
+// The cold lap's BLOOM-holding-the-melt lines (ADR 0066's D): DEPTH set after the line's other knobs (-1: theirs).
+float gLapDepth = -1.0f;
+#endif
 void RunMorphLine(const MorphLine& c, float fs, float& worst, unsigned& lateAll, const char* tag)
 {
     static const char* const kSp[3] = {"PLATE", "HALL", "CANYON"};
@@ -2130,6 +2134,9 @@ void RunMorphLine(const MorphLine& c, float fs, float& worst, unsigned& lateAll,
         engine.setParam(ParamId::Size, gKnobBase[4] = 0.5f);
     }
     if (c.size0 || flick || sweep) engine.setParam(ParamId::Size, gKnobBase[4] = 0.01f * float(c.size0));
+#if defined(IV_COLD_DIFFUSE) && IV_COLD_DIFFUSE
+    if (gLapDepth >= 0.0f) engine.setParam(ParamId::Time, gKnobBase[6] = gLapDepth);
+#endif
     engine.setParam(ParamId::Space, iv::switchToNormalised(c.from));
     engine.setParam(ParamId::Attack, iv::switchToNormalised(c.onset));
     engine.reset();
@@ -2215,7 +2222,11 @@ void RunMorphLine(const MorphLine& c, float fs, float& worst, unsigned& lateAll,
     }
     if (atflip) { // ONSET, the knobs, (the sweep), the taps' times
         AppendStr(p, e, c.onset == 2 ? " S2" : c.onset == 1 ? " S1" : " S0");
+#if defined(IV_COLD_DIFFUSE) && IV_COLD_DIFFUSE
+        AppendStr(p, e, c.noon ? " NOON D0.67" : gLapDepth >= 0.0f ? " D0.7 T1 MIX1 MO0.5 TO0.5" : " D0.7 T0.8 MIX1 MO0.5 TO0.5");
+#else
         AppendStr(p, e, c.noon ? " NOON D0.67" : " D0.7 T0.8 MIX1 MO0.5 TO0.5");
+#endif
         AppendStr(p, e, " Z");
         if (sweep) {
             AppendFixed1(p, e, c.size0 / 10, 1);
@@ -2273,9 +2284,10 @@ void RunMorphLap(float fs)
     // costly ends instead of WEAR 0.5 / 1.0: the grid at DF1 (the cloud's 16 allpasses), the other directions at DF0 (the
     // echoes), the gesture and the controls at both. DF on each line is DIFFUSE. Since proto/diffusio-fw2 (ADR 0066, echoes
     // first in NATURAL: the echo loop runs before the predelay there) the same flips in NATURAL (S0) at DF0 too: the other
-    // directions at +50 and +220 ms, the owner's gesture, the controls (14 lines more).
+    // directions at +50 and +220 ms, the owner's gesture, the controls (14 lines more). Since proto/diffusio-fw3 (ADR 0066's D,
+    // BLOOM holding the melt) 14 lines in BLOOM at DF0.3 with DEPTH fully right (part 5).
 #define IV_LAP_TAG "[COLD]"
-    static const char kHi[] = "SPACE START (S, 68 lines, ~17 min; cold test build, DIFFUSE on WEAR's knob, on v1.0.86: ATFLIP grid at DF1, others at DF0; the owner's gesture and controls at DF1 and DF0; NATURAL (S0) echoes first at DF0) " IV_LAP_TAG "\r\n";
+    static const char kHi[] = "SPACE START (S, 82 lines, ~21 min; cold test build, DIFFUSE on WEAR's knob, on v1.0.86: ATFLIP grid at DF1, others at DF0; the owner's gesture and controls at DF1 and DF0; NATURAL (S0) echoes first at DF0; BLOOM (S1) holding the melt at DF0.3 T1) " IV_LAP_TAG "\r\n";
     constexpr float kD1 = 1.0f, kD2 = 0.0f;
 #else
 #define IV_LAP_TAG "[V1086]"
@@ -2358,6 +2370,38 @@ void RunMorphLap(float fs)
             ++lines;
         }
     }
+#if defined(IV_COLD_DIFFUSE) && IV_COLD_DIFFUSE
+    // 5. BLOOM holding the melt (ADR 0066's D, proto/diffusio-fw3): BLOOM at DF0.3 (the echoes running, D easing their melt)
+    // with DEPTH fully right (D's furthest): CANYON <-> PLATE at +50 and +220 ms, the other directions at +220 ms, the owner's
+    // gesture and the heavy flips (14 lines more).
+    gLapDepth = 1.0f;
+    for (const auto& d : kCp)
+        for (uint16_t at : {uint16_t(50), uint16_t(220)}) {
+            const MorphLine c = {d[0], d[1], -8, 1, 0.3f, at, 120, 5000};
+            RunMorphLine(c, fs, worst, late, "ATFLIP");
+            ++lines;
+        }
+    for (const auto& d : kOther) {
+        const MorphLine c = {d[0], d[1], -8, 1, 0.3f, 220, 120, 5000};
+        RunMorphLine(c, fs, worst, late, "ATFLIP");
+        ++lines;
+    }
+    for (const MorphLine& g : kGesture) {
+        MorphLine c = g;
+        c.wear = 0.3f;
+        c.onset = 1;
+        RunMorphLine(c, fs, worst, late, "ATFLIP SIZE");
+        ++lines;
+    }
+    for (int k = 0; k < 2; ++k) {
+        MorphLine c = kControl[k];
+        c.wear = 0.3f;
+        c.onset = 1;
+        RunMorphLine(c, fs, worst, late, "BLOOM T1");
+        ++lines;
+    }
+    gLapDepth = -1.0f;
+#endif
     ++gMorphLaps;
     static char db[120];
     char*       p = db;

@@ -195,11 +195,11 @@ public:
     // lengths scale down together. Returns the scale (1: the same smear per pass). Call after prepare().
     float setEchoSpacingPrototype(float seconds);
     // PROTOTYPE (renders/diffusio_depth; docs/research/diffusio-depth-2026-12-03.md, ADR 0066): how DEPTH plays with the echoes.
-    // 1 as built (B: in NATURAL the echoes read the input before the predelay, so they start at once, and DEPTH only holds
-    // back the reverb); 0 bc794e8's routing (A: the echoes after the predelay); 3 B, and in BLOOM a long DEPTH slows the
-    // melt (D: the loop's blur, damping and gain eased toward DIFFUSE 0's; picked, not yet in a firmware). Idea 2 (the
+    // 3 as built (B and D: in NATURAL the echoes read the input before the predelay, so they start at once, and DEPTH only
+    // holds back the reverb; in BLOOM a long DEPTH slows the melt, the loop's blur, damping and gain eased toward DIFFUSE 0's);
+    // 1 B alone (proto/diffusio-fw2 e93fa5a); 0 bc794e8's routing (A: the echoes after the predelay, no D). Idea 2 (the
     // predelay on the echoes' beat) was dropped: proto/diffusio-depth 1dd928e has it. Call after prepare().
-    void setDepthIdeaPrototype(int idea) { depthIdea_ = idea == 0 || idea == 3 ? idea : 1; }
+    void setDepthIdeaPrototype(int idea) { depthIdea_ = idea == 0 || idea == 1 ? idea : 3; }
 #endif
 #endif
 #ifndef IV_FIXED_VOICINGS
@@ -380,6 +380,7 @@ private:
     bool  hallJoin_ IV_ZI; // HALL above SIZE noon: DIFFUSE's in-loop diffusion in (voicing::diffuse::kHallJoinAt)
     dsp::HalfLine erLine_;
     float echoDelay_ IV_ZI, echoVel_ IV_ZI, echoTarget_ IV_ZI; // the line's delay (samples): now, its glide's speed, target
+    float echoHold_ IV_ZI; // BLOOM: how far a long DEPTH eases the melt back toward DIFFUSE 0's (ADR 0066's D; glided)
     float echoSpacing_ IV_ZI;                                      // the spacing it follows (s), held inside kEchoHysteresis
     float echoFb_ IV_ZI, echoFbStep_ IV_ZI;                        // the loop's gain per pass: now, per sample
     float echoOut_ IV_ZI;                                          // the wet's level (kEchoOutAt0 .. kEchoOutAt5), this chunk
@@ -553,7 +554,7 @@ private:
     // waits for the other's ramp to reach 0 (a chunk at most); the one that stops is cleared (lazily: DelayLine::clear).
     dsp::ColdAllpass coldAp_[2][8]; // each side: the short chain (0-3, DTCM), then the cloud chain (4-7, the shared block)
     float erL_[kChunk] IV_ZI, erR_[kChunk] IV_ZI;            // the chunk's echoes, for the wet
-    void  coldDiffuseControl(bool snap, int n);
+    void  coldDiffuseControl(bool snap, int n, int attack); // attack: ONSET's switch (0 NATURAL, 1 BLOOM, 2 SHIMMER)
     void  coldCloud(float& pl, float& pr);
     bool  coldDiffusePrepare(float sampleRate);
     // Below 0.5, version 3's feedback echo loop (Diffusio's melting echoes). erLine_ is its line (half floats: SIZE's 25-300 ms
@@ -568,10 +569,7 @@ private:
     bool  echoSolo_ = false;
     float echoSpacingS_ = 0.0f; // setEchoSpacingPrototype (renders/diffuse4): 0 = SIZE's
     float echoFb0_ = -1.0f, echoOut0_ = -1.0f; // setEchoLeftPrototype
-    int   depthIdea_ = 1;                      // setDepthIdeaPrototype (1: as built)
-#endif
-#if !defined(IV_FIXED_VOICINGS) || IV_DEPTH_IDEA_FW == 3
-    float echoHold_ = 0.0f; // idea 3 (setDepthIdeaPrototype; IV_DEPTH_IDEA_FW=3, its bytes): the melt eased toward DIFFUSE 0's (glided)
+    int   depthIdea_ = 3;                      // setDepthIdeaPrototype (3: as built)
 #endif
     void  coldEchoLoop(float& pl, float& pr, float dryL, float dryR, int i);
     void  coldClear(bool echoes);
