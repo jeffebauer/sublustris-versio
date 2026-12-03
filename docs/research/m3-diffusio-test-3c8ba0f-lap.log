@@ -1,0 +1,77 @@
+BUILD v1.0.82 3c8ba0f profile [COLD]
+SPACE PLATE->CANYON ATFLIP S2 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +150 ms UNFRZ +120 ms DF1.0 avg  84.8% max  96.7% | late blocks 0 of 5320 | max at 105 ms | fired 5 | after 0.5 s  96.6%
+SPACE PLATE->CANYON ATFLIP S2 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +220 ms UNFRZ +120 ms DF1.0 avg  85.4% max  97.0% | late blocks 0 of 5320 | max at 1106 ms | fired 5 | after 0.5 s  97.0%
+SPACE PLATE->CANYON ATFLIP S2 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +350 ms UNFRZ +120 ms DF1.0 avg  85.2% max  96.6% | late blocks 0 of 5320 | max at 1230 ms | fired 5 | after 0.5 s  96.6%
+SPACE CANYON->PLATE ATFLIP S1 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +50 ms UNFRZ +120 ms DF1.0 avg  74.0% max  87.7% | late blocks 0 of 5320 | max at 1068 ms | fired 5 | after 0.5 s  87.7%
+SPACE CANYON->PLATE ATFLIP S1 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +100 ms UNFRZ +120 ms DF1.0 avg  73.7% max  87.6% | late blocks 0 of 5320 | max at 1096 ms | fired 5 | after 0.5 s  87.6%
+SPACE CANYON->PLATE ATFLIP S1 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +150 ms UNFRZ +120 ms DF1.0 avg  74.1% max  87.5% | late blocks 0 of 5320 | max at 1148 ms | fired 5 | after 0.5 s  87.5%
+SPACE CANYON->PLATE ATFLIP S1 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +220 ms UNFRZ +120 ms DF1.0 avg  74.8% max  87.4% | late blocks 0 of 5320 | max at 1218 ms | fired 5 | after 0.5 s  87.4%
+SPACE CANYON->PLATE ATFLIP S1 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +350 ms UNFRZ +120 ms DF1.0 avg  75.4% max  87.5% | late blocks 0 of 5320 | max at 208 ms | fired 5 | after 0.5 s  87.5%
+SPACE PLATE->CANYON ATFLIP S1 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +50 ms UNFRZ +120 ms DF1.0 avg  75.8% max  86.3% | late blocks 0 of 5320 | max at 3765 ms | fired 5 | after 0.5 s  86.3%
+SPACE PLATE->CANYON ATFLIP S1 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +100 ms UNFRZ +120 ms DF1.0 avg  75.4% max  86.6% | late blocks 0 of 5320 | max at 3770 ms | fired 5 | after 0.5 s  86.6%
+SPACE PLATE->CANYON ATFLIP S1 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +150 ms UNFRZ +120 ms DF1.0 avg  75.5% max  86.0% | late blocks 0 of 5320 | max at 3925 ms | fired 5 | after 0.5 s  86.0%
+SPACE PLATE->CANYON ATFLIP S1 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +220 ms UNFRZ +120 ms DF1.0 avg  75.7% max  86.3% | late blocks 0 of 5320 | max at 3976 ms | fired 5 | after 0.5 s  86.3%
+SPACE PLATE->CANYON ATFLIP S1 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +350 ms UNFRZ +120 ms DF1.0 avg  75.8% max  86.0% | late blocks 0 of 5320 | max at 4176 ms | fired 5 | after 0.5 s  86.0%
+SPACE HALL->PLATE ATFLIP S2 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +50 ms UNFRZ +120 ms DF0.0 avg  69.7% max  86.2% | late blocks 0 of 5320 | max at 943 ms | fired 5 | after 0.5 s  86.2%
+SPACE HALL->PLATE ATFLIP S2 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +100 ms UNFRZ +120 ms DF0.0 avg  70.1% max  86.3% | late blocks 0 of 5320 | max at 1057 ms | fired 5 | after 0.5 s  86.3%
+SPACE HALL->PLATE ATFLIP S2 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +220 ms UNFRZ +120 ms DF0.0 avg  70.9% max  86.2% | late blocks 0 of 5320 | max at 145 ms | fired 5 | after 0.5 s  86.2%
+SPACE HALL->PLATE ATFLIP S1 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +100 ms UNFRZ +120 ms DF0.0 avg  69.6% max  82.6% | late blocks 0 of 5320 | max at 1095 ms | fired 5 | after 0.5 s  82.6%
+SPACE HALL->PLATE ATFLIP S1 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +220 ms UNFRZ +120 ms DF0.0 avg  70.4% max  82.4% | late blocks 0 of 5320 | max at 1163 ms | fired 5 | after 0.5 s  82.4%
+SPACE PLATE->HALL ATFLIP S2 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +50 ms UNFRZ +120 ms DF0.0 avg  72.2% max  80.0% | late blocks 0 of 5320 | max at 1186 ms | fired 5 | after 0.5 s  80.0%
+SPACE PLATE->HALL ATFLIP S2 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +100 ms UNFRZ +120 ms DF0.0 avg  72.4% max  80.8% | late blocks 0 of 5320 | max at 50 ms | fired 5 | after 0.5 s  80.2%
+SPACE PLATE->HALL ATFLIP S2 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +220 ms UNFRZ +120 ms DF0.0 avg  72.8% max  81.2% | late blocks 0 of 5320 | max at 50 ms | fired 5 | after 0.5 s  80.4%
+SPACE PLATE->HALL ATFLIP S1 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +100 ms UNFRZ +120 ms DF0.0 avg  71.9% max  80.8% | late blocks 0 of 5320 | max at 3929 ms | fired 5 | after 0.5 s  80.8%
+SPACE PLATE->HALL ATFLIP S1 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +220 ms UNFRZ +120 ms DF0.0 avg  72.1% max  80.5% | late blocks 0 of 5320 | max at 3408 ms | fired 5 | after 0.5 s  80.5%
+SPACE HALL->CANYON ATFLIP S2 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +50 ms UNFRZ +120 ms DF0.0 avg  80.9% max  98.4% | late blocks 0 of 5320 | max at 1096 ms | fired 5 | after 0.5 s  98.4%
+SPACE HALL->CANYON ATFLIP S2 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +100 ms UNFRZ +120 ms DF0.0 avg  81.6% max  95.9% | late blocks 0 of 5320 | max at 1974 ms | fired 5 | after 0.5 s  95.9%
+SPACE HALL->CANYON ATFLIP S2 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +220 ms UNFRZ +120 ms DF0.0 avg  81.9% max  95.7% | late blocks 0 of 5320 | max at 1808 ms | fired 5 | after 0.5 s  95.7%
+SPACE HALL->CANYON ATFLIP S1 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +100 ms UNFRZ +120 ms DF0.0 avg  71.4% max  85.4% | late blocks 0 of 5320 | max at 1980 ms | fired 5 | after 0.5 s  85.4%
+SPACE HALL->CANYON ATFLIP S1 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +220 ms UNFRZ +120 ms DF0.0 avg  71.9% max  85.0% | late blocks 0 of 5320 | max at 1810 ms | fired 5 | after 0.5 s  85.0%
+SPACE CANYON->HALL ATFLIP S2 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +50 ms UNFRZ +120 ms DF0.0 avg  72.7% max  92.9% | late blocks 0 of 5320 | max at 57 ms | fired 5 | after 0.5 s  92.3%
+SPACE CANYON->HALL ATFLIP S2 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +100 ms UNFRZ +120 ms DF0.0 avg  68.1% max  87.4% | late blocks 0 of 5320 | max at 400 ms | fired 5 | after 0.5 s  84.5%
+SPACE CANYON->HALL ATFLIP S2 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +220 ms UNFRZ +120 ms DF0.0 avg  68.1% max  86.7% | late blocks 0 of 5320 | max at 400 ms | fired 5 | after 0.5 s  84.2%
+SPACE CANYON->HALL ATFLIP S1 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +100 ms UNFRZ +120 ms DF0.0 avg  67.2% max  84.4% | late blocks 0 of 5320 | max at 400 ms | fired 5 | after 0.5 s  81.6%
+SPACE CANYON->HALL ATFLIP S1 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +220 ms UNFRZ +120 ms DF0.0 avg  67.0% max  84.1% | late blocks 0 of 5320 | max at 312 ms | fired 5 | after 0.5 s  81.3%
+SPACE HALL->PLATE ATFLIP S0 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +50 ms UNFRZ +120 ms DF0.0 avg  59.9% max  77.2% | late blocks 0 of 5320 | max at 996 ms | fired 5 | after 0.5 s  77.2%
+SPACE HALL->PLATE ATFLIP S0 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +220 ms UNFRZ +120 ms DF0.0 avg  60.7% max  77.1% | late blocks 0 of 5320 | max at 1130 ms | fired 5 | after 0.5 s  77.1%
+SPACE PLATE->HALL ATFLIP S0 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +50 ms UNFRZ +120 ms DF0.0 avg  62.1% max  71.0% | late blocks 0 of 5320 | max at 1777 ms | fired 5 | after 0.5 s  71.0%
+SPACE PLATE->HALL ATFLIP S0 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +220 ms UNFRZ +120 ms DF0.0 avg  62.6% max  70.5% | late blocks 0 of 5320 | max at 1932 ms | fired 5 | after 0.5 s  70.5%
+SPACE HALL->CANYON ATFLIP S0 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +50 ms UNFRZ +120 ms DF0.0 avg  69.4% max  87.9% | late blocks 0 of 5320 | max at 1230 ms | fired 5 | after 0.5 s  87.9%
+SPACE HALL->CANYON ATFLIP S0 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +220 ms UNFRZ +120 ms DF0.0 avg  70.7% max  85.7% | late blocks 0 of 5320 | max at 1492 ms | fired 5 | after 0.5 s  85.7%
+SPACE CANYON->HALL ATFLIP S0 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +50 ms UNFRZ +120 ms DF0.0 avg  62.1% max  79.9% | late blocks 0 of 5320 | max at 59 ms | fired 5 | after 0.5 s  79.1%
+SPACE CANYON->HALL ATFLIP S0 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.8 FRZ +220 ms UNFRZ +120 ms DF0.0 avg  57.8% max  75.8% | late blocks 0 of 5320 | max at 444 ms | fired 5 | after 0.5 s  74.8%
+SPACE CANYON->PLATE ATFLIP SIZE S2 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.0->1.0 FRZ +100 ms UNFRZ +500 ms SIZE +50 ms DF1.0 avg  76.9% max  92.6% | late blocks 0 of 7200 | max at 2304 ms | fired 6 | after 0.5 s  92.6%
+SPACE CANYON->PLATE ATFLIP SIZE S2 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.0->1.0 FRZ +100 ms UNFRZ +500 ms SIZE +50 ms DF0.0 avg  80.9% max  94.3% | late blocks 0 of 7200 | max at 2971 ms | fired 6 | after 0.5 s  94.3%
+SPACE CANYON->PLATE ATFLIP SIZE S0 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.0->1.0 FRZ +100 ms UNFRZ +500 ms SIZE +50 ms DF0.0 avg  70.9% max  84.5% | late blocks 0 of 7200 | max at 3051 ms | fired 6 | after 0.5 s  84.5%
+SPACE CANYON->PLATE ATFLIP SIZE S2 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z1.0->0.0 FRZ +100 ms UNFRZ +500 ms SIZE +50 ms DF1.0 avg  77.2% max  93.2% | late blocks 0 of 7200 | max at 2389 ms | fired 6 | after 0.5 s  93.2%
+SPACE CANYON->PLATE ATFLIP SIZE S2 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z1.0->0.0 FRZ +100 ms UNFRZ +500 ms SIZE +50 ms DF0.0 avg  81.2% max  94.4% | late blocks 0 of 7200 | max at 2991 ms | fired 6 | after 0.5 s  94.4%
+SPACE CANYON->PLATE ATFLIP SIZE S0 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z1.0->0.0 FRZ +100 ms UNFRZ +500 ms SIZE +50 ms DF0.0 avg  71.1% max  84.2% | late blocks 0 of 7200 | max at 2999 ms | fired 6 | after 0.5 s  84.2%
+SPACE PLATE->CANYON ATFLIP SIZE S2 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.0->1.0 FRZ +100 ms UNFRZ +500 ms SIZE +50 ms DF1.0 avg  79.7% max  97.0% | late blocks 0 of 7200 | max at 1717 ms | fired 6 | after 0.5 s  97.0%
+SPACE PLATE->CANYON ATFLIP SIZE S2 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.0->1.0 FRZ +100 ms UNFRZ +500 ms SIZE +50 ms DF0.0 avg  80.9% max  98.6% | late blocks 0 of 7200 | max at 1660 ms | fired 6 | after 0.5 s  98.6%
+SPACE PLATE->CANYON ATFLIP SIZE S0 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z0.0->1.0 FRZ +100 ms UNFRZ +500 ms SIZE +50 ms DF0.0 avg  70.3% max  89.0% | late blocks 0 of 7200 | max at 1660 ms | fired 6 | after 0.5 s  89.0%
+SPACE PLATE->CANYON ATFLIP SIZE S2 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z1.0->0.0 FRZ +100 ms UNFRZ +500 ms SIZE +50 ms DF1.0 avg  80.5% max  98.3% | late blocks 0 of 7200 | max at 1701 ms | fired 6 | after 0.5 s  98.3%
+SPACE PLATE->CANYON ATFLIP SIZE S2 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z1.0->0.0 FRZ +100 ms UNFRZ +500 ms SIZE +50 ms DF0.0 avg  80.7% max  97.8% | late blocks 0 of 7200 | max at 50 ms | fired 6 | after 0.5 s  97.7%
+SPACE PLATE->CANYON ATFLIP SIZE S0 D0.7 T0.8 MIX1 MO0.5 TO0.5 Z1.0->0.0 FRZ +100 ms UNFRZ +500 ms SIZE +50 ms DF0.0 avg  71.0% max  89.8% | late blocks 0 of 7200 | max at 1660 ms | fired 6 | after 0.5 s  89.8%
+SPACE PLATE->CANYON SHIMMER DF1.0 avg  88.8% max  97.3% | late blocks 0 of 3600 | max at 106 ms | fired 1 | after 0.5 s  95.9%
+SPACE PLATE->CANYON SHIMMER DF0.0 avg  89.1% max  97.8% | late blocks 0 of 3600 | max at 50 ms | fired 1 | after 0.5 s  96.0%
+SPACE PLATE->CANYON NATURAL DF0.0 avg  79.2% max  86.8% | late blocks 0 of 3600 | max at 2896 ms | fired 1 | after 0.5 s  86.8%
+SPACE CANYON->PLATE SHIMMER DF1.0 avg  79.2% max  91.7% | late blocks 0 of 3600 | max at 141 ms | fired 1 | after 0.5 s  83.4%
+SPACE CANYON->PLATE SHIMMER DF0.0 avg  80.8% max  93.6% | late blocks 0 of 3600 | max at 141 ms | fired 1 | after 0.5 s  85.2%
+SPACE CANYON->PLATE NATURAL DF0.0 avg  69.5% max  82.2% | late blocks 0 of 3600 | max at 143 ms | fired 1 | after 0.5 s  73.8%
+SPACE CANYON->PLATE ATFLIP S1 NOON D0.67 Z0.5 FRZ +100 ms UNFRZ +120 ms DF1.0 avg  75.9% max  90.3% | late blocks 0 of 5320 | max at 1018 ms | fired 5 | after 0.5 s  90.3%
+SPACE CANYON->PLATE ATFLIP S1 NOON D0.67 Z0.5 FRZ +100 ms UNFRZ +120 ms DF0.0 avg  76.8% max  91.2% | late blocks 0 of 5320 | max at 1082 ms | fired 5 | after 0.5 s  91.2%
+SPACE CANYON->PLATE ATFLIP S1 D0.7 T1 MIX1 MO0.5 TO0.5 Z0.8 FRZ +50 ms UNFRZ +120 ms DF0.3 avg  73.9% max  87.9% | late blocks 0 of 5320 | max at 973 ms | fired 5 | after 0.5 s  87.9%
+SPACE CANYON->PLATE ATFLIP S1 D0.7 T1 MIX1 MO0.5 TO0.5 Z0.8 FRZ +220 ms UNFRZ +120 ms DF0.3 avg  74.7% max  87.8% | late blocks 0 of 5320 | max at 1138 ms | fired 5 | after 0.5 s  87.8%
+SPACE PLATE->CANYON ATFLIP S1 D0.7 T1 MIX1 MO0.5 TO0.5 Z0.8 FRZ +50 ms UNFRZ +120 ms DF0.3 avg  75.8% max  85.9% | late blocks 0 of 5320 | max at 3664 ms | fired 5 | after 0.5 s  85.9%
+SPACE PLATE->CANYON ATFLIP S1 D0.7 T1 MIX1 MO0.5 TO0.5 Z0.8 FRZ +220 ms UNFRZ +120 ms DF0.3 avg  75.5% max  87.7% | late blocks 0 of 5320 | max at 50 ms | fired 5 | after 0.5 s  85.0%
+SPACE HALL->PLATE ATFLIP S1 D0.7 T1 MIX1 MO0.5 TO0.5 Z0.8 FRZ +220 ms UNFRZ +120 ms DF0.3 avg  69.0% max  81.6% | late blocks 0 of 5320 | max at 143 ms | fired 5 | after 0.5 s  81.4%
+SPACE PLATE->HALL ATFLIP S1 D0.7 T1 MIX1 MO0.5 TO0.5 Z0.8 FRZ +220 ms UNFRZ +120 ms DF0.3 avg  71.1% max  79.0% | late blocks 0 of 5320 | max at 3800 ms | fired 5 | after 0.5 s  79.0%
+SPACE HALL->CANYON ATFLIP S1 D0.7 T1 MIX1 MO0.5 TO0.5 Z0.8 FRZ +220 ms UNFRZ +120 ms DF0.3 avg  71.0% max  84.2% | late blocks 0 of 5320 | max at 1794 ms | fired 5 | after 0.5 s  84.2%
+SPACE CANYON->HALL ATFLIP S1 D0.7 T1 MIX1 MO0.5 TO0.5 Z0.8 FRZ +220 ms UNFRZ +120 ms DF0.3 avg  66.0% max  80.6% | late blocks 0 of 5320 | max at 700 ms | fired 5 | after 0.5 s  80.6%
+SPACE CANYON->PLATE ATFLIP SIZE S1 D0.7 T1 MIX1 MO0.5 TO0.5 Z0.0->1.0 FRZ +100 ms UNFRZ +500 ms SIZE +50 ms DF0.3 avg  74.7% max  89.5% | late blocks 0 of 7200 | max at 3000 ms | fired 6 | after 0.5 s  89.5%
+SPACE CANYON->PLATE ATFLIP SIZE S1 D0.7 T1 MIX1 MO0.5 TO0.5 Z1.0->0.0 FRZ +100 ms UNFRZ +500 ms SIZE +50 ms DF0.3 avg  74.9% max  89.9% | late blocks 0 of 7200 | max at 3005 ms | fired 6 | after 0.5 s  89.9%
+SPACE PLATE->CANYON ATFLIP SIZE S1 D0.7 T1 MIX1 MO0.5 TO0.5 Z0.0->1.0 FRZ +100 ms UNFRZ +500 ms SIZE +50 ms DF0.3 avg  72.6% max  87.8% | late blocks 0 of 7200 | max at 1660 ms | fired 6 | after 0.5 s  87.8%
+SPACE PLATE->CANYON ATFLIP SIZE S1 D0.7 T1 MIX1 MO0.5 TO0.5 Z1.0->0.0 FRZ +100 ms UNFRZ +500 ms SIZE +50 ms DF0.3 avg  72.7% max  86.9% | late blocks 0 of 7200 | max at 50 ms | fired 6 | after 0.5 s  86.7%
+SPACE PLATE->CANYON BLOOM T1 DF0.3 avg  79.2% max  88.9% | late blocks 0 of 3600 | max at 50 ms | fired 1 | after 0.5 s  86.1%
+SPACE CANYON->PLATE BLOOM T1 DF0.3 avg  78.3% max  88.4% | late blocks 0 of 3600 | max at 138 ms | fired 1 | after 0.5 s  84.1%
+SPACE LAP 1 DONE [COLD]: 82 lines, worst max  98.6%, late blocks in all 0
