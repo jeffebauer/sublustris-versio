@@ -139,3 +139,56 @@ Where they might come from: S1 as a linear ease on SIZE's knob value (no divisio
 quieter pair below one SIZE threshold; T3 out of line once per sample for both sides (one copy instead of two inlined), the
 coefficients as constants rather than stored members; and elsewhere the usual levers in `firmware/README.md` (IV_SIZE_OPT /
 IV_NOINLINE on control code, reusing linked maths).
+
+## E in firmware (proto/diffusio-fw4, 3 Dec 2026)
+
+E (ADR 0067) is now the cold build's own path, compile-time: the constants in `core/params/DiffuseVoicing.h` (S1 below SIZE 0.6
+eases DIFFUSE 0's loop gain / wet toward 0.6 / 0.45; the echoes' wet fully left 0.6; the echo low-pass 10 / 5 kHz; PLATE's and
+HALL's highs x1.5 at TONE noon; the air after the tank, HP 4 kHz, rectify, HP 7 kHz twice, x0.8). The desktop hooks stay:
+`IV_FIX_NONE=1` gives 5d0c072's sound back (and the other `IV_FIX_*` add one fix at a time, as on the page). The test build is
+`dist/diffusio-test-3c8ba0f/`.
+
+Flash (cold release, each from a deleted `firmware/build`; budget 112,640 B):
+
+| step | bytes | |
+|---|---|---|
+| 5d0c072 | 112,588 | |
+| the page's E as hooks | 113,004 | -364 |
+| first port (the air inline per side) | 113,036 | |
+| the air as one stereo loop over the chunk (`Engine::coldAir`, IV_NOINLINE, constexpr coefficients) | 112,964 | 260 B ITCM |
+| EraTexture: the cold build's unused WEAR state (tape, breath, clip) compiled out, layout kept by padding | 112,820 | |
+| no ERA send in the cold prepare; LoopEra::prepare sets its own coefficient | 112,700 | |
+| LoopEra's unused members dropped (padded) | **112,628** | **12 B left** |
+
+Layout matters: dropping members shifts later offsets and grew the hot code (+32 B), so the dropped space is kept as `coldPad_`
+filler. Net against 5d0c072: the air +260, S1 +100 (control), T2 +28, paid by the WEAR/ERA state the cold build never used.
+ITCM 62,744 (+104), DTCM 93,688 (+24, the air's state), D2 and .bss unchanged; the profile-cold build 128,904 (+96) of 131,072.
+libm unchanged (cosf expf log10f logf powf sinf sqrtf). The normal release is byte-identical to v1.0.86.
+
+Sound: the cold Renderer unset is E to the bit (SAME 249/249 against 1f9ab6d with the page's E hooks: same_render's cases at
+their own DIFFUSE and at 0 / 0.1 / 0.25, S1's SIZE sweeps and T2's TONE sweeps); `IV_FIX_NONE=1` is 5d0c072 to the bit (249/249).
+The normal Renderer is SAME 60/60 against proto/diffusio-fw3's. Spike (896 hot plucks and stabs): GR max 2.6 dB, red max 11.2 %,
+red mean 0.08 % (5d0c072: 5.4 / 25.3 / 2.43), as on the page. Brightness at DIFFUSE noon (>4 / 8 / 12 kHz against 5d0c072): HALL
++0.5 / +1.0 / +5.4 dB, CANYON 0.0 / +0.2 / +4.1, as on the page.
+
+Checks (`tools/pages/diffusio_fw4_checks.py`; the measures in `tools/pages/rack_measures/`):
+- Energy, 108 settings (PLATE/HALL/CANYON x SIZE 0/0.6/1 x DECAY 0.5/0.95 x DIFFUSE 0/0.25/0.5 x NATURAL/BLOOM), E against
+  5d0c072: 0-4 s -4.22 .. +0.81 dB, 4-8 s +0.01 .. +1.49, 16-30 s -0.02 .. +2.82; every tail still falls (at least 5.5 dB). The
+  11 flagged rows (PLATE DECAY 0.95 in BLOOM; HALL DECAY 0.5 in BLOOM 75-97 dB down) are T2's longer highs, by design: E without
+  T2 falls as 5d0c072 within 0.2 dB; E without the air is E.
+- Holds and freezes (10 min): pass.
+- Clicks (1 ms frames above 3 kHz within 40 dB of the wet): the worst frames are lower than 5d0c072's (flips 18.9 dB against
+  25.7, ONSET 8.2 against 9.4, SIZE through S1 8.3 against 10.1, DIFFUSE through noon 8.7 against 9.4, BLOOM DEPTH 12.2 against
+  15.6). 9 rows flag new frames 38-40 dB under the wet, at the window's edge, where 5d0c072 had none; with the air off 6 rows
+  still flag (other ones, as high as 24 dB at 39 under), so they are the changed levels moving frames across the 40 dB line,
+  not the air.
+- ctest: normal 100 % of 31. Cold 11 failing against 5d0c072's 10: test_soak_regressions newly fails two click-watch lines
+  (a flip 2->0 after an unfreeze x1.5 -> x20.7; SHIMMER flip 0->1 while TIME and SIZE glide x2.8 -> x8.7): the air turns a
+  ~6-sample handover blip about 62 dB under the wet (-79 dBFS) into high harmonics the second-difference watch sees on a pure
+  sine; with the air off both pass (x1.5, x2.7). test_density's two "grainy gate" lines tip over (0.162 / 0.146 s against 0.168 /
+  0.149; 17 fails from 15). Now passing: test_fdn's T60 at DECAY 0.20, test_motion's MOTION full left MASSIVE, test_plate_freeze's
+  PLATE T60 at DECAY 0.4, two test_twin_level lines.
+
+CPU: S1, T1, T2 once a chunk; the air about 30-40 cycles a stereo sample (~0.35-0.4 % of the M7) on every line. bc794e8's lap
+peaked at 98.9 % (SHIMMER PLATE->CANYON at the flip, SIZE 1->0, DIFFUSE 0); E should put that near 99.3 %. The lines most at risk
+are that gesture and its NATURAL/BLOOM copies at DIFFUSE 0. The lap is 5d0c072's (82 lines, ~21 min); to be confirmed on the module.
