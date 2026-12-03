@@ -44,7 +44,8 @@ constexpr size_t kRingPadFloats = 128;
 // and the wet 0.7 -> 0.85 there, both back to as before at noon).
 constexpr float kEchoShortS = 0.025f, kEchoLongS = 0.300f;
 constexpr float kEchoFollowS = 0.06f, kEchoVelS = 0.015f, kEchoMaxRate = 0.05f, kEchoHysteresis = 1e-3f;
-constexpr float kEchoFadeS = 0.07f, kEchoFadeBand = 0.01f, kEchoFadeMid = 0.4f; // kEchoFadeMid: the fade's law (coldEchoLoop)
+constexpr float kEchoFadeS = 0.22f, kEchoFadeBand = 0.01f, kEchoFadeMid = 0.4f; // kEchoFadeMid: the fade's law (coldEchoLoop)
+// kEchoFadeS: the owner's pick, 3 Dec 2026, C on all 8 cards of renders/diffusio_xfade (220 ms over 70 ms; ADR 0068)
 constexpr float kEchoSizeLn = 2.4849066f; // ln(kEchoLongS / kEchoShortS) (no std::log in the firmware: flash)
 // The in-loop allpasses and the two decorrelators, in samples at 48 kHz (primes), each fitting a ring of the short chain
 // (coldAp_[c][0..3]: left 128 / 128 / 512 / 512, right 128 / 256 / 512 / 512 floats).
