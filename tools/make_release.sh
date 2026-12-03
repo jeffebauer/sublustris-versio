@@ -163,6 +163,7 @@ fi
 echo "== Package"
 README="$OUT/READ ME - $NAME.txt"
 RVERSION="$SOUND"; [ -z "$BETA" ] || RVERSION="$TAG"   # the read-me names a beta as v1.0.70-beta.1
+[ "$DIFF" = 0 ] || RVERSION="beta $BETA (on $SOUND)"   # SUBLUSTRIS VERSIO DIFFUSIO beta 1 (on v1.0.86)
 TEMPLATE="$REPO/releases/README.md"; [ "$DIFF" = 0 ] || TEMPLATE="$REPO/releases/README-diffusio.md"
 python3 - "$TEMPLATE" "$README" "$RVERSION" "$NAME" "$(basename "${FW:-none}")" "${NOTES:-}" "$SOURCE_URL" "$SHA" <<'EOF'
 import re, sys
