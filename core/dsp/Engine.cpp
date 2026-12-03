@@ -2113,7 +2113,8 @@ IV_LEAN_PROCESS void Engine::process(const float* inL, const float* inR, float* 
                 wr += k * erR_[i];
             }
             // (the air and then the make-up: coldAir, over the chunk, below)
-#else
+#endif
+#if !IV_COLD_DIFFUSE
             wl *= eraMakeup_;
             wr *= eraMakeup_;
 #endif
