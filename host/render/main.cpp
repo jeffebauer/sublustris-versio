@@ -155,6 +155,10 @@ Audio renderWithAutomation(iv::Engine& engine, const Audio& in, int block, const
 #if defined(IV_PROFILE_HOOKS)
     if (profFile) std::fclose(profFile);
 #endif
+#if IV_COLD_DIFFUSE && !defined(IV_FIXED_VOICINGS)
+    if (const char* c = std::getenv("IV_ECHO_COUNT"); c && std::atoi(c) != 0)
+        std::fprintf(stderr, "iv_render: IV_ECHO_COUNT: %u echo crossfades started\n", unsigned(engine.echoFadeCount()));
+#endif
     return out;
 }
 
@@ -254,6 +258,23 @@ bool buildEngine(iv::Engine& engine, float sampleRate, int block, const std::str
         engine.setDepthIdeaPrototype(idea);
         engine.reset();
         std::fprintf(stderr, "iv_render: IV_DEPTH_IDEA %d: %s\n", idea, kIdea[idea]);
+    }
+    { // renders/diffusio_xfade: how a SIZE turn moves the echoes' gap. IV_ECHO_GLIDE=1: e8f5253's glide (the repeats bend in
+      // pitch). IV_ECHO_XFADE="ms[,shape]": the crossfade's length (as built: kEchoFadeS) and shape (0 as built, kEchoFadeMid's
+      // law; 1 equal power, 2 linear: measures). IV_ECHO_COUNT=1 prints the crossfades started.
+        const char* gl = std::getenv("IV_ECHO_GLIDE");
+        const char* xf = std::getenv("IV_ECHO_XFADE");
+        if ((gl && std::atoi(gl) != 0) || xf) {
+            const bool glide = gl && std::atoi(gl) != 0;
+            float ms = 0.0f;
+            int shape = 0;
+            if (xf) std::sscanf(xf, "%f,%d", &ms, &shape);
+            engine.setEchoMovePrototype(glide, ms * 0.001f, shape);
+            engine.reset();
+            if (glide) std::fprintf(stderr, "iv_render: IV_ECHO_GLIDE: e8f5253's glide (SIZE bends the repeats' pitch)\n");
+            else std::fprintf(stderr, "iv_render: IV_ECHO_XFADE: SIZE crossfades the echoes over %.1f ms, %s\n",
+                              ms > 0.0f ? ms : 1000.0f * iv::voicing::diffuse::kEchoFadeS, shape == 1 ? "equal power" : shape == 2 ? "linear" : "as built (between linear and equal power)");
+        }
     }
 #else
     if (const char* df = std::getenv("IV_DIFFUSE")) { // renders/diffuse: DIFFUSE 0..1 (0.5 as built), off when unset

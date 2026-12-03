@@ -231,6 +231,13 @@ public:
     };
     // Call after prepare() (the air's coefficients need the rate).
     void setRackFixPrototype(const RackFix& f);
+    // PROTOTYPE (renders/diffusio_xfade; docs/research/diffusio-size-crossfade-2026-12-03.md): how a SIZE turn moves the
+    // echoes' gap. glide: e8f5253's critically damped glide (the repeats bend in pitch). Otherwise a crossfade of fadeS
+    // seconds between two read heads (no pitch; 0: kEchoFadeS); shape 0 as built (kEchoFadeMid's law), 1 equal power, 2 linear
+    // (measures). Call after prepare().
+    void setEchoMovePrototype(bool glide, float fadeS, int shape);
+    // How many crossfades have started since prepare() (measures: a resting knob's noise must start none).
+    uint32_t echoFadeCount() const { return echoFades_; }
 #endif
 #endif
 #ifndef IV_FIXED_VOICINGS
@@ -410,7 +417,9 @@ private:
     bool  echoFirst_ IV_ZI; // NATURAL, the echoes running (this chunk): they read the input before the predelay (ADR 0066)
     bool  hallJoin_ IV_ZI; // HALL above SIZE noon: DIFFUSE's in-loop diffusion in (voicing::diffuse::kHallJoinAt)
     dsp::HalfLine erLine_;
-    float echoDelay_ IV_ZI, echoVel_ IV_ZI, echoTarget_ IV_ZI; // the line's delay (samples): now, its glide's speed, target
+    // the line's delay (samples): the head playing, the head a crossfade moves to, and (the desktop's glide) where SIZE wants
+    // it (the module keeps its room, so later offsets don't move)
+    float echoDelay_ IV_ZI, echoNext_ IV_ZI, echoTarget_ IV_ZI;
     float echoHold_ IV_ZI; // BLOOM: how far a long DEPTH eases the melt back toward DIFFUSE 0's (ADR 0066's D; glided)
     float echoSpacing_ IV_ZI;                                      // the spacing it follows (s), held inside kEchoHysteresis
     float echoFb_ IV_ZI, echoFbStep_ IV_ZI;                        // the loop's gain per pass: now, per sample
@@ -418,7 +427,8 @@ private:
     float echoLpK_ IV_ZI, echoLp_ IV_ZI, echoHp_ IV_ZI;            // the per-pass damping: low-pass coefficient and states
     float echoLfo_ IV_ZI;                                          // the read's slow wobble, phase 0..1
     float echoLift_ IV_ZI;                                         // the wet's lift as the echoes hear it (no jump at a flip)
-    float echoVelK_ IV_ZI, echoFollowK_ IV_ZI, echoHpK_ IV_ZI, echoLfoInc_ IV_ZI, echoMaxD_ IV_ZI; // prepare()'s constants
+    float echoX_ IV_ZI, echoXStep_ IV_ZI; // the crossfade: how far toward echoNext_ (0..1), its step a sample (0: none running)
+    float echoHpK_ IV_ZI, echoLfoInc_ IV_ZI, echoMaxD_ IV_ZI; // prepare()'s constants
 #endif
 
     dsp::Arena large_, fast_;
@@ -602,6 +612,12 @@ private:
     float echoFb0_ = -1.0f, echoOut0_ = -1.0f; // setEchoLeftPrototype
     int   depthIdea_ = 3;                      // setDepthIdeaPrototype (3: as built)
     RackFix fix_;                              // setRackFixPrototype (renders/diffusio_fixes)
+    // setEchoMovePrototype (renders/diffusio_xfade): e8f5253's glide (its speed, and prepare()'s two constants), or the
+    // crossfade's step a sample and shape; the fades started (measures)
+    bool  echoGlide_ = false;
+    int   echoShape_ = 0;
+    float echoVel_ = 0.0f, echoVelK_ = 0.0f, echoFollowK_ = 0.0f, echoFadeK_ = 0.0f, echoFadeS_ = 0.0f;
+    uint32_t echoFades_ = 0;
 #endif
     // T3's air (ADR 0067; coldAir): per side, the side chain's low-pass and the harmonics' two high-passes.
     struct AirSide {

@@ -1318,7 +1318,14 @@ IV_FLASH_OS void Engine::coldDiffuseControl(bool snap, int n, int attack)
     const float spacing = df::kEchoShortS * std::exp(df::kEchoSizeLn * smoothed(ParamId::Size));
     float fb0 = df::kEchoFbAt0, out0 = df::kEchoOutAt0;
 #endif
-    if (snap || std::fabs(spacing - echoSpacing_) > df::kEchoHysteresis * echoSpacing_) echoSpacing_ = spacing;
+    // (held inside kEchoFadeBand: each move of the held spacing starts a crossfade, so a knob's noise must never move it;
+    // e8f5253's glide held it inside kEchoHysteresis)
+#ifndef IV_FIXED_VOICINGS
+    const float hyst = echoGlide_ ? df::kEchoHysteresis : df::kEchoFadeBand;
+#else
+    constexpr float hyst = df::kEchoFadeBand;
+#endif
+    if (snap || std::fabs(spacing - echoSpacing_) > hyst * echoSpacing_) echoSpacing_ = spacing;
     { // ADR 0067's S1: under a gap of gTop, DIFFUSE 0's loop gain and wet eased toward a quieter pair (the comb a short loop
       // makes of a held note builds by 1 / (1 - gain)); from the held spacing, so a knob's noise can't move it
 #ifndef IV_FIXED_VOICINGS
@@ -1335,7 +1342,10 @@ IV_FLASH_OS void Engine::coldDiffuseControl(bool snap, int n, int attack)
         }
     }
     // the line's least: the cubic read's 2 samples under the wobble's reach (SIZE's 25 ms leaves 30: the diffuser fits whole)
-    echoTarget_ = std::fmin(echoMaxD_, std::fmax(2.0f + df::kEchoModSamples, echoSpacing_ * sr - apSum));
+    const float target = std::fmin(echoMaxD_, std::fmax(2.0f + df::kEchoModSamples, echoSpacing_ * sr - apSum));
+#ifndef IV_FIXED_VOICINGS
+    echoTarget_ = target; // (the glide's; the crossfade needs it only here)
+#endif
     float bm = b; // the melt's b: DIFFUSE's, or (ADR 0066's D, BLOOM) eased toward DIFFUSE 0's by a long DEPTH
     if (IV_DEPTH_HOLD) {
         // A long swell keeps the repeats clearer for longer: the blur, damping and loop gain move toward DIFFUSE 0's by
@@ -1361,9 +1371,26 @@ IV_FLASH_OS void Engine::coldDiffuseControl(bool snap, int n, int attack)
     const float fb = fb0 + bm * (df::kEchoFbAt5 - fb0);
     echoOut_ = out0 + b * (df::kEchoOutAt5 - out0);
     if (snap) {
-        echoDelay_ = echoTarget_;
+        echoDelay_ = echoNext_ = target; // (a crossfade still running then fades between two heads at the same gap)
+#ifndef IV_FIXED_VOICINGS
         echoVel_ = 0.0f;
+#endif
         echoFb_ = fb;
+    } else if (echoXStep_ == 0.0f && target != echoDelay_
+#ifndef IV_FIXED_VOICINGS
+               && !echoGlide_
+#endif
+    ) {
+        // SIZE moved the held gap and no crossfade runs: the second head jumps to the new gap and the read fades to it over
+        // kEchoFadeS (coldEchoLoop); a turn that keeps going is followed fade by fade
+        echoNext_ = target;
+#ifndef IV_FIXED_VOICINGS
+        echoXStep_ = echoFadeK_;
+        ++echoFades_;
+#else
+        constexpr float fade = 1.0f / (df::kEchoFadeS * 48000.0f);
+        echoXStep_ = fade;
+#endif
     }
     echoFbStep_ = (fb - echoFb_) * inv;
 }
@@ -1386,6 +1413,15 @@ float Engine::setEchoSpacingPrototype(float seconds)
 #endif
 
 #ifndef IV_FIXED_VOICINGS
+void Engine::setEchoMovePrototype(bool glide, float fadeS, int shape)
+{
+    echoGlide_ = glide;
+    echoShape_ = shape == 1 || shape == 2 ? shape : 0;
+    echoFadeS_ = fadeS > 0.0f ? fadeS : 0.0f;
+    echoFadeK_ = 1.0f / ((echoFadeS_ > 0.0f ? echoFadeS_ : voicing::diffuse::kEchoFadeS) * sampleRate_);
+    echoFades_ = 0;
+}
+
 void Engine::setRackFixPrototype(const RackFix& f)
 {
     fix_ = f;
@@ -1422,16 +1458,46 @@ IV_NOINLINE IV_SIZE_OPT void Engine::coldEchoLoop(float& pl, float& pr, float dr
     namespace df = voicing::diffuse;
     erWeight_ += erStep_;
     echoFb_ += echoFbStep_;
-    // a critically damped glide: the wanted speed (the gap left over kEchoFollowS, at most kEchoMaxRate samples a sample:
-    // under a semitone of swoop) smoothed over kEchoVelS, so the speed never jumps when the limit lets go (no click)
-    const float vt = std::fmin(df::kEchoMaxRate, std::fmax(-df::kEchoMaxRate, (echoTarget_ - echoDelay_) * echoFollowK_));
-    echoVel_ += echoVelK_ * (vt - echoVel_);
-    echoDelay_ += echoVel_;
+#ifndef IV_FIXED_VOICINGS
+    if (echoGlide_) { // e8f5253's glide (the page's A): the read slides to the new gap, bending the repeats' pitch
+        const float vt = std::fmin(df::kEchoMaxRate, std::fmax(-df::kEchoMaxRate, (echoTarget_ - echoDelay_) * echoFollowK_));
+        echoVel_ += echoVelK_ * (vt - echoVel_);
+        echoDelay_ += echoVel_;
+    }
+#endif
     echoLfo_ += echoLfoInc_;
     if (echoLfo_ >= 1.0f) echoLfo_ -= 1.0f;
     const float p = echoLfo_ < 0.5f ? echoLfo_ : echoLfo_ - 0.5f;
     const float s = (echoLfo_ < 0.5f ? 8.0f : -8.0f) * p * (1.0f - 2.0f * p); // a parabolic sine
-    float v = erLine_.readCubic(echoDelay_ + df::kEchoModSamples * s);
+    // the head playing, and in a SIZE move's crossfade the head at the new gap too (one read in a loop: flash)
+    const bool fading = echoXStep_ > 0.0f;
+    float r[2];
+    int heads = 1 + int(fading);
+#if defined(__GNUC__) && !defined(__clang__)
+    __asm__("" : "+r"(heads)); // (opaque to GCC, so it keeps the one loop rather than two inlined reads: flash)
+#endif
+#pragma GCC unroll 1
+    for (int h = 0; h < heads; ++h) r[h] = erLine_.readCubic((h ? echoNext_ : echoDelay_) + df::kEchoModSamples * s);
+    float v = r[0];
+    if (fading) { // the head at the new gap fades in as the old one fades out (no pitch)
+        const float v2 = r[1];
+        echoX_ += echoXStep_;
+        const float x = echoX_ < 1.0f ? echoX_ : 1.0f;
+        if (x == 1.0f) { // done (this sample is the new head's, the law's ends exact): it plays alone from here, and the next
+            echoDelay_ = echoNext_; // move may start the next fade
+            echoX_ = echoXStep_ = 0.0f;
+        }
+#ifndef IV_FIXED_VOICINGS
+        if (echoShape_ == 1) // equal power (measures: a small move's two heads are correlated, so it bumps ~+3 dB)
+            v = std::cos(1.5707963f * x) * v + std::sin(1.5707963f * x) * v2;
+        else if (echoShape_ == 2) // linear (measures: a big move's two heads aren't, so it dips ~3 dB mid-fade)
+            v += x * (v2 - v);
+        else
+#endif
+            // between the two: linear plus kEchoFadeMid x (1 - x) of both heads, 0.6 each mid-fade (-1.4 dB on unrelated
+            // heads, +1.6 dB on matching ones); the loop's gain x 1.2 at most (0.9 at DIFFUSE 0): no build-up
+            v += x * (v2 - v) + df::kEchoFadeMid * x * (1.0f - x) * (v + v2);
+    }
 #pragma GCC unroll 1
     for (int k = 0; k < 4; ++k) v = coldAllpass(echoAp_[k], v);
     echoLp_ += echoLpK_ * (v - echoLp_);
@@ -1544,16 +1610,36 @@ IV_FLASH_OS bool Engine::coldDiffusePrepare(float sampleRate)
     a.reset(block, block ? blockN : 0);
     // Each side: the short chain in fast_ (DTCM), then the cloud's rings in the block, each after a pad (the same order and
     // lengths as the test build's two chains: the same memory, to the float).
+#ifdef IV_FIXED_VOICINGS
+    // the lengths at the module's 48 kHz, worked out when built (the same float expression: the same samples; flash)
+    struct Lens {
+        uint16_t n[2][8];
+    };
+    static constexpr Lens kLen = [] {
+        Lens l{};
+        for (int c = 0; c < 2; ++c)
+            for (int k = 0; k < 8; ++k)
+                l.n[c][k] = uint16_t(uint32_t((k >= 4 ? df::kCloudSeconds[k - 4] : df::kExtraSeconds[k])
+                                              * (c ? voicing::kDiffuserRightScale : 1.0f) * 48000.0f));
+        return l;
+    }();
+#endif
 #pragma GCC unroll 1
     for (int c = 0; c < 2; ++c) {
+#ifndef IV_FIXED_VOICINGS
         const float r = c ? voicing::kDiffuserRightScale : 1.0f;
+#endif
 #pragma GCC unroll 1
         for (int k = 0; k < 8; ++k) {
             const bool cloud = k >= 4;
             if (cloud) a.take(df::kRingPadFloats);
             dsp::Arena& at = cloud ? a : fast_;
+#ifdef IV_FIXED_VOICINGS
+            ok &= coldAp_[c][k].init(at, kLen.n[c][k], cloud ? df::kCloudCoeff : df::kExtraCoeff);
+#else
             ok &= coldAp_[c][k].init(at, uint32_t((cloud ? df::kCloudSeconds[k - 4] : df::kExtraSeconds[k]) * r * sampleRate),
                                      cloud ? df::kCloudCoeff : df::kExtraCoeff);
+#endif
         }
     }
     cloudRun_ = erRun_ = false;
@@ -1565,23 +1651,33 @@ IV_FLASH_OS bool Engine::coldDiffusePrepare(float sampleRate)
         for (int k = 0; k < 6; ++k) {
             dsp::ColdAllpass& a = echoAp_[k];
             a = coldAp_[kRing[k] >> 3][kRing[k] & 7]; // (checked above)
-            a.length = uint32_t(df::kEchoApSeconds[k] * sampleRate); // each under its ring's length less 4, at any rate
-        }
-        echoMaxD_ = float(erLine_.mask) - 4.0f - df::kEchoModSamples - 2.0f;
-#if defined(IV_FIXED_VOICINGS) && defined(__GNUC__) && !defined(__clang__)
-        // the module's 48 kHz: folded when built (GCC's constant maths), no expf calls here
-        constexpr float glide = 1.0f - __builtin_expf(-1.0f / (df::kEchoVelS * 48000.0f));
-        constexpr float follow = 1.0f / (df::kEchoFollowS * 48000.0f);
-        constexpr float hp = 1.0f - __builtin_expf(-6.2831853f * df::kEchoHpHz / 48000.0f);
-        echoVelK_ = glide;
-        echoFollowK_ = follow;
-        echoHpK_ = hp;
+#ifdef IV_FIXED_VOICINGS
+            static constexpr uint16_t kApLen[6] = {uint16_t(df::kEchoApSeconds[0] * 48000.0f), uint16_t(df::kEchoApSeconds[1] * 48000.0f),
+                                                   uint16_t(df::kEchoApSeconds[2] * 48000.0f), uint16_t(df::kEchoApSeconds[3] * 48000.0f),
+                                                   uint16_t(df::kEchoApSeconds[4] * 48000.0f), uint16_t(df::kEchoApSeconds[5] * 48000.0f)};
+            a.length = kApLen[k]; // (the module's 48 kHz, worked out when built: flash)
 #else
-        echoVelK_ = 1.0f - std::exp(-1.0f / (df::kEchoVelS * sampleRate));
+            a.length = uint32_t(df::kEchoApSeconds[k] * sampleRate); // each under its ring's length less 4, at any rate
+#endif
+        }
+#if defined(IV_FIXED_VOICINGS) && defined(__GNUC__) && !defined(__clang__)
+        // the module's 48 kHz: folded when built (GCC's constant maths), no expf calls here; the line's mask as init() sets it
+        constexpr float maxD = float(df::pow2(df::erLineSamples(48000.0f) + 4) - 1) - 4.0f - df::kEchoModSamples - 2.0f;
+        constexpr float hp = 1.0f - __builtin_expf(-6.2831853f * df::kEchoHpHz / 48000.0f);
+        constexpr float lfo = df::kEchoModHz / 48000.0f;
+        echoMaxD_ = maxD;
+        echoHpK_ = hp;
+        echoLfoInc_ = lfo;
+#else
+        echoMaxD_ = float(erLine_.mask) - 4.0f - df::kEchoModSamples - 2.0f;
+        echoLfoInc_ = df::kEchoModHz / sampleRate;
+#ifndef IV_FIXED_VOICINGS
+        echoVelK_ = 1.0f - std::exp(-1.0f / (df::kEchoVelS * sampleRate)); // e8f5253's glide (setEchoMovePrototype)
         echoFollowK_ = 1.0f / (df::kEchoFollowS * sampleRate);
+        echoFadeK_ = 1.0f / ((echoFadeS_ > 0.0f ? echoFadeS_ : df::kEchoFadeS) * sampleRate);
+#endif
         echoHpK_ = 1.0f - std::exp(-6.2831853f * df::kEchoHpHz / sampleRate);
 #endif
-        echoLfoInc_ = df::kEchoModHz / sampleRate;
         echoLfo_ = 0.0f; // (the filters: reset()'s coldClear)
         echoLift_ = 1.0f; // the wet's lift as prepared (wetLiftNow_'s start)
 #ifndef IV_FIXED_VOICINGS

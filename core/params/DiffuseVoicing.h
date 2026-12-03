@@ -29,9 +29,14 @@ constexpr size_t kRingPadFloats = 128;
 // firmware"): below 0.5 one feedback echo loop (Gardner 1992's allpass loop, Valhalla Delay's diffusion inside the repeats).
 // e = 1 - 2 d: 1 at DIFFUSE 0, 0 at noon. The spacing (the line plus the diffuser's lengths) follows SIZE, kEchoShortS at 0
 // to kEchoLongS at 1, exponentially (the owner's picks, 3 Dec 2026: 25 ms "a different flavor than the flam-like slower
-// times", up to about 300 ms, "longer preferred"); the line glides there, critically damped (it heads for the target over
-// kEchoFollowS, at most kEchoMaxRate samples a sample: a pitch swoop of under a semitone; its speed eased over kEchoVelS, so
-// the speed never jumps and the swoop never clicks) and holds still inside kEchoHysteresis of where it rests (a knob's noise).
+// times", up to about 300 ms, "longer preferred"). A SIZE turn moves the gap as a digital delay's time knob does, without
+// pitch (the owner, 3 Dec 2026: "crossfade, no pitch"; docs/research/diffusio-size-crossfade-2026-12-03.md): the spacing
+// holds still inside kEchoFadeBand of where it rests (a knob's noise, about +-0.0002 of SIZE's travel, moves it 0.05 %:
+// never), and each time it moves, a second read head jumps to the new gap and the loop's read crossfades to it over
+// kEchoFadeS (a law between linear and equal power, kEchoFadeMid); a turn that keeps going steps through fades, each
+// finished before the next. (e8f5253's glide, critically damped:
+// it headed for the target over kEchoFollowS, at most kEchoMaxRate samples a sample, its speed eased over kEchoVelS, the
+// spacing held inside kEchoHysteresis; kept as a desktop hook, Engine::setEchoMovePrototype, for the page and the checks.)
 // Each pass: the line, four allpasses (kEchoApSeconds, longest first, Schroeder's order) at kEchoApAt0 .. kEchoApAt5
 // (DIFFUSE 0 .. noon), a one-pole low-pass kEchoLpAt0 .. kEchoLpAt5 Hz, a one-pole low cut kEchoHpHz, x the loop gain
 // kEchoFbAt0 .. kEchoFbAt5. Its level into the tank: 1 - (1 - e)^2 (= erWeight_), x kEchoTank; into the wet, x kEchoOutAt0 ..
@@ -39,6 +44,7 @@ constexpr size_t kRingPadFloats = 128;
 // and the wet 0.7 -> 0.85 there, both back to as before at noon).
 constexpr float kEchoShortS = 0.025f, kEchoLongS = 0.300f;
 constexpr float kEchoFollowS = 0.06f, kEchoVelS = 0.015f, kEchoMaxRate = 0.05f, kEchoHysteresis = 1e-3f;
+constexpr float kEchoFadeS = 0.07f, kEchoFadeBand = 0.01f, kEchoFadeMid = 0.4f; // kEchoFadeMid: the fade's law (coldEchoLoop)
 constexpr float kEchoSizeLn = 2.4849066f; // ln(kEchoLongS / kEchoShortS) (no std::log in the firmware: flash)
 // The in-loop allpasses and the two decorrelators, in samples at 48 kHz (primes), each fitting a ring of the short chain
 // (coldAp_[c][0..3]: left 128 / 128 / 512 / 512, right 128 / 256 / 512 / 512 floats).
