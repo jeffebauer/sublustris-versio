@@ -55,19 +55,24 @@ static_assert(echoApSamples48() == 1169, "467 + 353 + 240 + 109 samples (241 / 4
 constexpr float kEchoApAt0 = 0.15f, kEchoApAt5 = 0.70f;
 constexpr float kEchoSideAt0 = 0.15f, kEchoSideAt5 = 0.65f;
 constexpr float kEchoFbAt0 = 0.75f, kEchoFbAt5 = 0.40f;
-#ifdef IV_FIX_LP0 // measures only (renders/diffusio_fixes T1: a firmware's cost; the desktop's hook is setRackFixPrototype)
-constexpr float kEchoLpAt0 = IV_FIX_LP0, kEchoLpAt5 = IV_FIX_LP5, kEchoHpHz = 50.0f;
-constexpr float kEchoLpLn = IV_FIX_LP_LN;
-#else
-constexpr float kEchoLpAt0 = 6000.0f, kEchoLpAt5 = 3000.0f, kEchoHpHz = 50.0f;
+// ADR 0067 (renders/diffusio_fixes' E, the owner's pick on the rack notes): the loop's low-pass opened, 6 -> 10 kHz at DIFFUSE 0
+// and 3 -> 5 kHz at noon (T1: brighter repeats; the same halving, so kEchoLpLn as before), and the echoes' wet fully left
+// 0.85 -> 0.6 (S2: the wide lever on the spike at short gaps; the loop gain stays 0.75, as long).
+constexpr float kEchoLpAt0 = 10000.0f, kEchoLpAt5 = 5000.0f, kEchoHpHz = 50.0f;
 constexpr float kEchoLpLn = -0.6931472f; // ln(kEchoLpAt5 / kEchoLpAt0)
-#endif
 constexpr float kEchoModSamples = 16.0f, kEchoModHz = 0.6f; // the read's wobble (~3 cents): no fixed comb
-#if defined(IV_FIX_TANK) || defined(IV_FIX_OUT0) // measures only (renders/diffusio_fixes S2)
-constexpr float kEchoTank = IV_FIX_TANK, kEchoOutAt0 = IV_FIX_OUT0, kEchoOutAt5 = 0.7f;
-#else
-constexpr float kEchoTank = 0.5f, kEchoOutAt0 = 0.85f, kEchoOutAt5 = 0.7f;
-#endif
+constexpr float kEchoTank = 0.5f, kEchoOutAt0 = 0.6f, kEchoOutAt5 = 0.7f;
+// S1 (ADR 0067): under SIZE 0.6 (kShortGapS, a 111 ms gap: kEchoShortS x exp(kEchoSizeLn x 0.6), the float the desktop's exp
+// gives), DIFFUSE 0's loop gain and wet eased along a smoothstep toward kShortFb / kShortOut, all the way at SIZE 0's 25 ms: a
+// short loop's comb builds a held note by 1 / (1 - gain). DIFFUSE still glides both to noon's as built.
+constexpr float kShortGapS = 0x1.c6c9a6p-4f, kShortFb = 0.6f, kShortOut = 0.45f;
+// T2 (ADR 0067): PLATE's and HALL's highs' T60 share x (1 + kToneHighs) at TONE noon, a tent (x1 at TONE's ends).
+constexpr float kToneHighs = 0.5f;
+// T3 (ADR 0067; docs/research/diffusio-rack-fixes-2026-12-03.md "adding air"): an exciter on the wet after the tank and the
+// echoes (Aphex's chain): the side chain above kAirHz (one-pole high-pass), full-wave rectified (its even harmonics), the
+// harmonics above kAirHz2 (two one-pole high-passes) added x kAir. HALL's and CANYON's half-rate tanks have nothing above
+// 12 kHz: this puts back air there, as WEAR's tape harmonics used to.
+constexpr float kAir = 0.8f, kAirHz = 4000.0f, kAirHz2 = 7000.0f;
 
 constexpr size_t pow2(size_t n)
 {

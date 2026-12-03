@@ -270,15 +270,8 @@ IV_SIZE_OPT void Engine::prepare(float sampleRate, int maxBlockSize)
         }
 #if IV_COLD_DIFFUSE
     ready_ &= coldDiffusePrepare(sampleRate); // the cold build's DIFFUSE (coldDiffuseControl)
-    // The tanks' ERA, once: the Neve's share is 0 in the cold build, so only its mean's 40 Hz follower is set (as the first
-    // chunk's send did; a tank never ran before its first send, and nothing reset that follower's coefficient after it).
-    {
-        const dsp::EraMix none{};
-        plate_.setEra(none);
-        fdn_.setEra(none);
-        lowFdn_.setEra(none);
-        twinPlate_.setEra(none);
-    }
+    // (The tanks' ERA: none to send in the cold build. The Neve's share is 0, so a LoopEra's only setting is its mean's 40 Hz
+    // follower, which its prepare() sets: dsp/Era.h.)
 #endif
     gesture_.prepare(sampleRate);
     tilt_.prepare(sampleRate);
@@ -326,9 +319,7 @@ IV_SIZE_OPT void Engine::reset()
     erLine_.clear();
 #elif IV_COLD_DIFFUSE
     coldClear(true);
-#if !defined(IV_FIXED_VOICINGS) || defined(IV_FIX_AIR)
     air_[0] = air_[1] = AirSide{};
-#endif
 #endif
     activeSpace_ = normalisedToSwitch(values_[static_cast<size_t>(ParamId::Space)]);
     setEarlyTapsForSpace();
@@ -657,19 +648,15 @@ IV_SIZE_OPT void Engine::applySpace(bool snap, int n, bool snapInput) // once pe
 #if IV_COLD_DIFFUSE
     // Cold: PLATE's and HALL's highs without the Neve's x0.7; CANYON's own share already undoes it (as built). (The prototype's
     // expression, for the same bits.)
-#if !defined(IV_FIXED_VOICINGS) || defined(IV_FIX_HIGHS)
     float spaceRatio = massive ? map::massiveHighRatio(toneRatio, decayFin) : toneRatio / voicing::kNeveHighRatio;
-    { // renders/diffusio_fixes T2: PLATE's and HALL's highs ring longer around TONE noon (a tent, x1 at TONE's ends)
+    { // ADR 0067's T2: PLATE's and HALL's highs ring longer around TONE noon (a tent, x1 at TONE's ends)
 #ifndef IV_FIXED_VOICINGS
         const float highs = fix_.highs;
 #else
-        constexpr float highs = IV_FIX_HIGHS;
+        constexpr float highs = voicing::diffuse::kToneHighs;
 #endif
         if (!massive && highs != 0.0f) spaceRatio *= 1.0f + highs * (1.0f - std::fabs(2.0f * tone - 1.0f));
     }
-#else
-    const float spaceRatio = massive ? map::massiveHighRatio(toneRatio, decayFin) : toneRatio / voicing::kNeveHighRatio;
-#endif
 #elif IV_DIFFUSE_PROTO
     // Cold (renders/diffuse): PLATE's and HALL's highs without the Neve's x0.7; CANYON's own share already undoes it (as built).
     const float spaceRatio = massive ? map::massiveHighRatio(toneRatio, decayFin)
@@ -1329,20 +1316,15 @@ IV_FLASH_OS void Engine::coldDiffuseControl(bool snap, int n, int attack)
 #else
     constexpr float apSum = float(df::echoApSamples48()); // the diffuser's length at the module's 48 kHz (1,169 samples)
     const float spacing = df::kEchoShortS * std::exp(df::kEchoSizeLn * smoothed(ParamId::Size));
-#ifdef IV_FIX_S1
     float fb0 = df::kEchoFbAt0, out0 = df::kEchoOutAt0;
-#else
-    constexpr float fb0 = df::kEchoFbAt0, out0 = df::kEchoOutAt0;
-#endif
 #endif
     if (snap || std::fabs(spacing - echoSpacing_) > df::kEchoHysteresis * echoSpacing_) echoSpacing_ = spacing;
-#if !defined(IV_FIXED_VOICINGS) || defined(IV_FIX_S1)
-    { // renders/diffusio_fixes S1: under a gap of gTop, DIFFUSE 0's loop gain and wet eased toward a quieter pair (the comb a
-      // short loop makes of a held note builds by 1 / (1 - gain)); from the held spacing, so a knob's noise can't move it
+    { // ADR 0067's S1: under a gap of gTop, DIFFUSE 0's loop gain and wet eased toward a quieter pair (the comb a short loop
+      // makes of a held note builds by 1 / (1 - gain)); from the held spacing, so a knob's noise can't move it
 #ifndef IV_FIXED_VOICINGS
         const float gTop = fix_.shortGapS, sFb = fix_.shortFb, sOut = fix_.shortOut;
 #else
-        constexpr float gTop = IV_FIX_S1_GAP, sFb = IV_FIX_S1_FB, sOut = IV_FIX_S1_OUT;
+        constexpr float gTop = df::kShortGapS, sFb = df::kShortFb, sOut = df::kShortOut;
 #endif
         if (gTop > df::kEchoShortS && echoSpacing_ < gTop) {
             float u = (gTop - echoSpacing_) / (gTop - df::kEchoShortS);
@@ -1352,7 +1334,6 @@ IV_FLASH_OS void Engine::coldDiffuseControl(bool snap, int n, int attack)
             if (sOut >= 0.0f) out0 += u * (sOut - out0);
         }
     }
-#endif
     // the line's least: the cubic read's 2 samples under the wobble's reach (SIZE's 25 ms leaves 30: the diffuser fits whole)
     echoTarget_ = std::fmin(echoMaxD_, std::fmax(2.0f + df::kEchoModSamples, echoSpacing_ * sr - apSum));
     float bm = b; // the melt's b: DIFFUSE's, or (ADR 0066's D, BLOOM) eased toward DIFFUSE 0's by a long DEPTH
@@ -1408,11 +1389,16 @@ float Engine::setEchoSpacingPrototype(float seconds)
 void Engine::setRackFixPrototype(const RackFix& f)
 {
     fix_ = f;
-    airMode_ = f.air > 0.0f ? f.airMode : 0;
-    airAmt_ = f.air;
-    airKA_ = 1.0f - std::exp(-6.2831853f * f.airHz / sampleRate_);
-    airKB_ = 1.0f - std::exp(-6.2831853f * f.airHz2 / sampleRate_);
+    airCoefficients();
     air_[0] = air_[1] = AirSide{};
+}
+
+void Engine::airCoefficients() // the desktop's T3 at its rate (the module's: coldAir's constants)
+{
+    airMode_ = fix_.air > 0.0f ? fix_.airMode : 0;
+    airAmt_ = fix_.air;
+    airKA_ = 1.0f - std::exp(-6.2831853f * fix_.airHz / sampleRate_);
+    airKB_ = 1.0f - std::exp(-6.2831853f * fix_.airHz2 / sampleRate_);
 }
 #endif
 
@@ -1467,6 +1453,61 @@ IV_NOINLINE IV_SIZE_OPT void Engine::coldEchoLoop(float& pl, float& pr, float dr
 #endif
     pl += t * w[0];
     pr += t * w[1];
+}
+
+// ADR 0067's T3, once a chunk on the wet (the tank, its twin and the echoes, before the make-up and MOTION's tape): an exciter,
+// Aphex's chain (DiffuseVoicing.h kAir*): the side chain above kAirHz full-wave rectified (its even harmonics, as loud as the
+// top is: no drive to set), the harmonics above kAirHz2 (two one-poles: none of the rectifier's DC or lows) added x kAir.
+// Then the wet's make-up (eraMakeup_). The two sides side by side (two independent chains for the M7's in-order pipeline),
+// their states held in registers through the chunk.
+namespace {
+struct AirStep {
+    float kA, kB, amt;
+    IV_INLINE float operator()(float x, float& lp, float& y1, float& y2) const
+    {
+        lp += kA * (x - lp);
+        const float g = std::fabs(x - lp); // the side chain (the wet above kAirHz), full-wave: its even harmonics (2f, 4f ..)
+        y1 += kB * (g - y1);
+        const float a1 = g - y1;
+        y2 += kB * (a1 - y2);
+        return x + amt * (a1 - y2); // only the new harmonics above kAirHz2
+    }
+};
+} // namespace
+
+IV_NOINLINE void Engine::coldAir(int n)
+{
+    namespace df = voicing::diffuse;
+    const float m = eraMakeup_;
+#ifdef IV_FIXED_VOICINGS // the module's 48 kHz, folded when built (GCC's constant maths)
+    constexpr AirStep air{1.0f - __builtin_expf(-6.2831853f * df::kAirHz / 48000.0f),
+                          1.0f - __builtin_expf(-6.2831853f * df::kAirHz2 / 48000.0f), df::kAir};
+#else
+    const AirStep air{airKA_, airKB_, airAmt_};
+    if (airMode_ != 1) { // setRackFixPrototype: no air (5d0c072's), or a one-pole high shelf (measured, not picked)
+        for (int c = 0; c < 2; ++c) {
+            float* w = c ? wetR_ : wetL_;
+            for (int i = 0; i < n; ++i) {
+                float y = w[i];
+                if (airMode_ == 2) {
+                    air_[c].lp += airKA_ * (y - air_[c].lp);
+                    y = y + airAmt_ * (y - air_[c].lp);
+                }
+                w[i] = y * m;
+            }
+        }
+        return;
+    }
+#endif
+    float lpL = air_[0].lp, y1L = air_[0].y1, y2L = air_[0].y2;
+    float lpR = air_[1].lp, y1R = air_[1].y1, y2R = air_[1].y2;
+    for (int i = 0; i < n; ++i) {
+        const float l = air(wetL_[i], lpL, y1L, y2L), r = air(wetR_[i], lpR, y1R, y2R);
+        wetL_[i] = l * m;
+        wetR_[i] = r * m;
+    }
+    air_[0] = {lpL, y1L, y2L};
+    air_[1] = {lpR, y1R, y2R};
 }
 
 // Per sample, out of line (ITCM is full: one compact copy, its loops not unrolled), the two sides side by side.
@@ -1543,11 +1584,8 @@ IV_FLASH_OS bool Engine::coldDiffusePrepare(float sampleRate)
         echoLfoInc_ = df::kEchoModHz / sampleRate;
         echoLfo_ = 0.0f; // (the filters: reset()'s coldClear)
         echoLift_ = 1.0f; // the wet's lift as prepared (wetLiftNow_'s start)
-#if defined(IV_FIXED_VOICINGS) && defined(IV_FIX_AIR) // measure-only (renders/diffusio_fixes T3): the exciter at 48 kHz
-        airMode_ = 1;
-        airAmt_ = IV_FIX_AIR;
-        airKA_ = 1.0f - __builtin_expf(-6.2831853f * IV_FIX_AIR_HZ / 48000.0f);
-        airKB_ = 1.0f - __builtin_expf(-6.2831853f * IV_FIX_AIR_HZ2 / 48000.0f);
+#ifndef IV_FIXED_VOICINGS
+        airCoefficients(); // T3 at this rate
 #endif
     }
     return ok;
@@ -2074,15 +2112,11 @@ IV_LEAN_PROCESS void Engine::process(const float* inL, const float* inR, float* 
                 wl += k * erL_[i];
                 wr += k * erR_[i];
             }
-#if !defined(IV_FIXED_VOICINGS) || defined(IV_FIX_AIR)
-            if (airMode_ != 0) { // renders/diffusio_fixes T3: air after the tank
-                wl = airRun(air_[0], wl);
-                wr = airRun(air_[1], wr);
-            }
-#endif
-#endif
+            // (the air and then the make-up: coldAir, over the chunk, below)
+#else
             wl *= eraMakeup_;
             wr *= eraMakeup_;
+#endif
             wetL_[i] = wl;
             wetR_[i] = wr;
             wetSum += wl + wr;
@@ -2103,6 +2137,9 @@ IV_LEAN_PROCESS void Engine::process(const float* inL, const float* inR, float* 
 #endif
             }
         }
+#if IV_COLD_DIFFUSE
+        coldAir(n); // ADR 0067's T3, then the make-up (after the health test: a NaN never reaches the air's filters)
+#endif
         // MOTION's tape transport (dsp/Transport.h) over the chunk.
         if (transportLive) transport_.processBlock(wetL_, wetR_, n);
         else transport_.writeBlock(wetL_, wetR_, n);

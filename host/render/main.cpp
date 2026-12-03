@@ -199,9 +199,16 @@ bool buildEngine(iv::Engine& engine, float sampleRate, int block, const std::str
         engine.reset();
         std::fprintf(stderr, "iv_render: IV_ECHO_LEFT: loop gain %.3f, wet %.3f at DIFFUSE 0\n", fb, out);
     }
-    { // renders/diffusio_fixes: candidates for the rack notes (docs/research/diffusio-rack-fixes-2026-12-03.md); unset: as built
+    { // renders/diffusio_fixes: the rack notes' fixes (docs/research/diffusio-rack-fixes-2026-12-03.md; ADR 0067: E, as built
+      // now). IV_FIX_NONE=1: 5d0c072's sound, before them (the other IV_FIX_* then add one at a time, as on the page).
         iv::Engine::RackFix f;
         bool any = false;
+        if (const char* v = std::getenv("IV_FIX_NONE"); v && std::atoi(v) != 0) {
+            f = iv::Engine::RackFix::none();
+            if (!std::getenv("IV_ECHO_LEFT")) engine.setEchoLeftPrototype(-1.0f, 0.85f); // S2 undone
+            std::fprintf(stderr, "iv_render: IV_FIX_NONE: the rack fixes off (5d0c072's sound)\n");
+            any = true;
+        }
         if (const char* v = std::getenv("IV_FIX_SHORT")) { // S1 "fb,out,size": under SIZE size, DIFFUSE 0's loop gain and wet eased
             float size = 0.0f;
             std::sscanf(v, "%f,%f,%f", &f.shortFb, &f.shortOut, &size);

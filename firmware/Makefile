@@ -136,8 +136,6 @@ else
 endif
 C_INCLUDES += -I../core
 C_DEFS     += $(MODE_DEFS) -DIV_PROFILE_BLOCK=$(PROFILE_BLOCK)$(TRIAL_DEFS)
-# Measures only (renders/diffusio_fixes): a candidate's defines, e.g. FIX_DEFS="-DIV_FIX_AIR=0.1f ..."; never for dist/.
-C_DEFS     += $(FIX_DEFS)
 # Firmware build: core/dsp/SizeOpt.h's IV_SIZE_OPT (-Os on control-rate code)
 # and the shipped-voicings-only switch key off this.
 C_DEFS     += -DIV_FIXED_VOICINGS
