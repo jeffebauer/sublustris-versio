@@ -199,6 +199,44 @@ bool buildEngine(iv::Engine& engine, float sampleRate, int block, const std::str
         engine.reset();
         std::fprintf(stderr, "iv_render: IV_ECHO_LEFT: loop gain %.3f, wet %.3f at DIFFUSE 0\n", fb, out);
     }
+    { // renders/diffusio_fixes: candidates for the rack notes (docs/research/diffusio-rack-fixes-2026-12-03.md); unset: as built
+        iv::Engine::RackFix f;
+        bool any = false;
+        if (const char* v = std::getenv("IV_FIX_SHORT")) { // S1 "fb,out,size": under SIZE size, DIFFUSE 0's loop gain and wet eased
+            float size = 0.0f;
+            std::sscanf(v, "%f,%f,%f", &f.shortFb, &f.shortOut, &size);
+            f.shortGapS = iv::voicing::diffuse::kEchoShortS * std::exp(iv::voicing::diffuse::kEchoSizeLn * size);
+            std::fprintf(stderr, "iv_render: IV_FIX_SHORT: under SIZE %.2f (a %.1f ms gap) toward loop gain %.3f, wet %.3f at "
+                         "DIFFUSE 0\n", size, 1000.0f * f.shortGapS, f.shortFb, f.shortOut);
+            any = true;
+        }
+        if (const char* v = std::getenv("IV_FIX_TANK")) { // S2: the echoes' copy into the tank
+            f.tank = float(std::atof(v));
+            std::fprintf(stderr, "iv_render: IV_FIX_TANK: the echoes into the tank x %.3f\n", f.tank);
+            any = true;
+        }
+        if (const char* v = std::getenv("IV_FIX_LP")) { // T1 "hz0,hz5": the loop's low-pass at DIFFUSE 0 and noon
+            std::sscanf(v, "%f,%f", &f.lp0, &f.lp5);
+            std::fprintf(stderr, "iv_render: IV_FIX_LP: the echoes' low-pass %.0f Hz at DIFFUSE 0, %.0f Hz at noon\n", f.lp0, f.lp5);
+            any = true;
+        }
+        if (const char* v = std::getenv("IV_FIX_HIGHS")) { // T2: PLATE's and HALL's highs' T60 share x (1 + v) at TONE noon
+            f.highs = float(std::atof(v));
+            std::fprintf(stderr, "iv_render: IV_FIX_HIGHS: PLATE's and HALL's highs ring x %.3f longer at TONE noon\n", 1.0f + f.highs);
+            any = true;
+        }
+        if (const char* v = std::getenv("IV_FIX_AIR")) { // T3 "mode,amount,hz,hz2": 1 the exciter, 2 the shelf
+            std::sscanf(v, "%d,%f,%f,%f", &f.airMode, &f.air, &f.airHz, &f.airHz2);
+            std::fprintf(stderr, "iv_render: IV_FIX_AIR: %s x %.3f, side chain above %.0f Hz%s\n",
+                         f.airMode == 1 ? "the exciter" : "the shelf", f.air, f.airHz, f.airMode == 1 ? ", harmonics above" : "");
+            if (f.airMode == 1) std::fprintf(stderr, "iv_render: IV_FIX_AIR: harmonics' high-pass %.0f Hz\n", f.airHz2);
+            any = true;
+        }
+        if (any) {
+            engine.setRackFixPrototype(f);
+            engine.reset();
+        }
+    }
     if (const char* di = std::getenv("IV_DEPTH_IDEA")) { // renders/diffusio_depth: how DEPTH plays with the echoes
         // 3 as built (B, echoes first in NATURAL, and D, BLOOM's swell slowing the melt); 1 B alone (e93fa5a); 0 bc794e8's
         // routing (A). Idea 2 was dropped (proto/diffusio-depth 1dd928e has it): anything else reads as 3.

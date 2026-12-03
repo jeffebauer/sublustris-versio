@@ -55,10 +55,19 @@ static_assert(echoApSamples48() == 1169, "467 + 353 + 240 + 109 samples (241 / 4
 constexpr float kEchoApAt0 = 0.15f, kEchoApAt5 = 0.70f;
 constexpr float kEchoSideAt0 = 0.15f, kEchoSideAt5 = 0.65f;
 constexpr float kEchoFbAt0 = 0.75f, kEchoFbAt5 = 0.40f;
+#ifdef IV_FIX_LP0 // measures only (renders/diffusio_fixes T1: a firmware's cost; the desktop's hook is setRackFixPrototype)
+constexpr float kEchoLpAt0 = IV_FIX_LP0, kEchoLpAt5 = IV_FIX_LP5, kEchoHpHz = 50.0f;
+constexpr float kEchoLpLn = IV_FIX_LP_LN;
+#else
 constexpr float kEchoLpAt0 = 6000.0f, kEchoLpAt5 = 3000.0f, kEchoHpHz = 50.0f;
 constexpr float kEchoLpLn = -0.6931472f; // ln(kEchoLpAt5 / kEchoLpAt0)
+#endif
 constexpr float kEchoModSamples = 16.0f, kEchoModHz = 0.6f; // the read's wobble (~3 cents): no fixed comb
+#if defined(IV_FIX_TANK) || defined(IV_FIX_OUT0) // measures only (renders/diffusio_fixes S2)
+constexpr float kEchoTank = IV_FIX_TANK, kEchoOutAt0 = IV_FIX_OUT0, kEchoOutAt5 = 0.7f;
+#else
 constexpr float kEchoTank = 0.5f, kEchoOutAt0 = 0.85f, kEchoOutAt5 = 0.7f;
+#endif
 
 constexpr size_t pow2(size_t n)
 {

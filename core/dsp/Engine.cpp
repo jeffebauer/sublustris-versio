@@ -326,6 +326,9 @@ IV_SIZE_OPT void Engine::reset()
     erLine_.clear();
 #elif IV_COLD_DIFFUSE
     coldClear(true);
+#if !defined(IV_FIXED_VOICINGS) || defined(IV_FIX_AIR)
+    air_[0] = air_[1] = AirSide{};
+#endif
 #endif
     activeSpace_ = normalisedToSwitch(values_[static_cast<size_t>(ParamId::Space)]);
     setEarlyTapsForSpace();
@@ -654,7 +657,19 @@ IV_SIZE_OPT void Engine::applySpace(bool snap, int n, bool snapInput) // once pe
 #if IV_COLD_DIFFUSE
     // Cold: PLATE's and HALL's highs without the Neve's x0.7; CANYON's own share already undoes it (as built). (The prototype's
     // expression, for the same bits.)
+#if !defined(IV_FIXED_VOICINGS) || defined(IV_FIX_HIGHS)
+    float spaceRatio = massive ? map::massiveHighRatio(toneRatio, decayFin) : toneRatio / voicing::kNeveHighRatio;
+    { // renders/diffusio_fixes T2: PLATE's and HALL's highs ring longer around TONE noon (a tent, x1 at TONE's ends)
+#ifndef IV_FIXED_VOICINGS
+        const float highs = fix_.highs;
+#else
+        constexpr float highs = IV_FIX_HIGHS;
+#endif
+        if (!massive && highs != 0.0f) spaceRatio *= 1.0f + highs * (1.0f - std::fabs(2.0f * tone - 1.0f));
+    }
+#else
     const float spaceRatio = massive ? map::massiveHighRatio(toneRatio, decayFin) : toneRatio / voicing::kNeveHighRatio;
+#endif
 #elif IV_DIFFUSE_PROTO
     // Cold (renders/diffuse): PLATE's and HALL's highs without the Neve's x0.7; CANYON's own share already undoes it (as built).
     const float spaceRatio = massive ? map::massiveHighRatio(toneRatio, decayFin)
@@ -1310,13 +1325,34 @@ IV_FLASH_OS void Engine::coldDiffuseControl(bool snap, int n, int attack)
     for (int k = 0; k < 4; ++k) apSum += float(echoAp_[k].length);
     const float spacing = echoSpacingS_ > 0.0f ? echoSpacingS_ // renders/diffuse4: fixed, over SIZE's
                                                : df::kEchoShortS * std::exp(df::kEchoSizeLn * smoothed(ParamId::Size));
-    const float fb0 = echoFb0_ >= 0.0f ? echoFb0_ : df::kEchoFbAt0, out0 = echoOut0_ >= 0.0f ? echoOut0_ : df::kEchoOutAt0;
+    float fb0 = echoFb0_ >= 0.0f ? echoFb0_ : df::kEchoFbAt0, out0 = echoOut0_ >= 0.0f ? echoOut0_ : df::kEchoOutAt0;
 #else
     constexpr float apSum = float(df::echoApSamples48()); // the diffuser's length at the module's 48 kHz (1,169 samples)
     const float spacing = df::kEchoShortS * std::exp(df::kEchoSizeLn * smoothed(ParamId::Size));
+#ifdef IV_FIX_S1
+    float fb0 = df::kEchoFbAt0, out0 = df::kEchoOutAt0;
+#else
     constexpr float fb0 = df::kEchoFbAt0, out0 = df::kEchoOutAt0;
 #endif
+#endif
     if (snap || std::fabs(spacing - echoSpacing_) > df::kEchoHysteresis * echoSpacing_) echoSpacing_ = spacing;
+#if !defined(IV_FIXED_VOICINGS) || defined(IV_FIX_S1)
+    { // renders/diffusio_fixes S1: under a gap of gTop, DIFFUSE 0's loop gain and wet eased toward a quieter pair (the comb a
+      // short loop makes of a held note builds by 1 / (1 - gain)); from the held spacing, so a knob's noise can't move it
+#ifndef IV_FIXED_VOICINGS
+        const float gTop = fix_.shortGapS, sFb = fix_.shortFb, sOut = fix_.shortOut;
+#else
+        constexpr float gTop = IV_FIX_S1_GAP, sFb = IV_FIX_S1_FB, sOut = IV_FIX_S1_OUT;
+#endif
+        if (gTop > df::kEchoShortS && echoSpacing_ < gTop) {
+            float u = (gTop - echoSpacing_) / (gTop - df::kEchoShortS);
+            u = u > 1.0f ? 1.0f : u;
+            u = u * u * (3.0f - 2.0f * u);
+            if (sFb >= 0.0f) fb0 += u * (sFb - fb0);
+            if (sOut >= 0.0f) out0 += u * (sOut - out0);
+        }
+    }
+#endif
     // the line's least: the cubic read's 2 samples under the wobble's reach (SIZE's 25 ms leaves 30: the diffuser fits whole)
     echoTarget_ = std::fmin(echoMaxD_, std::fmax(2.0f + df::kEchoModSamples, echoSpacing_ * sr - apSum));
     float bm = b; // the melt's b: DIFFUSE's, or (ADR 0066's D, BLOOM) eased toward DIFFUSE 0's by a long DEPTH
@@ -1334,7 +1370,12 @@ IV_FLASH_OS void Engine::coldDiffuseControl(bool snap, int n, int attack)
     const float gs = df::kEchoSideAt0 + bm * (df::kEchoSideAt5 - df::kEchoSideAt0);
 #pragma GCC unroll 1
     for (int k = 0; k < 6; ++k) echoAp_[k].coeff = k < 4 ? g : gs;
+#ifndef IV_FIXED_VOICINGS
+    const float fc = fix_.lp0 > 0.0f && fix_.lp5 > 0.0f ? fix_.lp0 * std::exp(std::log(fix_.lp5 / fix_.lp0) * bm) // T1
+                                                        : df::kEchoLpAt0 * std::exp(df::kEchoLpLn * bm);
+#else
     const float fc = df::kEchoLpAt0 * std::exp(df::kEchoLpLn * bm);
+#endif
     echoLpK_ = 1.0f - std::exp(-6.2831853f * fc / sr);
     const float fb = fb0 + bm * (df::kEchoFbAt5 - fb0);
     echoOut_ = out0 + b * (df::kEchoOutAt5 - out0);
@@ -1360,6 +1401,18 @@ float Engine::setEchoSpacingPrototype(float seconds)
         echoAp_[k].length = want < 1 ? 1 : (want > echoAp_[k].mask - 1 ? echoAp_[k].mask - 1 : want);
     }
     return scale;
+}
+#endif
+
+#ifndef IV_FIXED_VOICINGS
+void Engine::setRackFixPrototype(const RackFix& f)
+{
+    fix_ = f;
+    airMode_ = f.air > 0.0f ? f.airMode : 0;
+    airAmt_ = f.air;
+    airKA_ = 1.0f - std::exp(-6.2831853f * f.airHz / sampleRate_);
+    airKB_ = 1.0f - std::exp(-6.2831853f * f.airHz2 / sampleRate_);
+    air_[0] = air_[1] = AirSide{};
 }
 #endif
 
@@ -1407,7 +1460,11 @@ IV_NOINLINE IV_SIZE_OPT void Engine::coldEchoLoop(float& pl, float& pr, float dr
     for (int c = 0; c < 2; ++c) w[c] = erWeight_ * coldAllpass(echoAp_[4 + c], o);
     erL_[i] = w[0];
     erR_[i] = w[1];
+#ifndef IV_FIXED_VOICINGS
+    const float t = og * (fix_.tank >= 0.0f ? fix_.tank : df::kEchoTank); // renders/diffusio_fixes S2
+#else
     const float t = og * df::kEchoTank;
+#endif
     pl += t * w[0];
     pr += t * w[1];
 }
@@ -1486,6 +1543,12 @@ IV_FLASH_OS bool Engine::coldDiffusePrepare(float sampleRate)
         echoLfoInc_ = df::kEchoModHz / sampleRate;
         echoLfo_ = 0.0f; // (the filters: reset()'s coldClear)
         echoLift_ = 1.0f; // the wet's lift as prepared (wetLiftNow_'s start)
+#if defined(IV_FIXED_VOICINGS) && defined(IV_FIX_AIR) // measure-only (renders/diffusio_fixes T3): the exciter at 48 kHz
+        airMode_ = 1;
+        airAmt_ = IV_FIX_AIR;
+        airKA_ = 1.0f - __builtin_expf(-6.2831853f * IV_FIX_AIR_HZ / 48000.0f);
+        airKB_ = 1.0f - __builtin_expf(-6.2831853f * IV_FIX_AIR_HZ2 / 48000.0f);
+#endif
     }
     return ok;
 }
@@ -2011,6 +2074,12 @@ IV_LEAN_PROCESS void Engine::process(const float* inL, const float* inR, float* 
                 wl += k * erL_[i];
                 wr += k * erR_[i];
             }
+#if !defined(IV_FIXED_VOICINGS) || defined(IV_FIX_AIR)
+            if (airMode_ != 0) { // renders/diffusio_fixes T3: air after the tank
+                wl = airRun(air_[0], wl);
+                wr = airRun(air_[1], wr);
+            }
+#endif
 #endif
             wl *= eraMakeup_;
             wr *= eraMakeup_;

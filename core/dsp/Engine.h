@@ -200,6 +200,23 @@ public:
     // 1 B alone (proto/diffusio-fw2 e93fa5a); 0 bc794e8's routing (A: the echoes after the predelay, no D). Idea 2 (the
     // predelay on the echoes' beat) was dropped: proto/diffusio-depth 1dd928e has it. Call after prepare().
     void setDepthIdeaPrototype(int idea) { depthIdea_ = idea == 0 || idea == 1 ? idea : 3; }
+    // PROTOTYPE (renders/diffusio_fixes; docs/research/diffusio-rack-fixes-2026-12-03.md): candidates for the owner's rack
+    // notes on the cold firmware (a ringing spike at SIZE and DIFFUSE low; a muted top). Every field at its default: as built.
+    struct RackFix {
+        // S1: at the shortest gaps a quieter loop: under shortGapS of echo gap, DIFFUSE 0's loop gain and wet level eased toward
+        // shortFb / shortOut (a smoothstep, all the way at kEchoShortS); DIFFUSE still moves them to noon's as built.
+        float shortFb = -1.0f, shortOut = -1.0f, shortGapS = 0.0f;
+        float tank = -1.0f;              // S2: the echoes' copy into the tank (kEchoTank; < 0 as built)
+        float lp0 = -1.0f, lp5 = -1.0f;  // T1: the loop's low-pass at DIFFUSE 0 and noon, Hz (< 0 as built)
+        float highs = 0.0f;              // T2: PLATE's and HALL's highs' T60 share x (1 + highs) at TONE noon (a tent: x1 at the ends)
+        // T3: air after the tank, on the wet: 1 an exciter (Aphex's high-pass then harmonics: the side chain above airHz
+        // full-wave rectified, its harmonics above airHz2 (two one-poles) added x air), 2 a one-pole high shelf (+ air x the
+        // wet above airHz).
+        int   airMode = 0;
+        float air = 0.0f, airHz = 4000.0f, airHz2 = 7000.0f;
+    };
+    // Call after prepare() (the air's coefficients need the rate).
+    void setRackFixPrototype(const RackFix& f);
 #endif
 #endif
 #ifndef IV_FIXED_VOICINGS
@@ -570,6 +587,28 @@ private:
     float echoSpacingS_ = 0.0f; // setEchoSpacingPrototype (renders/diffuse4): 0 = SIZE's
     float echoFb0_ = -1.0f, echoOut0_ = -1.0f; // setEchoLeftPrototype
     int   depthIdea_ = 3;                      // setDepthIdeaPrototype (3: as built)
+    RackFix fix_;                              // setRackFixPrototype (renders/diffusio_fixes)
+#endif
+#if !defined(IV_FIXED_VOICINGS) || defined(IV_FIX_AIR)
+    // T3's air (renders/diffusio_fixes; IV_FIX_AIR: a measure-only firmware build): per side, the side chain's low-pass
+    // and the harmonics' two high-passes; the coefficients.
+    struct AirSide {
+        float lp = 0.0f, y1 = 0.0f, y2 = 0.0f;
+    };
+    AirSide air_[2];
+    float   airKA_ = 0.0f, airKB_ = 0.0f, airAmt_ = 0.0f;
+    int     airMode_ = 0;
+    float airRun(AirSide& s, float x) const
+    {
+        s.lp += airKA_ * (x - s.lp);
+        const float h = x - s.lp; // the side chain: the wet above airHz
+        if (airMode_ == 2) return x + airAmt_ * h; // the shelf
+        const float g = h < 0.0f ? -h : h; // full-wave: its even harmonics (2f, 4f ..), as loud as the top is (no level drive)
+        s.y1 += airKB_ * (g - s.y1);
+        const float a1 = g - s.y1;
+        s.y2 += airKB_ * (a1 - s.y2);
+        return x + airAmt_ * (a1 - s.y2); // only the new harmonics above airHz2 (and none of the rectifier's DC or lows)
+    }
 #endif
     void  coldEchoLoop(float& pl, float& pr, float dryL, float dryR, int i);
     void  coldClear(bool echoes);
