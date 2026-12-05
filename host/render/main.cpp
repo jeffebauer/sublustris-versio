@@ -155,6 +155,10 @@ Audio renderWithAutomation(iv::Engine& engine, const Audio& in, int block, const
 #if defined(IV_PROFILE_HOOKS)
     if (profFile) std::fclose(profFile);
 #endif
+#if IV_COLD_DIFFUSE && !defined(IV_FIXED_VOICINGS)
+    if (const char* c = std::getenv("IV_ECHO_COUNT"); c && std::atoi(c) != 0)
+        std::fprintf(stderr, "iv_render: IV_ECHO_COUNT: %u echo crossfades started\n", unsigned(engine.echoFadeCount()));
+#endif
     return out;
 }
 
@@ -177,6 +181,125 @@ bool buildEngine(iv::Engine& engine, float sampleRate, int block, const std::str
 #ifndef IV_FIXED_VOICINGS // the prototype hooks (a build with the firmware's defines renders the firmware's maths)
     if (const char* hd = std::getenv("IV_HALL_DIFFUSION")) engine.setHallInLoopDiffusion(float(std::atof(hd)));
     if (const char* di = std::getenv("IV_DIFF_INDEPENDENT")) engine.setDiffuserIndependent(std::atoi(di) != 0);
+#if IV_COLD_DIFFUSE // the cold test build (firmware COLD_DIFFUSE=1): DIFFUSE is WEAR's knob, the key "era" (--set / --auto)
+    std::fprintf(stderr, "iv_render: cold build (IV_COLD_DIFFUSE): the era key is DIFFUSE, WEAR and the Neve are out\n");
+    if (std::getenv("IV_DIFFUSE") || std::getenv("IV_COLD"))
+        std::fprintf(stderr, "iv_render: IV_DIFFUSE / IV_COLD ignored in the cold build: set the era key instead\n");
+    if (const char* de = std::getenv("IV_DIFFUSE_ECHO")) { // renders/diffuse3: below DIFFUSE 0.5, echoes that melt (version 3)
+        engine.setDiffuseEchoPrototype(std::atoi(de) != 0, std::atoi(de) == 2); // 2: the loop alone (measures)
+        if (const char* em = std::getenv("IV_ECHO_MS")) { // renders/diffuse4: the echoes' spacing in ms, over SIZE's
+            const float sc = engine.setEchoSpacingPrototype(float(std::atof(em)) * 0.001f);
+            std::fprintf(stderr, "iv_render: IV_ECHO_MS %.1f: the echoes %.1f ms apart (SIZE's spacing overridden), the diffuser's lengths x%.3f\n",
+                         std::atof(em), std::atof(em), sc);
+        }
+        engine.reset();
+        std::fprintf(stderr, "iv_render: IV_DIFFUSE_ECHO %d: %s\n", std::atoi(de),
+                     std::atoi(de) == 2 ? "version 3, the echo loop alone (measures)" : "version 3, echoes that melt below DIFFUSE 0.5 (always on now)");
+    }
+    if (const char* el = std::getenv("IV_ECHO_LEFT")) { // tuning: "fb,out", the loop gain and the wet's level at DIFFUSE 0
+        float fb = -1.0f, out = -1.0f;
+        std::sscanf(el, "%f,%f", &fb, &out);
+        engine.setEchoLeftPrototype(fb, out);
+        engine.reset();
+        std::fprintf(stderr, "iv_render: IV_ECHO_LEFT: loop gain %.3f, wet %.3f at DIFFUSE 0\n", fb, out);
+    }
+    { // renders/diffusio_fixes: the rack notes' fixes (docs/research/diffusio-rack-fixes-2026-12-03.md; ADR 0067: E, as built
+      // now). IV_FIX_NONE=1: 5d0c072's sound, before them (the other IV_FIX_* then add one at a time, as on the page).
+        iv::Engine::RackFix f;
+        bool any = false;
+        if (const char* v = std::getenv("IV_FIX_NONE"); v && std::atoi(v) != 0) {
+            f = iv::Engine::RackFix::none();
+            if (!std::getenv("IV_ECHO_LEFT")) engine.setEchoLeftPrototype(-1.0f, 0.85f); // S2 undone
+            std::fprintf(stderr, "iv_render: IV_FIX_NONE: the rack fixes off (5d0c072's sound)\n");
+            any = true;
+        }
+        if (const char* v = std::getenv("IV_FIX_SHORT")) { // S1 "fb,out,size": under SIZE size, DIFFUSE 0's loop gain and wet eased
+            float size = 0.0f;
+            std::sscanf(v, "%f,%f,%f", &f.shortFb, &f.shortOut, &size);
+            f.shortGapS = iv::voicing::diffuse::kEchoShortS * std::exp(iv::voicing::diffuse::kEchoSizeLn * size);
+            std::fprintf(stderr, "iv_render: IV_FIX_SHORT: under SIZE %.2f (a %.1f ms gap) toward loop gain %.3f, wet %.3f at "
+                         "DIFFUSE 0\n", size, 1000.0f * f.shortGapS, f.shortFb, f.shortOut);
+            any = true;
+        }
+        if (const char* v = std::getenv("IV_FIX_TANK")) { // S2: the echoes' copy into the tank
+            f.tank = float(std::atof(v));
+            std::fprintf(stderr, "iv_render: IV_FIX_TANK: the echoes into the tank x %.3f\n", f.tank);
+            any = true;
+        }
+        if (const char* v = std::getenv("IV_FIX_LP")) { // T1 "hz0,hz5": the loop's low-pass at DIFFUSE 0 and noon
+            std::sscanf(v, "%f,%f", &f.lp0, &f.lp5);
+            std::fprintf(stderr, "iv_render: IV_FIX_LP: the echoes' low-pass %.0f Hz at DIFFUSE 0, %.0f Hz at noon\n", f.lp0, f.lp5);
+            any = true;
+        }
+        if (const char* v = std::getenv("IV_FIX_HIGHS")) { // T2: PLATE's and HALL's highs' T60 share x (1 + v) at TONE noon
+            f.highs = float(std::atof(v));
+            std::fprintf(stderr, "iv_render: IV_FIX_HIGHS: PLATE's and HALL's highs ring x %.3f longer at TONE noon\n", 1.0f + f.highs);
+            any = true;
+        }
+        if (const char* v = std::getenv("IV_FIX_AIR")) { // T3 "mode,amount,hz,hz2": 1 the exciter, 2 the shelf
+            std::sscanf(v, "%d,%f,%f,%f", &f.airMode, &f.air, &f.airHz, &f.airHz2);
+            std::fprintf(stderr, "iv_render: IV_FIX_AIR: %s x %.3f, side chain above %.0f Hz%s\n",
+                         f.airMode == 1 ? "the exciter" : "the shelf", f.air, f.airHz, f.airMode == 1 ? ", harmonics above" : "");
+            if (f.airMode == 1) std::fprintf(stderr, "iv_render: IV_FIX_AIR: harmonics' high-pass %.0f Hz\n", f.airHz2);
+            any = true;
+        }
+        if (any) {
+            engine.setRackFixPrototype(f);
+            engine.reset();
+        }
+    }
+    if (const char* di = std::getenv("IV_DEPTH_IDEA")) { // renders/diffusio_depth: how DEPTH plays with the echoes
+        // 3 as built (B, echoes first in NATURAL, and D, BLOOM's swell slowing the melt); 1 B alone (e93fa5a); 0 bc794e8's
+        // routing (A). Idea 2 was dropped (proto/diffusio-depth 1dd928e has it): anything else reads as 3.
+        const int idea = std::atoi(di) == 0 || std::atoi(di) == 1 ? std::atoi(di) : 3;
+        static const char* const kIdea[4] = {"A: bc794e8's routing (the echoes after the predelay)",
+                                             "B alone (e93fa5a: NATURAL's echoes first, DEPTH holds back only the reverb)", "",
+                                             "as built (B, and D: in BLOOM a long DEPTH slows the melt)"};
+        engine.setDepthIdeaPrototype(idea);
+        engine.reset();
+        std::fprintf(stderr, "iv_render: IV_DEPTH_IDEA %d: %s\n", idea, kIdea[idea]);
+    }
+    { // renders/diffusio_xfade: how a SIZE turn moves the echoes' gap. IV_ECHO_GLIDE=1: e8f5253's glide (the repeats bend in
+      // pitch). IV_ECHO_XFADE="ms[,shape]": the crossfade's length (as built: kEchoFadeS) and shape (0 as built, kEchoFadeMid's
+      // law; 1 equal power, 2 linear: measures). IV_ECHO_COUNT=1 prints the crossfades started.
+        const char* gl = std::getenv("IV_ECHO_GLIDE");
+        const char* xf = std::getenv("IV_ECHO_XFADE");
+        if ((gl && std::atoi(gl) != 0) || xf) {
+            const bool glide = gl && std::atoi(gl) != 0;
+            float ms = 0.0f;
+            int shape = 0;
+            if (xf) std::sscanf(xf, "%f,%d", &ms, &shape);
+            engine.setEchoMovePrototype(glide, ms * 0.001f, shape);
+            engine.reset();
+            if (glide) std::fprintf(stderr, "iv_render: IV_ECHO_GLIDE: e8f5253's glide (SIZE bends the repeats' pitch)\n");
+            else std::fprintf(stderr, "iv_render: IV_ECHO_XFADE: SIZE crossfades the echoes over %.1f ms, %s\n",
+                              ms > 0.0f ? ms : 1000.0f * iv::voicing::diffuse::kEchoFadeS, shape == 1 ? "equal power" : shape == 2 ? "linear" : "as built (between linear and equal power)");
+        }
+    }
+#else
+    if (const char* df = std::getenv("IV_DIFFUSE")) { // renders/diffuse: DIFFUSE 0..1 (0.5 as built), off when unset
+        const char* lt = std::getenv("IV_DIFFUSE_LOOP_TOP"); // the in-loop coefficient at DIFFUSE 1 (default: as built)
+        const float top = lt ? float(std::atof(lt)) : iv::Engine::kDiffuseLoopTopDefault;
+        const char* dv = std::getenv("IV_DIFFUSE_V");        // renders/diffuse2: 2 = both ends pushed harder (default 1)
+        const char* lm = std::getenv("IV_DIFFUSE_LOOP_MIN"); // the loop's diffusion at DIFFUSE 0, x today's (default: the version's)
+        const int ver = dv ? std::atoi(dv) : 1;
+        if (const char* cs = std::getenv("IV_DIFFUSE_CLOUD_SCALE")) { // v2's cloud chain lengths x k (tuning)
+            engine.setDiffuseCloudScale(float(std::atof(cs)));
+            std::fprintf(stderr, "iv_render: IV_DIFFUSE_CLOUD_SCALE %s\n", cs);
+        }
+        if (const char* eg = std::getenv("IV_DIFFUSE_ER_GAIN")) { // v2's early echoes x g (tuning)
+            engine.setDiffuseEarlyGain(float(std::atof(eg)));
+            std::fprintf(stderr, "iv_render: IV_DIFFUSE_ER_GAIN %s\n", eg);
+        }
+        engine.setDiffusePrototype(float(std::atof(df)), top, ver, lm ? float(std::atof(lm)) : -1.0f);
+        std::fprintf(stderr, "iv_render: IV_DIFFUSE %.3f (loop top %.2f)\n", std::atof(df), top);
+        std::fprintf(stderr, "iv_render: IV_DIFFUSE_V %d%s%s\n", ver, lm ? ", IV_DIFFUSE_LOOP_MIN " : "", lm ? lm : "");
+    }
+    if (const char* co = std::getenv("IV_COLD")) { // renders/diffuse: WEAR 0 and the Neve bypassed
+        engine.setColdPrototype(std::atoi(co) != 0);
+        std::fprintf(stderr, "iv_render: IV_COLD %d\n", std::atoi(co));
+    }
+#endif
     if (const char* sl = std::getenv("IV_STILL_LOWS")) engine.setStillLows(std::atoi(sl) != 0);
     if (const char* ms = std::getenv("IV_MOD_SCALE")) engine.setModulationScale(float(std::atof(ms)));
     if (const char* dm = std::getenv("IV_DECAY_MAKEUP")) engine.setDecayMakeup(float(std::atof(dm)));

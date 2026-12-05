@@ -105,3 +105,10 @@
 #else
 #define IV_D2_BSS
 #endif
+
+// IV_COLD_DIFFUSE=1: the cold test build (docs/research/diffuse-2026-12-02.md, "Firmware test build"; firmware/Makefile
+// COLD_DIFFUSE=1, a desktop build with -DIV_COLD_DIFFUSE=1): WEAR's knob is DIFFUSE, WEAR's chain (the tape, breath, grain,
+// hiss and crackle) and the Neve are compiled out. 0 (the default): the shipped instrument, its bytes unmoved.
+#ifndef IV_COLD_DIFFUSE
+#define IV_COLD_DIFFUSE 0
+#endif

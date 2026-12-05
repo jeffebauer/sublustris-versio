@@ -867,16 +867,38 @@ float SpikeInput(int kind)
 }
 #endif
 
+// MEASURING (the unfreeze-SIZE SHIMMER build): the boot micro-tests (BENCH's MICRO line; RunMicroTests) left out too, to fit the
+// owner's knobs on the unfreeze-SIZE lines: the SDRAM checks and timing stay. IV_PROFILE_MICRO=1 puts them back.
+#ifndef IV_PROFILE_MICRO
+#define IV_PROFILE_MICRO 0
+#endif
+// MEASURING (the unfreeze-SIZE build): round 13's REALTIME lines (MASSIVE knobs high, Neve / cassette, playing / frozen, 8 lines
+// after each pass through the corners) left out to fit the unfreeze-SIZE lines in flash. IV_PROFILE_RT13=1 puts them back.
+#ifndef IV_PROFILE_RT13
+#define IV_PROFILE_RT13 0
+#endif
+
 // The SPACE morph lap (ADR 0054; RunMorphLap): at block `at`, what happens: 0-2 SPACE, 3 the button pressed, 4 released.
+// (6 events: the ATFLIP SIZE lines need the flip, two taps of two events each, and the SIZE sweep.)
 struct MorphEv {
     uint32_t at;
     int      what;
 };
 constexpr uint32_t kNever = 0xFFFFFFFFu;
-MorphEv            gMorphEv[4] = {{kNever, 0}, {kNever, 0}, {kNever, 0}, {kNever, 0}};
+MorphEv            gMorphEv[6] = {{kNever, 0}, {kNever, 0}, {kNever, 0}, {kNever, 0}, {kNever, 0}, {kNever, 0}};
 uint32_t           gMorphMaxAt = 0;
 volatile uint8_t   gMorphFired = 0; // events that really fired this line: printed, so a lap that flips nothing shows
 volatile uint32_t  gMorphLateFrom = 0, gMorphLateMax = 0; // the highest block from 0.5 s after the first change on
+// MEASURING (the unfreeze-SIZE lines, RunMorphLine): from block gUfsTurnAt the hand turns SIZE's base gUfsFrom -> gUfsTo in 0.3 s
+// (eased), or twists it (gUfsTwist: there and back, 0.15 s each way, 0.2 s apart, as SizeHand's 1). Event 5 starts the turn; it
+// counts as fired only if the room still rings then.
+uint32_t           gUfsTurnAt = kNever;
+float              gUfsFrom, gUfsTo;
+bool               gUfsTwist;
+// MEASURING (the FLIPFLICK lines): the turn's speed (1 / its length in blocks: 0.3 s, or a 0.2 s flick), and a flick there and
+// back: from this block of the turn it goes back (kNever: it doesn't). Event 6 starts the turn and always counts as fired.
+float              gUfsRate = 1.0f / 300.0f;
+uint32_t           gUfsBackAt = kNever;
 
 void AudioCallback(AudioHandle::InputBuffer /*in*/, AudioHandle::OutputBuffer out, size_t size)
 {
@@ -888,6 +910,17 @@ void AudioCallback(AudioHandle::InputBuffer /*in*/, AudioHandle::OutputBuffer ou
     if (gRtFreeze) {
         if (gBlocks == 0) engine.button(true, 0);
         if (gBlocks == 10) engine.button(false, 0);
+    }
+    if (gBlocks >= gUfsTurnAt) { // (a block is 1 ms)
+        uint32_t k = gBlocks - gUfsTurnAt;
+        float    a = gUfsFrom, z = gUfsTo;
+        if (gUfsTwist) {
+            k %= 700u;
+            if (k >= 350u) k -= 350u, a = gUfsTo, z = gUfsFrom;
+            k *= 2u;
+        } else if (k >= gUfsBackAt)
+            k -= gUfsBackAt, a = gUfsTo, z = gUfsFrom;
+        gKnobBase[4] = Ease(a, z, float(k) * gUfsRate);
     }
     if (gKnobSend)
         for (int k = 0; k < 7; ++k) {
@@ -919,9 +952,13 @@ void AudioCallback(AudioHandle::InputBuffer /*in*/, AudioHandle::OutputBuffer ou
 #endif
     for (const MorphEv& e : gMorphEv)
         if (gBlocks == e.at) {
+            if (e.what >= 5) {
+                gUfsTurnAt = gBlocks;
+                if (e.what == 5 && !engine.twinActive()) continue;
+            }
             gMorphFired = uint8_t(gMorphFired + 1);
             if (e.what < 3) engine.setParam(ParamId::Space, iv::switchToNormalised(e.what));
-            else engine.button(e.what == 3, 0);
+            else if (e.what < 5) engine.button(e.what == 3, 0);
         }
     static float buf[kBlockSize];
 #if IV_PROFILE_SIZESPIKE
@@ -1132,12 +1169,6 @@ uint32_t gChkLibDaisy = 0, gChkTight = 0, gChkLap = 0, gChkLaps = 0; // errors
 constexpr size_t kTestFdnFloats = iv::dsp::Fdn::memoryFloats(12000.0f, 0.25f);
 constexpr size_t kTestArenaFloats = kTestFdnFloats + iv::dsp::Arena::kSkewLines * iv::dsp::Arena::kLineFloats;
 static_assert(kTestArenaFloats <= kAxiFloats, "the AXI test tank lives in gAxi (before engine.prepare)");
-// The boot micro-tests (BENCH's MICRO line, RunMicroTests) are left out of the profile by default since v1.0.80, to fit
-// the Core's SIZE waits (ADR 0056-0058: ~1 KB) in flash; the SDRAM checks and the tight timing stay. IV_PROFILE_MICRO=1
-// (CPPFLAGS) puts them back, with something else taken out. The MICRO line then prints zeros.
-#ifndef IV_PROFILE_MICRO
-#define IV_PROFILE_MICRO 0
-#endif
 #if IV_PROFILE_MICRO // the micro-tests' helpers (RunMicroTests)
 IV_DTCM alignas(iv::dsp::Fdn) unsigned char gTestFdnStorage[sizeof(iv::dsp::Fdn)]; // DTCM: see gMassiveStorage
 IV_DTCM float gTestFdnRing[2 * iv::dsp::Fdn::kFrontRing]; // its first answer's ring (every Fdn needs one, v1.0.84)
@@ -2058,32 +2089,89 @@ void RunSpikeLap(float fs)
 // 0.2 s (after the unfreeze's 0.3 s, if any), until the transition's end. FZ off, as release runs.
 struct MorphLine {
     int8_t   from, to, then; // SPACEs; then: -1 none
-    bool     shimmer;
+    uint8_t  onset;          // ONSET: 0 NATURAL, 1 BLOOM (ApplyRealtime's), 2 SHIMMER
     float    wear;
     uint16_t thenMs, unfreezeMs, windowMs; // after the flip; before the flip; the window after the flip
+    // MEASURING, not for release (the unfreeze-SIZE lines; the owner, round 2: "A crackle when I turn SIZE during the second the pad
+    // fades out after I let go of FREEZE, in HALL and CANYON"): to == from, no SPACE change. SIZE size0 at the freeze (0: ApplyRealtime's
+    // 0.9); then -1: the hand turns it to size1 in 0.3 s at the "flip" (unfreezeMs after the unfreeze tap); -2: moved to size1 under the
+    // freeze, still after it; -4: twisting 0.5 <-> 0.9 from the window's start (the 29 Oct audit's SPIKE UNFRZ MASSIVE twists, 107.5 %).
+    // The FLIPFLICK lines (the owner, 10 Nov 2026: crackles flipping PLATE <-> CANYON and flicking SIZE end to end right after): a
+    // real SPACE change, the owner's knobs, SIZE size0 (0 means 0 here) flicked to size1 in 0.2 s thenMs after the flip; then -5,
+    // or -6: there and back (size0 -> size1 -> size0, 0.2 s each); or -7, SIZE first (the flip during a SIZE crossfade): the flick
+    // starts 0.2 s into the line and SIZE rests, its crossfade starting 50 ms later (kSizeRestSeconds); the switch moves thenMs
+    // after the flick ends, so the flip's silent point (kSpaceFlipSeconds on) lands about thenMs into the crossfade.
+    // The ATFLIP lines (the owner on v1.0.81: one crackle "moving from canyon to plate or back, whilst quickly pressing freeze,
+    // then unfreezing and quickly turning size from one extreme to the other", the crackle around the FREEZE right after the
+    // flip): then -8, the FREEZE tap thenMs after the flip and the unfreeze tap unfreezeMs after the FREEZE tap; -9, the same,
+    // then SIZE swept size0 -> size1 in 0.2 s, 50 ms after the unfreeze tap (the owner's whole gesture). At the owner's knobs,
+    // or (noon) beta 2's ATFLIP knobs (DECAY 0.67, SIZE 0.5, the rest ApplyRealtime's) for its 101.5 % line.
+    uint8_t size0, size1; // hundredths
+    bool    noon;
 };
 unsigned gMorphLaps = 0;
 
+#if defined(IV_COLD_DIFFUSE) && IV_COLD_DIFFUSE
+// The cold lap's BLOOM-holding-the-melt lines (ADR 0066's D): DEPTH set after the line's other knobs (-1: theirs).
+float gLapDepth = -1.0f;
+#endif
 void RunMorphLine(const MorphLine& c, float fs, float& worst, unsigned& lateAll, const char* tag)
 {
     static const char* const kSp[3] = {"PLATE", "HALL", "CANYON"};
     const auto b = [&](float ms) { return uint32_t(ms * 0.001f * fs / float(kBlockSize)); };
     ApplyRealtime(c.wear);
+    const bool still = c.to == c.from; // MEASURING: an unfreeze-SIZE line
+    const bool flick = c.then <= -5 && c.then >= -7; // MEASURING: a FLIPFLICK line
+    const bool atflip = c.then == -8 || c.then == -9; // MEASURING: an ATFLIP line (FREEZE tapped just after the flip)
+    const bool sweep = c.then == -9;                  // ... and SIZE swept after the unfreeze
+    if (still || flick || (atflip && !c.noon)) { // the owner's knobs (10 Nov 2026): MIX 1, DECAY 0.7, TONE 0.5, (WEAR c.wear), SIZE 0.8, MOTION 0.5, DEPTH 0.8
+        static const float kOwner[7] = {1.0f, 0.7f, 0.5f, 0.5f, 0.8f, 0.5f, 0.8f};
+        for (int k = 0; k < 7; ++k)
+            if (k != 3) engine.setParam(kKnobParams[k], gKnobBase[k] = kOwner[k]);
+    }
+    if (c.noon) {
+        engine.setParam(ParamId::Decay, gKnobBase[1] = 0.67f);
+        engine.setParam(ParamId::Size, gKnobBase[4] = 0.5f);
+    }
+    if (c.size0 || flick || sweep) engine.setParam(ParamId::Size, gKnobBase[4] = 0.01f * float(c.size0));
+#if defined(IV_COLD_DIFFUSE) && IV_COLD_DIFFUSE
+    if (gLapDepth >= 0.0f) engine.setParam(ParamId::Time, gKnobBase[6] = gLapDepth);
+#endif
     engine.setParam(ParamId::Space, iv::switchToNormalised(c.from));
-    if (c.shimmer) engine.setParam(ParamId::Attack, iv::switchToNormalised(2));
+    engine.setParam(ParamId::Attack, iv::switchToNormalised(c.onset));
     engine.reset();
     RunUntimed(int(6.0f * fs) / kBlockSize, fs); // past the lines' first trip after the reset (5.5 s: until then they read as filling)
-    if (c.unfreezeMs) { // freeze, the glide settled
+    if (c.unfreezeMs && !atflip) { // freeze, the glide settled
         engine.button(true, 0);
         RunUntimed(10, fs);
         engine.button(false, 0);
-        RunUntimed(int(2.0f * fs) / kBlockSize, fs);
+        RunUntimed(int(1.0f * fs) / kBlockSize, fs);
+        if (c.then == -2) engine.setParam(ParamId::Size, gKnobBase[4] = 0.01f * float(c.size1));
+        RunUntimed(int(1.0f * fs) / kBlockSize, fs);
     }
-    const uint32_t flipAt = b(200.0f + float(c.unfreezeMs));
+    const bool     xfFirst = c.then == -7; // MEASURING: the flip during a SIZE crossfade (the flick at 0.2 s, before the flip)
+    const uint32_t flipAt = xfFirst ? b(200.0f) + b(200.0f + float(c.thenMs))
+                                    : b(200.0f + float(c.unfreezeMs)) + (still ? 10u : 0u); // (an unfreeze-SIZE turn: from the tap's release)
     gMorphEv[0] = {c.unfreezeMs ? b(200.0f) : kNever, 3};
     gMorphEv[1] = {c.unfreezeMs ? b(200.0f) + 10u : kNever, 4};
-    gMorphEv[2] = {flipAt, c.to};
-    gMorphEv[3] = {c.then >= 0 ? flipAt + b(float(c.thenMs)) : kNever, c.then};
+    gMorphEv[2] = {still && c.then != -1 ? kNever : flipAt, still ? 5 : c.to};
+    gMorphEv[3] = {xfFirst ? b(200.0f) : c.then >= 0 || flick ? flipAt + b(float(c.thenMs)) : kNever, flick ? 6 : c.then};
+    gMorphEv[4] = gMorphEv[5] = {kNever, 0};
+    if (atflip) { // the flip at 0.2 s; FREEZE pressed, released 10 ms on; the unfreeze the same; then the sweep, if any
+        const uint32_t f = flipAt + b(float(c.thenMs)), u = f + b(float(c.unfreezeMs));
+        gMorphEv[0] = {f, 3};
+        gMorphEv[1] = {f + 10u, 4};
+        gMorphEv[2] = {flipAt, c.to};
+        gMorphEv[3] = {u, 3};
+        gMorphEv[4] = {u + 10u, 4};
+        gMorphEv[5] = {sweep ? u + b(50.0f) : kNever, 6};
+    }
+    gUfsFrom = gKnobBase[4];
+    gUfsTo = 0.01f * float(c.size1);
+    gUfsTwist = c.then == -4;
+    gUfsRate = flick || sweep ? 1.0f / 200.0f : 1.0f / 300.0f;
+    gUfsBackAt = c.then == -6 ? 200u : kNever;
+    if (gUfsTwist) gUfsTurnAt = 0, gUfsFrom = 0.5f; // (to size1, 0.9)
     gKnobSend = true;
     gJitterAmp = 2.0e-4f;
     gLate = gBlocks = gMaxCycles = 0;
@@ -2098,6 +2186,7 @@ void RunMorphLine(const MorphLine& c, float fs, float& worst, unsigned& lateAll,
     gRealtime = true;
     while (gRealtime) {
     }
+    gUfsTurnAt = kNever;
     gKnobSend = false;
     gJitterAmp = 0.0f;
     for (auto& e : gMorphEv) e.at = kNever;
@@ -2120,7 +2209,47 @@ void RunMorphLine(const MorphLine& c, float fs, float& worst, unsigned& lateAll,
     }
     AppendStr(p, e, " ");
     AppendStr(p, e, tag);
+    if (still || flick) { // ONSET (S2 SHIMMER, S1 BLOOM, S0 NATURAL), the owner's knobs, SIZE from -> to (TWISTS: 0.5 <-> 0.9 from frozen at Z)
+        AppendStr(p, e, c.onset == 2 ? " S2" : c.onset == 1 ? " S1" : " S0");
+        AppendStr(p, e, " D0.7 T0.8 MIX1 MO0.5 TO0.5 Z");
+        AppendFixed1(p, e, c.size0 / 10, 1);
+        AppendStr(p, e, c.then == -4 ? " TWIST 0.5<->" : "->");
+        AppendFixed1(p, e, c.size1 / 10, 1);
+        if (c.then == -6) {
+            AppendStr(p, e, "->");
+            AppendFixed1(p, e, c.size0 / 10, 1);
+        }
+    }
+    if (atflip) { // ONSET, the knobs, (the sweep), the taps' times
+        AppendStr(p, e, c.onset == 2 ? " S2" : c.onset == 1 ? " S1" : " S0");
+#if defined(IV_COLD_DIFFUSE) && IV_COLD_DIFFUSE
+        AppendStr(p, e, c.noon ? " NOON D0.67" : gLapDepth >= 0.0f ? " D0.7 T1 MIX1 MO0.5 TO0.5" : " D0.7 T0.8 MIX1 MO0.5 TO0.5");
+#else
+        AppendStr(p, e, c.noon ? " NOON D0.67" : " D0.7 T0.8 MIX1 MO0.5 TO0.5");
+#endif
+        AppendStr(p, e, " Z");
+        if (sweep) {
+            AppendFixed1(p, e, c.size0 / 10, 1);
+            AppendStr(p, e, "->");
+            AppendFixed1(p, e, c.size1 / 10, 1);
+        } else
+            AppendFixed1(p, e, c.noon ? 5 : 8, 1);
+        AppendStr(p, e, " FRZ +");
+        AppendInt(p, e, int(c.thenMs));
+        AppendStr(p, e, " ms UNFRZ +");
+        AppendInt(p, e, int(c.unfreezeMs));
+        AppendStr(p, e, sweep ? " ms SIZE +50 ms" : " ms");
+    }
+    if ((still && c.then == -1) || flick) {
+        AppendStr(p, e, xfFirst ? " THEN FLIP +" : " +");
+        AppendInt(p, e, int(flick ? c.thenMs : c.unfreezeMs));
+        AppendStr(p, e, xfFirst ? " ms INTO XF" : " ms");
+    }
+#if defined(IV_COLD_DIFFUSE) && IV_COLD_DIFFUSE
+    AppendStr(p, e, " DF"); // the cold test build: WEAR's knob is DIFFUSE
+#else
     AppendStr(p, e, " W");
+#endif
     AppendFixed1(p, e, int(c.wear * 10.0f + 0.5f), 1);
     AppendStr(p, e, " avg ");
     AppendFixed1(p, e, FracToPercentTenths(avg), 5);
@@ -2144,42 +2273,142 @@ void RunMorphLap(float fs)
 {
     gPeriodCycles = uint32_t(float(SystemCoreClock) / fs * float(kBlockSize));
     SetFlushToZero(false); // as release runs
-    static const char kHi[] = "SPACE START (S, 19 lines, ~3 min)\r\n";
+    // The build's tag is on the DONE line too: the START line goes out at boot, often before the serial log is open (screen -L
+    // appends, so the log then shows the previous build's START line above this build's lap).
+    // MEASURING (v1.0.81's ATFLIP lap): the one crackle the owner heard on v1.0.81, the FREEZE tapped just after a SPACE flip
+    // (beta 2's known issue: CANYON -> PLATE, FREEZE within ~220 ms of the flip, 101.5 %, 96 late; v1.0.81's laps had no ATFLIP
+    // line). At the owner's knobs (WEAR 0.5; RunMorphLine sets them), the unfreeze 120 ms after the FREEZE tap. Max at: ms from
+    // the flip.
+#if defined(IV_COLD_DIFFUSE) && IV_COLD_DIFFUSE
+    // The cold test build (DIFFUSE on WEAR's knob, docs/research/diffuse-2026-12-02.md): v1.0.86's lap with DIFFUSE at its two
+    // costly ends instead of WEAR 0.5 / 1.0: the grid at DF1 (the cloud's 16 allpasses), the other directions at DF0 (the
+    // echoes), the gesture and the controls at both. DF on each line is DIFFUSE. Since proto/diffusio-fw2 (ADR 0066, echoes
+    // first in NATURAL: the echo loop runs before the predelay there) the same flips in NATURAL (S0) at DF0 too: the other
+    // directions at +50 and +220 ms, the owner's gesture, the controls (14 lines more). Since proto/diffusio-fw3 (ADR 0066's D,
+    // BLOOM holding the melt) 14 lines in BLOOM at DF0.3 with DEPTH fully right (part 5).
+#define IV_LAP_TAG "[COLD]"
+    static const char kHi[] = "SPACE START (S, 82 lines, ~21 min; cold test build, DIFFUSE on WEAR's knob, on v1.0.86: ATFLIP grid at DF1, others at DF0; the owner's gesture and controls at DF1 and DF0; NATURAL (S0) echoes first at DF0; BLOOM (S1) holding the melt at DF0.3 T1) " IV_LAP_TAG "\r\n";
+    constexpr float kD1 = 1.0f, kD2 = 0.0f;
+#else
+#define IV_LAP_TAG "[V1086]"
+    static const char kHi[] = "SPACE START (S, 47 lines, ~11 min; v1.0.86 (HALL slow drift D, on v1.0.85): ATFLIP, FREEZE +50..+350 ms after the flip; the owner's gesture; controls) " IV_LAP_TAG "\r\n";
+    constexpr float kD1 = 0.5f, kD2 = 0.5f;
+#endif
     TransmitLine(kHi, sizeof(kHi) - 1);
     float    worst = 0.0f;
     unsigned late = 0;
     int      lines = 0;
-    for (int shim = 0; shim < 2; ++shim)
-        for (int from = 0; from < 3; ++from)
-            for (int to = 0; to < 3; ++to) {
-                if (to == from) continue;
-                const uint16_t w = from == 0 || to == 0 ? 3400u : 1900u; // the 3 s morph, or the 1.5 s reshape in place
-                const MorphLine c = {int8_t(from), int8_t(to), -1, shim != 0, shim ? 1.0f : 0.1f, 0, 0, w};
-                RunMorphLine(c, fs, worst, late, shim ? "SHIMMER" : "heavy");
+    // 1. CANYON <-> PLATE, the full grid: FREEZE at +50, +100, +150, +220, +350 ms, in SHIMMER then BLOOM.
+    static const uint16_t kAt[5] = {50, 100, 150, 220, 350};
+    static const int8_t   kCp[2][2] = {{2, 0}, {0, 2}};
+    for (int onset = 2; onset >= 1; --onset)
+        for (const auto& d : kCp)
+            for (uint16_t at : kAt) {
+                const MorphLine c = {d[0], d[1], -8, uint8_t(onset), kD1, at, 120, 5000};
+                RunMorphLine(c, fs, worst, late, "ATFLIP");
                 ++lines;
             }
-    static const MorphLine kExtra[] = {
-        // The second change waits for the first to end, then runs: the window holds both (a reshape 1.55 s, a morph 3.05 s, 0.05 s
-        // between them, 0.4 s over).
-        {1, 2, 1, true, 0.5f, 700, 0, 3500},   // HALL -> CANYON, back while the reshape runs: goes back when it ends
-        {2, 1, 2, true, 0.5f, 700, 0, 3500},   // CANYON -> HALL, back
-        {0, 2, 0, true, 0.5f, 1200, 0, 6500},  // PLATE -> CANYON, back mid-morph
-        {2, 0, 1, true, 0.5f, 1200, 0, 6500},  // CANYON -> PLATE, on to HALL mid-morph
-        {2, 0, 2, true, 0.5f, 1200, 0, 6500},  // CANYON -> PLATE, back mid-morph
-        {2, 1, -1, true, 0.5f, 0, 300, 2300},  // CANYON frozen, unfrozen, 0.3 s later (the twin fading) -> HALL
-        {2, 0, -1, true, 0.5f, 0, 300, 3700},  // the same, -> PLATE
+    // 2. The other directions that touch CANYON or PLATE, trimmed: SHIMMER at +50, +100, +220; BLOOM at +100, +220.
+    static const int8_t kOther[4][2] = {{1, 0}, {0, 1}, {1, 2}, {2, 1}}; // HALL -> PLATE, PLATE -> HALL, HALL -> CANYON, CANYON -> HALL
+    static const uint8_t  kOn[5] = {2, 2, 2, 1, 1};
+    static const uint16_t kOtherAt[5] = {50, 100, 220, 100, 220};
+    for (const auto& d : kOther)
+        for (int k = 0; k < 5; ++k) {
+            const MorphLine c = {d[0], d[1], -8, kOn[k], kD2, kOtherAt[k], 120, 5000};
+            RunMorphLine(c, fs, worst, late, "ATFLIP");
+            ++lines;
+        }
+#if defined(IV_COLD_DIFFUSE) && IV_COLD_DIFFUSE
+    for (const auto& d : kOther) // NATURAL, the echoes first (ADR 0066): at +50 and +220 ms
+        for (uint16_t at : {uint16_t(50), uint16_t(220)}) {
+            const MorphLine c = {d[0], d[1], -8, 0, 0.0f, at, 120, 5000};
+            RunMorphLine(c, fs, worst, late, "ATFLIP");
+            ++lines;
+        }
+#endif
+    // 3. The owner's whole gesture: CANYON -> PLATE and back, FREEZE at +100 ms, the unfreeze 0.5 s later, SIZE swept end to end
+    // in 0.2 s 50 ms after it (0 -> 1, 1 -> 0). SHIMMER. The window runs through the change the unfreeze lets go and SIZE's.
+    static const MorphLine kGesture[] = {
+        {2, 0, -9, 2, 0.5f, 100, 500, 6500, 0, 100}, {2, 0, -9, 2, 0.5f, 100, 500, 6500, 100, 0},
+        {0, 2, -9, 2, 0.5f, 100, 500, 6500, 0, 100}, {0, 2, -9, 2, 0.5f, 100, 500, 6500, 100, 0},
     };
-    for (const MorphLine& c : kExtra) {
-        RunMorphLine(c, fs, worst, late, c.unfreezeMs ? "UNFREEZE" : "REFLIP");
+    for (const MorphLine& g : kGesture) {
+#if defined(IV_COLD_DIFFUSE) && IV_COLD_DIFFUSE
+        for (int v = 0; v < 3; ++v) { // DF1, DF0, and DF0 in NATURAL (the echoes first)
+            MorphLine c = g;
+            c.wear = v ? 0.0f : 1.0f;
+            if (v == 2) c.onset = 0;
+#else
+        {
+            const MorphLine& c = g;
+#endif
+            RunMorphLine(c, fs, worst, late, "ATFLIP SIZE");
+            ++lines;
+        }
+    }
+    // 4. Controls: the landing lap's heavy CANYON <-> PLATE flips without FREEZE (SHIMMER W1.0, as its SHIMMER lines), and beta
+    // 2's 101.5 % line again (CANYON -> PLATE, BLOOM, its knobs, FREEZE +100 ms).
+    static const MorphLine kControl[] = {
+        {0, 2, -1, 2, 1.0f, 0, 0, 3400}, {2, 0, -1, 2, 1.0f, 0, 0, 3400},
+        {2, 0, -8, 1, 0.5f, 100, 120, 5000, 0, 0, true},
+    };
+    for (const MorphLine& k : kControl) {
+#if defined(IV_COLD_DIFFUSE) && IV_COLD_DIFFUSE
+        for (int v = 0; v < (k.noon ? 2 : 3); ++v) { // DF1, DF0, and (the flips) DF0 in NATURAL (the echoes first)
+            MorphLine c = k;
+            c.wear = v ? 0.0f : 1.0f;
+            if (v == 2) c.onset = 0;
+#else
+        {
+            const MorphLine& c = k;
+#endif
+#if defined(IV_COLD_DIFFUSE) && IV_COLD_DIFFUSE
+            RunMorphLine(c, fs, worst, late, c.noon ? "ATFLIP" : (c.onset ? "SHIMMER" : "NATURAL"));
+#else
+            RunMorphLine(c, fs, worst, late, c.noon ? "ATFLIP" : "SHIMMER");
+#endif
+            ++lines;
+        }
+    }
+#if defined(IV_COLD_DIFFUSE) && IV_COLD_DIFFUSE
+    // 5. BLOOM holding the melt (ADR 0066's D, proto/diffusio-fw3): BLOOM at DF0.3 (the echoes running, D easing their melt)
+    // with DEPTH fully right (D's furthest): CANYON <-> PLATE at +50 and +220 ms, the other directions at +220 ms, the owner's
+    // gesture and the heavy flips (14 lines more).
+    gLapDepth = 1.0f;
+    for (const auto& d : kCp)
+        for (uint16_t at : {uint16_t(50), uint16_t(220)}) {
+            const MorphLine c = {d[0], d[1], -8, 1, 0.3f, at, 120, 5000};
+            RunMorphLine(c, fs, worst, late, "ATFLIP");
+            ++lines;
+        }
+    for (const auto& d : kOther) {
+        const MorphLine c = {d[0], d[1], -8, 1, 0.3f, 220, 120, 5000};
+        RunMorphLine(c, fs, worst, late, "ATFLIP");
         ++lines;
     }
+    for (const MorphLine& g : kGesture) {
+        MorphLine c = g;
+        c.wear = 0.3f;
+        c.onset = 1;
+        RunMorphLine(c, fs, worst, late, "ATFLIP SIZE");
+        ++lines;
+    }
+    for (int k = 0; k < 2; ++k) {
+        MorphLine c = kControl[k];
+        c.wear = 0.3f;
+        c.onset = 1;
+        RunMorphLine(c, fs, worst, late, "BLOOM T1");
+        ++lines;
+    }
+    gLapDepth = -1.0f;
+#endif
     ++gMorphLaps;
     static char db[120];
     char*       p = db;
     const char* e = db + sizeof(db);
     AppendStr(p, e, "SPACE LAP ");
     AppendInt(p, e, int(gMorphLaps));
-    AppendStr(p, e, " DONE: ");
+    AppendStr(p, e, " DONE " IV_LAP_TAG ": ");
     AppendInt(p, e, lines);
     AppendStr(p, e, " lines, worst max ");
     AppendFixed1(p, e, FracToPercentTenths(worst), 5);
@@ -2309,6 +2538,14 @@ int main()
         System::Delay(2000);
     }
 #else
+    System::Delay(3000); // time to open the serial log, as the other laps (else the START line goes out before it's open)
+    {
+#ifndef IV_BUILD_SHA
+#define IV_BUILD_SHA "unknown"
+#endif
+        static const char kBuild[] = "BUILD v1.0.82 " IV_BUILD_SHA " profile " IV_LAP_TAG "\r\n"; // the Makefile's short sha
+        TransmitLine(kBuild, sizeof(kBuild) - 1);
+    }
     bool everExceeded = false;
     while (true) {
         if (gCurrentCorner == 0) { // the morph's lap first: it matters most, and it reads the module warm from the second lap on
@@ -2420,6 +2657,7 @@ int main()
                 AppendUInt(p, end, gChkLaps);
                 AppendStr(p, end, " (wrong words, of ");
                 AppendUInt(p, end, 2u * kChkWords);
+#if IV_PROFILE_MICRO
                 AppendStr(p, end, " a check)\r\nMICRO (cycles per op)");
                 for (int k = 0; k < kMicro; ++k) {
                     AppendStr(p, end, " ");
@@ -2428,6 +2666,9 @@ int main()
                     AppendFixed1(p, end, gMicro[k], 1);
                 }
                 AppendStr(p, end, "\r\n");
+#else
+                AppendStr(p, end, " a check)\r\n"); // (no MICRO line: IV_PROFILE_MICRO)
+#endif
                 TransmitLine(bb, size_t(p - bb));
             }
 
@@ -2444,6 +2685,7 @@ int main()
             gPeriodCycles = uint32_t(float(SystemCoreClock) / fs * float(kBlockSize));
             gPadCycles = 0;
 
+#if IV_PROFILE_RT13
             // Round 13: the release's case in real time. Four settings (MASSIVE knobs high; Neve or
             // cassette; playing or frozen), each with the knobs still and with jitter, 3 s each (frozen 6 s:
             // the freeze glides in first). Between settings the Engine runs on, untimed, until the twin stops.
@@ -2498,6 +2740,7 @@ int main()
                     }
                 }
             }
+#endif
 
             ApplyCorner(gCurrentCorner);
         }

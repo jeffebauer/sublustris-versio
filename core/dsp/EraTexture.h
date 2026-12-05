@@ -74,11 +74,13 @@ public:
     IV_SIZE_OPT void reset()
     {
         for (int c = 0; c < 2; ++c) {
+#if !IV_COLD_DIFFUSE // (the tape's, breath's and grain's: compiled out in the cold build)
             pre_[c] = de_[c] = dc_[c] = 0.0f;
             envY_[c] = envZ_[c] = gEnv_[c] = gSum_[c] = 0.0f;
             gCompStep_[c] = gExpStep_[c] = 0.0f;
             gComp_[c] = 0.126f / 1e-4f; // the gains of empty envelopes: the first block starts where it did
             gExp_[c] = 1e-4f * (1.0f / 0.126f);
+#endif
             bp_[c].reset();
             dip_[c].reset();
         }
@@ -91,7 +93,12 @@ public:
     // Once a block. Coefficients that follow an intensity alone are worked out again only when it moves.
     IV_SIZE_OPT void set(const TexMix& m, float sr, int n)
     {
+#if IV_COLD_DIFFUSE
+        bandW_ = m.bandW; // (the cold build keeps only the band's blend: the tape's, breath's and grain's are compiled out)
+#else
         m_ = m;
+#endif
+#if !IV_COLD_DIFFUSE // the cold build (WEAR's knob is DIFFUSE): the tape, breath and grain compiled out (their weights are 0); MOTION's band stays
         if (m.tapeW > 0.0f && (!sameBits(m.tapeT, tapeT_) || !sameBits(sr, sr_))) {
             tapeT_ = m.tapeT;
             gEmph_ = dbGain(tex::kTapeEmphDb * m.tapeT);
@@ -121,6 +128,7 @@ public:
                 gExpStep_[c] = (std::fmax(envZ_[c], 1e-4f) * (1.0f / 0.126f) - gExp_[c]) * inv;
             }
         }
+#endif
         // (CPU save 2, 28 Oct 2026: what follows a setting or the chunk's length alone is worked out again only when
         // that moves; the same expressions, so the same bits.)
         const bool srMoved = !sameBits(sr, sr_);
@@ -130,10 +138,13 @@ public:
             memoNext_ = slot ^ 1;
             memoN_[slot] = n;
             memoHold_[slot] = 1.0f - std::exp(-float(n) / (0.5f * sr));
+#if !IV_COLD_DIFFUSE // (the grain's: compiled out in the cold build)
             memoGrain_[slot] = 1.0f - std::exp(-float(n) / (0.005f * sr));
+#endif
             memoBandHz_[slot] = -1.0f;
             if (srMoved) memoN_[slot ^ 1] = 0;
         }
+#if !IV_COLD_DIFFUSE
         if (m.grainW > 0.0f) { // the step follows the level a block late (~5 ms), worked out once a block
             if (!sameBits(m.grainT, grainT_)) {
                 grainT_ = m.grainT;
@@ -148,6 +159,7 @@ public:
                 invQ_[c] = 1.0f / q_[c];
             }
         }
+#endif
         if (m.bandW > 0.0f) {
             const float t = m.bandT;
             if (!sameBits(t, bandT_) || !sameBits(sr, sr_)) {
@@ -242,6 +254,7 @@ public:
         // Stage by stage, both sides in each (CPU save 2, 28 Oct 2026): side by side, the M7 overlaps the two
         // sides' dependent chains; a side's whole chain at a time, each stage waited on the last's result. The
         // same operations for each side, the breath's noise drawn left then right as before: the same bits.
+#if !IV_COLD_DIFFUSE
         if (m_.tapeW > 0.0f) {
             const float t0 = tape(x[0], 0), t1 = tape(x[1], 1);
             x[0] += m_.tapeW * (t0 - x[0]);
@@ -257,10 +270,16 @@ public:
                 gSum_[c] += std::fabs(x[c]);
                 x[c] += m_.grainW * (float(int32_t(x[c] * invQ_[c])) * q_[c] - x[c]);
             }
-        if (m_.bandW > 0.0f) {
+#endif
+#if IV_COLD_DIFFUSE
+        const float bandW = bandW_;
+#else
+        const float bandW = m_.bandW;
+#endif
+        if (bandW > 0.0f) {
             const float b0 = band(x[0], 0), b1 = band(x[1], 1);
-            x[0] += m_.bandW * (b0 - x[0]);
-            x[1] += m_.bandW * (b1 - x[1]);
+            x[0] += bandW * (b0 - x[0]);
+            x[1] += bandW * (b1 - x[1]);
         }
         hpOut_ += wHp_ * (0.5f * (x[0] + x[1]) - hpOut_);
         const float out = 0.5f * (x[0] + x[1]) - hpOut_;
@@ -304,6 +323,7 @@ private:
         sr_ = sr;
     }
 #endif
+#if !IV_COLD_DIFFUSE // (the tape's and the breath's: compiled out in the cold build, their members with them)
     // The soft clip: x - x³/3 up to ±1, then ±2/3 (slope 1 at 0, 0 at the ceiling), without a branch.
     static float clip(float x)
     {
@@ -341,6 +361,7 @@ private:
         gExp_[c] += gExpStep_[c];
         return out;
     }
+#endif
     float band(float v, int c)
     {
         // Over-modulation flattens the troughs: a soft knee from -kOverModKnee towards -kOverModFloor (v1.0.60; slope 1
@@ -359,6 +380,13 @@ private:
         return bp_[c].k * b; // the band-pass at unity in its middle
     }
 
+#if IV_COLD_DIFFUSE
+    // The cold build (WEAR's knob is DIFFUSE): only MOTION's band and the hold; no members (nor their initialisers' stores in
+    // the Engine's constructor) for the tape, breath and grain.
+    float  bandW_ IV_ZI;
+    float  sr_ IV_ZI, bandT_ = -1.0f;
+    float  invMEff_ = 1;
+#else
     TexMix m_;
     float  sr_ IV_ZI, tapeT_ = -1.0f, breathT_ = -1.0f, bandT_ = -1.0f;
     float  gEmph_ = 1, drive_ = 1, wPre_ IV_ZI, wDe_ IV_ZI, wDc_ IV_ZI, bias_ IV_ZI, fBias_ IV_ZI;
@@ -367,6 +395,7 @@ private:
     float  gCompStep_[2] IV_ZI, gExpStep_[2] IV_ZI;
     float  gSum_[2] IV_ZI, gEnv_[2] IV_ZI, q_[2] = {1.0f, 1.0f}, invQ_[2] = {1.0f, 1.0f};
     float  invDrive_ = 1, deGain_ IV_ZI, invMEff_ = 1;
+#endif
     EraSvf bp_[2], dip_[2];
     float  mEff_ = 1, dipDb_ IV_ZI, dipHz_ = 0.1f, dipGain_ = 1, wander_[4] IV_ZI;
     float  wHold_ IV_ZI, wHp_ IV_ZI, hpIn_ IV_ZI, hpOut_ IV_ZI, inPow_ IV_ZI, outPow_ IV_ZI, hold_ = 1, holdAim_ = 1, holdStep_ IV_ZI;
@@ -375,8 +404,13 @@ private:
     // set()'s kept maths (CPU save 2): per chunk length (memoN_, 0 none): the hold's and the grain's one-pole
     // coefficients, the band's wander's for memoBandHz_; and the grain's step for its setting.
     int    memoN_[2] IV_ZI, memoNext_ IV_ZI;
+#if IV_COLD_DIFFUSE
+    float  memoHold_[2] IV_ZI, memoBand_[2] IV_ZI, memoBandHz_[2] IV_ZI;
+    float  coldPad_[52]; // the dropped members' room, kept: the Engine's later members keep their offsets (shorter code)
+#else
     float  memoHold_[2] IV_ZI, memoGrain_[2] IV_ZI, memoBand_[2] IV_ZI, memoBandHz_[2] IV_ZI;
     float  grainT_ = -1.0f, grainStep_ IV_ZI;
+#endif
 };
 
 } // namespace iv::dsp

@@ -46,24 +46,46 @@ inline float softClip(float x, float c)
 
 class LoopEra {
 public:
+#if IV_COLD_DIFFUSE
+    // The cold build: no Neve (the share always 0), so nothing to send once a chunk: prepare() sets the mean's follower (set()'s
+    // coefficient, the same expression), and the Engine sends no ERA at all.
+    void prepare(float sampleRate)
+    {
+        evenCoeff_ = 1.0f - std::exp(-6.2831853f * 40.0f / sampleRate);
+        reset();
+    }
+#else
     void prepare(float sampleRate) { sampleRate_ = sampleRate; reset(); }
+#endif
     IV_SIZE_OPT void reset() { evenMean_ = 0.0f; }
 
     // Once per control chunk.
+#if IV_COLD_DIFFUSE
+    void set(const EraMix&) {} // (nothing to set: prepare())
+#else
     void set(const EraMix& m)
     {
         mix_ = m;
         evenCoeff_ = 1.0f - std::exp(-6.2831853f * 40.0f / sampleRate_); // the residual's mean: 40 Hz (5 Hz until v1.0.83)
     }
+#endif
 
+#if IV_COLD_DIFFUSE
+    float process(float x) { return saturate(x, 0.0f, evenCoeff_, evenMean_); }
+#else
     float process(float x) { return saturate(x, mix_.even, evenCoeff_, evenMean_); }
+#endif
 
     // process() over a block of one line (the line-major tank, Fdn::lineFast): io[s] = post *
     // process(pre * io[s]), with the mix and the even term's mean in locals (stores into io can't move
     // them).
     void run(float* io, int m, float pre, float post)
     {
+#if IV_COLD_DIFFUSE
+        const float ev = 0.0f, ec = evenCoeff_;
+#else
         const float ev = mix_.even, ec = evenCoeff_;
+#endif
         float mean = evenMean_;
         for (int s = 0; s < m; ++s) io[s] = post * saturate(pre * io[s], ev, ec, mean);
         evenMean_ = mean;
@@ -77,14 +99,24 @@ private:
     // B; until then only the x² lost its mean, at 5 Hz).
     static float saturate(float x, float ev, float ec, float& mean)
     {
+#if IV_COLD_DIFFUSE
+        (void)ev; // the cold build: the Neve bypassed (the Engine sends 0: x + 0 x² is x), the always-on soft clip alone
+        const float y = softClip(x, voicing::kSatCeiling);
+#else
         const float y = softClip(x + ev * (x * x), voicing::kSatCeiling);
+#endif
         mean += ec * ((y - x) - mean);
         return y - mean;
     }
 
+#if IV_COLD_DIFFUSE
+    float  coldPad_[2]; // (no rate or mix kept: prepare() sets the one coefficient; their room kept, the tanks' offsets with it)
+    float  evenCoeff_ IV_ZI, evenMean_ IV_ZI;
+#else
     float  sampleRate_ = 48000.0f;
     EraMix mix_;
     float  evenCoeff_ = 0.001f, evenMean_ IV_ZI;
+#endif
 };
 
 } // namespace iv::dsp

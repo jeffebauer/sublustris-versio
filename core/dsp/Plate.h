@@ -79,6 +79,16 @@ public:
 #ifndef IV_FIXED_VOICINGS
     void poisonForTests() { b_[0].y1 = std::nanf(""); } // Engine::poisonTankForTests
 #endif
+#if !defined(IV_FIXED_VOICINGS) || IV_COLD_DIFFUSE
+    // The tank's decay diffusion (Dattorro's decay diffusion 1 and 2, the two allpasses per branch; 0.70 / 0.50 as built).
+    // PROTOTYPE (renders/diffuse, desktop): set before a render. The cold build (IV_COLD_DIFFUSE): once a chunk from
+    // DIFFUSE, which glides (Engine::coldDiffuseControl).
+    void setDecayDiffusion(float a1, float a2)
+    {
+        dd1_ = a1;
+        dd2_ = a2;
+    }
+#endif
 
     // SIZE: scale of every length (1 = Dattorro's). Glides unless snap.
     void setScale(float scale, bool snap = false);
@@ -166,6 +176,11 @@ private:
     float    air_ IV_ZI;
     float    endlessTop_ IV_ZI; // setEndlessTop (v1.0.58)
     float    longMod_ = 1.0f; // d1 and d2 wander; 0 while frozen
+#if !defined(IV_FIXED_VOICINGS) || IV_COLD_DIFFUSE
+    float    dd1_ = 0.70f, dd2_ = 0.50f; // the decay diffusion: setDecayDiffusion (renders/diffuse), as built by default
+#else
+    static constexpr float dd1_ = 0.70f, dd2_ = 0.50f; // Dattorro's decay diffusion 1 and 2
+#endif
     DriftAmounts drift_;
     FloorGovernor governor_;
     bool     ready_ IV_ZI;
